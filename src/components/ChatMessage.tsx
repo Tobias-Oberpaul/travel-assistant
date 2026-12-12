@@ -1,0 +1,185 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Chip, MessagePart, Reply } from '../engine/assistant';
+import { formatDuration, transfersLabel } from '../engine/offers';
+import { formatMinutes, labelFor, titleFor, toneFor } from '../engine/presentation';
+import type { ResolvedEntity, Segment } from '../engine/types';
+import { Icon } from './Icons';
+
+const UPDATE_MS = 450;
+
+function Parts({ parts }: { parts: MessagePart[] }) {
+  return (
+    <p>
+      {parts.map((p, i) => (typeof p === 'string' ? <span key={i}>{p}</span> : <strong key={i}>{p.strong}</strong>))}
+    </p>
+  );
+}
+
+interface UserProps {
+  segments: Segment[];
+  resolved: Map<string, ResolvedEntity>;
+  /** The tag whose picker is open. */
+  openId?: string;
+  onOpenTag(entityId: string, anchor: HTMLElement): void;
+}
+
+/** Sent message. Tags stay editable: changing one updates every reply after it. */
+export function UserMessage({ segments, resolved, openId, onOpenTag }: UserProps) {
+  return (
+    <div className="msg msg--user">
+      <div className="msg__bubble">
+        {segments.map((s, i) => {
+          if (s.type === 'text') return <span key={i}>{s.text}</span>;
+          const e = resolved.get(s.id);
+          if (!e) return null;
+          const label = labelFor(e.value);
+          return (
+            <span key={s.id} className={`tag tag--${toneFor(e.value.kind)}${openId === s.id ? ' tag--open' : ''}`}>
+              <button
+                type="button"
+                className="tag__button"
+                aria-haspopup="dialog"
+                aria-expanded={openId === s.id}
+                aria-label={`${titleFor(e)}: ${label}, ändern`}
+                onClick={(ev) => onOpenTag(s.id, ev.currentTarget.parentElement!)}
+              >
+                {e.value.kind === 'time' && (
+                  <span className="tag__role" aria-hidden="true">
+                    <Icon name={e.role === 'ankunft' ? 'arrive' : 'depart'} size={14} />
+                  </span>
+                )}
+                <span className="tag__label">{label}</span>
+                <Icon name="chevron" size={14} className="tag__chevron" />
+              </button>
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+interface AssistantProps {
+  intro: MessagePart[] | null;
+  reply: Reply;
+  typing: boolean;
+  /** Only the latest message offers answers; older suggestions are history. */
+  active: boolean;
+  /** A newer result exists: show only the text, not the connections again. */
+  superseded?: boolean;
+  /** `anchor` is the chip button, used to position a picker. */
+  onChip(chip: Chip, anchor: HTMLElement): void;
+}
+
+/** Identifies the visible content, so a recomputed reply can be noticed. */
+const signature = (intro: MessagePart[] | null, reply: Reply) =>
+  JSON.stringify([intro, reply.paragraphs, reply.offers?.key]); // added connections are not a new answer
+
+export function AssistantMessage({ intro, reply: full, typing, active, superseded, onChip }: AssistantProps) {
+  const reply: Reply = superseded && full.offers ? { ...full, offers: undefined } : full;
+  const sig = signature(intro, reply);
+  const shown = useRef(sig);
+  const [updating, setUpdating] = useState(false);
+
+  // An edit in an earlier message changes this reply: think briefly, then show the new answer.
+  useEffect(() => {
+    if (typing || shown.current === sig) return;
+    shown.current = sig;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    setUpdating(true);
+    const t = window.setTimeout(() => setUpdating(false), UPDATE_MS);
+    return () => window.clearTimeout(t);
+  }, [sig, typing]);
+
+  return (
+    <div className="msg msg--assistant">
+      <span className="msg__avatar" aria-hidden="true">
+        <Icon name="sparkle" size={16} />
+      </span>
+      <div className="msg__content">
+        {typing || updating ? (
+          <span className="dots" role="status" aria-label={typing ? 'Assistent schreibt' : 'Antwort wird aktualisiert'}>
+            <i />
+            <i />
+            <i />
+          </span>
+        ) : (
+          <div className="msg__body" key={sig}>
+            {intro && <Parts parts={intro} />}
+            {reply.paragraphs.map((p, i) => (
+              <Parts key={i} parts={p} />
+            ))}
+            {reply.pending && (
+              <span className="dots" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            )}
+            {reply.offers && (
+              <p className="offers__note">
+                Preise und Buchung auf bahn.de
+                {Object.values(reply.offers.links).some((l) => !l.travellersPrefilled) && ', dort bitte Reisende und Ermäßigungen prüfen'}.
+              </p>
+            )}
+            {reply.offers?.earlier && active && <MoreButton chip={reply.offers.earlier} dir="up" loading={reply.offers.loading === 'earlier'} onChip={onChip} />}
+            {reply.offers && (
+              <ul className="offers">
+                {reply.offers.list.map((o) => {
+                  const best = o.id === reply.offers!.bestId;
+                  return (
+                    <li key={o.id} className={`offer${best ? ' offer--best' : ''}`}>
+                      <span className="offer__time">
+                        {formatMinutes(o.dep)} – {formatMinutes(o.arr % 1440)}
+                        {o.arr >= 1440 && <sup>+1</sup>}
+                        {best && <span className="offer__badge">Empfohlen</span>}
+                      </span>
+                      <span className="offer__meta">
+                        {formatDuration(o.duration)} · {transfersLabel(o.transfers)} · {o.train}
+                        {o.realTime && <span className="offer__live"> · Echtzeit</span>}
+                      </span>
+                      <a
+                        className="offer__book"
+                        href={reply.offers!.links[o.id].url}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`Verbindung ${formatMinutes(o.dep)} auf bahn.de buchen (neuer Tab)`}
+                      >
+                        Buchen <Icon name="arrow-right" size={14} />
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {reply.offers?.later && active && <MoreButton chip={reply.offers.later} dir="down" loading={reply.offers.loading === 'later'} onChip={onChip} />}
+            {active && reply.chips.length > 0 && (
+              <ul className="answers" aria-label="Antwortvorschläge">
+                {reply.chips.map((chip, i) => (
+                  <li key={chip.key} style={{ animationDelay: `${i * 45}ms` }}>
+                    <button type="button" className={`answer${chip.primary ? ' answer--primary' : ''}`} onClick={(e) => onChip(chip, e.currentTarget)}>
+                      {chip.icon && <Icon name={chip.icon} size={15} />}
+                      <span>{chip.label}</span>
+                      {chip.meta && <span className="answer__meta">{chip.meta}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Full-width "Frühere / Spätere Verbindungen" above and below the offer list. */
+function MoreButton({ chip, dir, loading, onChip }: { chip: Chip; dir: 'up' | 'down'; loading: boolean; onChip(chip: Chip, anchor: HTMLElement): void }) {
+  return (
+    <button type="button" className="offers__more" aria-busy={loading} disabled={loading} onClick={(e) => onChip(chip, e.currentTarget)}>
+      <Icon name="chevron" size={16} className={dir === 'up' ? 'offers__more-up' : undefined} />
+      {loading ? 'Verbindungen werden geladen …' : chip.label}
+      {!loading && chip.meta && <span className="answer__meta">{chip.meta}</span>}
+    </button>
+  );
+}

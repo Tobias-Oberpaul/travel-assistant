@@ -1,0 +1,60 @@
+# requirements
+Central product requirements for the travel-input exploration: what the prototype must do, independent of its implementation.
+
+Default requirement status: active
+
+## Purpose
+
+- Problem: describing a train trip through many separate form fields is slow; free text is natural but usually needs an LLM to interpret.
+- Audience: product and design stakeholders evaluating an input concept for journey planning.
+- Expected benefit (Hypothesis:): a deterministic, rule-based input can feel as fluid and "intelligent" as an AI assistant, without model cost, latency or unpredictability.
+
+Source: the user's exploration brief and the two reference mockups (summary cards with suggestion chips; inline entity highlighting with contextual completion) plus the inline-select reference.
+
+## Requirements
+
+### REQ-TRIP-01 Free-text trip description
+Users describe a trip in one German free-text field, e.g. "Ich will von München nach Berlin am 22.10 und um 15:00 will ich ankommen".
+
+### REQ-TRIP-02 Recognise travel information
+The product recognises information fragments in the text: at least start, destination, travel day and time, including whether the time is a departure or an arrival. The example in REQ-TRIP-01 yields start München, destination Berlin, day 22.10. and arrival 15:00; "um 15:00 losfahren" or "Abreisezeit 9 Uhr" yields a departure time. The recognised role is visible on the time tag.
+
+### REQ-TRIP-03 Inline tags replace recognised words
+Recognised words are replaced in the text by visually distinct tags while the user keeps typing.
+
+### REQ-TRIP-04 Change a tag through a searchable select
+Clicking a tag opens a select with an included search, so the user can choose another value, e.g. another city or station.
+
+### REQ-TRIP-05 Contextual word completion
+While typing, words are completed from the vocabulary, e.g. "Mün" suggests "München Hbf"; the suggestion is accepted with the keyboard. Completion and recognition cover every German passenger station (from open data), not only large cities, e.g. "Weilhe" suggests "Weilheim (Oberbay)".
+
+### REQ-TRIP-06 No AI for understanding
+Recognition, completion and the conversation use no AI model or LLM; they are rule-based and run locally. Exception: speech-to-text for dictation (REQ-TRIP-14) uses Whisper, running locally in the browser; the transcribed text is then interpreted by the same rules as typed text. (Revised on the user's request to add dictation.)
+
+### REQ-TRIP-07 Real timetable from open data only
+Connections come from open timetable data (no proprietary or unofficial DB interfaces), because the project is private and non-commercial. Fares are not part of open data, so the prototype shows no prices; the real fare is shown on bahn.de (REQ-TRIP-13). (Revised: estimated prices were removed because they differed too much from bahn.de.) The data source is credited visibly. When the source is unreachable, the assistant says so and offers a retry instead of inventing connections. (Revised: previously only simulated connections were allowed; changed on the user's request.)
+
+### REQ-TRIP-08 Summary of the trip
+The current state of the trip (start, destination, day, time and options) stays visible throughout the conversation. It shows only what the user has said; values not given yet have an empty state and are not prefilled with assumptions. Its values mirror the tags in the chat: they look the same, open the same searchable select, and a change there changes the corresponding tag in the message and the replies after it. Choosing a value for an empty slot says it in the chat. A reset action starts a new trip. (Revised: the original summary cards below the input were replaced by the chat layout of REQ-TRIP-09.)
+
+### REQ-TRIP-09 Real chat with visible history
+The experience is a real chat: the input is sent with Enter, sent messages and replies stay visible as a history, and each message adds to or corrects what was said before (e.g. a later "nach Köln" replaces Hamburg). Nothing essential stays open or is silently assumed: the assistant asks, one question at a time and in this order, for destination, start, travel day, time, travellers, discount and class (each only if not yet said), with suggested answers that are sent as a message with one click. Answers that are not among the suggestions (another time, station or day) are chosen in the same searchable select as a tag, without typing. A short answer such as only a place name answers the current question. Tags in sent messages stay editable; changing one updates the replies after that message. Every adjustment (options, travellers, another time or day) appears as a message of its own, followed by the updated answer; earlier results then collapse to their text so connection lists are not repeated. Only "Frühere / Spätere Verbindungen" extends the shown list in place. "Frühere / Spätere Verbindungen" add connections two hours earlier or later to the list in the same reply; they send no message and leave the said time unchanged. (Revised on the user's request: they used to send a new time.)
+
+### REQ-TRIP-10 Start from the nearest station
+Without a start in the text, the assistant proposes the nearest station to the user's location (GPS) for confirmation; until confirmed it is not shown as a given value. If no location is available, a clearly labelled simulated location is used.
+
+### REQ-TRIP-11 Time from the best offer
+Without a time in the text, the departure time of the best offer for the day is assumed and proposed, with cheaper or faster alternatives where they exist.
+
+### REQ-TRIP-12 Travellers, ages and discounts
+Users can state the number of travellers, their age groups (0–5, 6–14, 15–26, 27–64, 65+) and discounts (BahnCard 25/50/100), both in free text ("mit meiner Tochter (8)", "2 Erwachsene und 2 Kinder, BahnCard 50") and in a dialog modelled on the DB booking dialog. The result is visible in the trip state and in the reply, and it is passed to the bahn.de booking link. Only what was said is shown: "allein" states the travellers but not the discount. A group of unknown size ("mit meiner Familie", "mit Freunden") is not guessed: the assistant asks who exactly travels (with common compositions as one-click answers and the dialog). If no discount was stated, the assistant asks for it (with one-click answers such as "Keine Ermäßigung" or "BahnCard 50") before showing the result.
+
+### REQ-TRIP-13 Hand-over to the booking on bahn.de
+Every listed connection offers a link that opens the matching connection search on bahn.de (start, destination, departure time and class, and travellers and discounts where possible), so the real fare can be seen and booked there. The prototype itself books nothing and shows no prices.
+
+### REQ-TRIP-14 Dictation
+Users can dictate their message: a microphone button in the composer (shortcut Ctrl+Shift+D) records speech, Whisper transcribes it locally on the device, and ending the recording sends the message right away (together with anything already typed), like a voice message; the sent message shows the recognised tags, which stay editable. Escape discards the recording. Audio does not leave the device.
+
+## Constraints
+
+- The prototype is built with React (user request).

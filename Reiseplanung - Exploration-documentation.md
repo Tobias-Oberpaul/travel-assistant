@@ -1,0 +1,23 @@
+# Reiseplanung - Exploration
+Project root of a React prototype that turns German free-text trip descriptions into editable inline tags without any AI model.
+
+The app is a Vite single-page app. Start at [src](src/src-documentation.md) for implementation; intended behaviour lives in [requirements.md](requirements.md).
+
+## Task routes
+
+- Recognition misses or mislabels a phrase: [engine](src/engine/engine-documentation.md), rules in `recognize.ts`.
+- Typing, caret or tag behaviour in the text field: [editor](src/editor/editor-documentation.md) and [Editor](src/components/Editor-documentation.md).
+- Add or rename stations: [data](src/data/data-documentation.md).
+
+Commands: `npm run dev` (local server), `npm run build` (type check + bundle), `npm run --silent docs:finish` (documentation index and check).
+
+<!-- resource-bound:index:start -->
+## Navigation
+
+- Group [AGENTS](AGENTS-documentation.md) — Shared agent policy, loaded natively by Kiro and other agents.
+- Group [index](index-documentation.md) — Vite HTML entry that mounts the React app.
+- Group [package-lock](package-lock-documentation.md) — npm lockfile pinning the exact dependency tree.
+- Group [requirements](requirements-documentation.md) — Central product requirements with stable REQ-TRIP- IDs.
+- Directory [scripts/](scripts/scripts-documentation.md) — Local documentation tooling copied from the Product Assistant resource-bound-documentation skill.
+- Directory [src/](src/src-documentation.md) — Application source: React shell, UI components, editor bridge, recognition engine and simulated station data.
+<!-- resource-bound:index:end -->

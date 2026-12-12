@@ -1,0 +1,27 @@
+# engine
+Rule-based language layer: recognition, role resolution, completion, dates and display labels. No DOM, no network, no model.
+
+Start with `recognize.ts` for "a phrase is not recognised", `presentation.ts` for "a label or picker option is wrong", `assistant.ts` for "the chat asks the wrong thing" and `offers.ts` for "the best offer looks wrong".
+
+<!-- resource-bound:index:start -->
+## Navigation
+
+- Parent directory [src/](../src-documentation.md)
+- Group [assistant](assistant-documentation.md) — Builds the assistant's replies: acknowledgement, next question and suggested answers.
+- Group [autocomplete](autocomplete-documentation.md) — Prefix-based completion for stations and travel vocabulary.
+- Group [booking](booking-documentation.md) — Builds the bahn.de link that hands a chosen connection over to the real booking.
+- Group [conversation](conversation-documentation.md) — What the user has said across all chat messages.
+- Group [dates](dates-documentation.md) — Local-date helpers in German.
+- Group [geo](geo-documentation.md) — Distance and nearest-station lookup on the local station catalogue.
+- Group [offers](offers-documentation.md) — Real connections from Transitous and the recommended connection; no prices.
+- Group [presentation](presentation-documentation.md) — Labels, titles, tones and picker options for every entity kind.
+- Group [recognize](recognize-documentation.md) — Regex rules that turn German phrases into entities, and the role resolver.
+- Group [thread](thread-documentation.md) — Derives the visible chat from the stored messages.
+- Group [travellers](travellers-documentation.md) — Traveller groups with age group and discount, as in the DB booking dialog.
+- Group [trip](trip-documentation.md) — The effective trip: conversation facts plus assumptions.
+- Group [types](types-documentation.md) — Shared types for entities and segments.
+<!-- resource-bound:index:end -->
+
+## Relevant product requirements
+
+- [REQ-TRIP-02](../../requirements.md#req-trip-02-recognise-travel-information) and [REQ-TRIP-06](../../requirements.md#req-trip-06-no-ai): keep all logic deterministic.

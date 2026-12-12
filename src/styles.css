@@ -1,0 +1,1255 @@
+:root {
+  --bg: #fbfbfb;
+  --surface: #ffffff;
+  --surface-muted: #f2f2f3;
+  --text: #141416;
+  --text-muted: #5b5d63;
+  --border: #dcdde0;
+  --border-strong: #b9bbc0;
+  --focus: #1455c0;
+  --ok: #0f7a35;
+  --ok-bg: #e3f5e8;
+  --user-bubble: #e8f0fd;
+  --radius: 14px;
+  --column: 760px;
+
+  --station-bg: #e3eefc;
+  --station-fg: #0b4fa8;
+  --date-bg: #fde6dc;
+  --date-fg: #8a3510;
+  --time-bg: #ddf3e2;
+  --time-fg: #146b2e;
+  --people-bg: #ece6fb;
+  --people-fg: #5131a3;
+  --option-bg: #eceef1;
+  --option-fg: #3a3d44;
+
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font: 500 11px/1 ui-sans-serif, -apple-system, sans-serif;
+  color: var(--text-muted);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 2px 5px;
+  background: var(--surface);
+  vertical-align: middle;
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.link-button:hover:not(:disabled) {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.link-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.link-button--danger:hover {
+  color: #b3261e;
+}
+
+/* ------------------------------------------------------------------ app layout */
+
+.app {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+.chat {
+  grid-row: 2;
+}
+.composer {
+  grid-row: 3;
+}
+
+/* Header: title | trip tags | "Neue Reise" in one row while the tags fit (measured in App.tsx);
+   otherwise the tags move below both and wrap. */
+.app__header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'title bar action';
+  align-items: center;
+  column-gap: 24px;
+  row-gap: 8px;
+  padding: 10px 20px;
+}
+
+.app__header--trip {
+  border-bottom: 1px solid var(--border);
+}
+
+.app__header--stacked {
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'title action' 'bar bar';
+}
+
+.app__header h1 {
+  grid-area: title;
+  justify-self: start; /* keep its own width: App.tsx measures it */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.app__new {
+  grid-area: action;
+  justify-self: end;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ trip bar */
+
+.tripbar {
+  grid-area: bar;
+  min-width: 0;
+}
+
+.tripbar ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.tripbar li {
+  flex: none;
+}
+
+.app__header--stacked .tripbar ul {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+.pill__label {
+  color: var(--text-muted);
+}
+
+.pill .tag__button {
+  font-size: 14px;
+}
+
+/* Not said yet: an empty slot, nothing prefilled. */
+.pill--empty {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  background: transparent;
+}
+
+.tag--empty .tag__button {
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 400;
+  padding: 0 6px;
+}
+
+.tag--empty .tag__button:hover,
+.tag--empty.tag--open .tag__button {
+  background: var(--surface-muted);
+  border-color: transparent;
+  color: var(--text);
+}
+
+/* ------------------------------------------------------------------ chat */
+
+.chat {
+  overflow-y: auto;
+  padding: 24px 20px 12px;
+}
+
+.chat__inner {
+  max-width: var(--column);
+  margin: 0 auto;
+  display: grid;
+  gap: 22px;
+}
+
+.msg {
+  animation: msg-in 0.22s ease-out;
+}
+
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.msg--user {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.msg--user .msg__bubble {
+  max-width: 80%;
+  background: var(--user-bubble);
+  border-radius: 20px;
+  padding: 8px 16px;
+  font-size: 16px;
+  line-height: 1.9;
+}
+
+.msg--assistant {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.msg__avatar {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #101012;
+  color: #fff;
+}
+
+.msg__content {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  padding-top: 2px;
+  font-size: 16px;
+}
+
+.msg__content p {
+  margin: 0;
+}
+
+/* Text lines sit close together; offers and answer chips get a clear gap. */
+.msg__body {
+  display: grid;
+  gap: 4px;
+}
+
+.msg__body > .offers,
+.msg__body > .answers {
+  margin-top: 12px;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 4px;
+  padding: 8px 0;
+}
+
+.dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  animation: dot 1s infinite ease-in-out;
+}
+
+.dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+.answers {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.answers li {
+  animation: msg-in 0.25s ease-out backwards;
+}
+
+.answer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 6px 14px 6px 11px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.answer:hover {
+  background: var(--surface-muted);
+}
+
+.answer--primary {
+  background: #101012;
+  border-color: #101012;
+  color: #fff;
+}
+
+.answer--primary:hover {
+  background: #2a2a2e;
+}
+
+.answer__meta {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.answer--primary .answer__meta {
+  color: #c9cace;
+}
+
+/* offers inside an assistant message */
+
+.offers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.offer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.offer--best {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.offer__time {
+  font-weight: 600;
+  font-size: 17px;
+}
+
+/* Without prices: time and meta on the left, "Buchen" centered on the right. */
+.offer__time {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.offer__meta {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.offer .offer__book {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+.offer__meta {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.offer__badge {
+  margin-left: 10px;
+  vertical-align: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ok);
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+/* examples in the empty chat */
+
+.examples {
+  margin-left: 40px;
+  display: grid;
+  gap: 8px;
+}
+
+.examples h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.examples ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.example {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.example:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface-muted);
+}
+
+.example:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ------------------------------------------------------------------ composer */
+
+.composer {
+  padding: 8px 20px 14px;
+  background: linear-gradient(to bottom, transparent, var(--bg) 30%);
+}
+
+.composer__inner {
+  max-width: var(--column);
+  margin: 0 auto;
+  display: grid;
+  gap: 8px;
+}
+
+.composer__field {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 26px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.06);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.composer__field:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px rgb(20 85 192 / 0.15), 0 4px 16px rgb(0 0 0 / 0.06);
+}
+
+.send {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin: 0 8px 8px 0;
+  border-radius: 50%;
+  border: 0;
+  background: #101012;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.send:hover {
+  background: #2a2a2e;
+}
+
+/* ------------------------------------------------------------------ editor */
+
+.editor {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.editor__input {
+  min-height: 52px;
+  max-height: 200px;
+  overflow-y: auto;
+  padding: 12px 8px 12px 20px;
+  font-size: 16px;
+  line-height: 1.75;
+  outline: none;
+  white-space: pre-wrap;
+  word-break: break-word;
+  caret-color: var(--text);
+}
+
+.editor__input[data-empty]::before {
+  content: attr(data-placeholder);
+  color: var(--text-muted);
+  opacity: 0.8;
+  pointer-events: none;
+  position: absolute;
+}
+
+.editor__ghost {
+  position: absolute;
+  pointer-events: none;
+  font-size: 16px;
+  color: #8d9097;
+  white-space: pre;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* completion list opens above the composer */
+.completion {
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: calc(100% + 10px);
+  z-index: 10;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.12);
+}
+
+.completion__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.completion__item[aria-selected='true'] {
+  background: var(--surface-muted);
+}
+
+.completion__label {
+  flex: 1;
+}
+
+.completion__meta {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------------------ inline tags */
+
+.tag {
+  display: inline-block;
+  margin: 0 1px;
+  vertical-align: baseline;
+  user-select: none;
+  --tag-bg: var(--option-bg);
+  --tag-fg: var(--option-fg);
+}
+
+.tag--station {
+  --tag-bg: var(--station-bg);
+  --tag-fg: var(--station-fg);
+}
+.tag--date {
+  --tag-bg: var(--date-bg);
+  --tag-fg: var(--date-fg);
+}
+.tag--time {
+  --tag-bg: var(--time-bg);
+  --tag-fg: var(--time-fg);
+}
+.tag--people {
+  --tag-bg: var(--people-bg);
+  --tag-fg: var(--people-fg);
+}
+
+.tag__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid transparent;
+  background: var(--tag-bg);
+  color: var(--tag-fg);
+  border-radius: 999px;
+  padding: 0 6px 0 10px;
+  line-height: 1.55;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.12s;
+}
+
+.tag__button:hover,
+.tag--open .tag__button {
+  border-color: color-mix(in srgb, var(--tag-fg) 45%, transparent);
+}
+
+/* The user bubble is blue itself: tags sit on white so stations stay visible. */
+.msg--user .tag__button {
+  background: var(--surface);
+  border-color: color-mix(in srgb, var(--tag-fg) 25%, transparent);
+}
+
+
+
+.tag__chevron {
+  opacity: 0.65;
+}
+
+.tag--open .tag__chevron {
+  transform: rotate(180deg);
+}
+
+.tag__role:empty {
+  display: none;
+}
+
+.tag__role {
+  display: inline-flex;
+  margin-right: 3px;
+  opacity: 0.8;
+}
+
+.tag--fresh .tag__button {
+  animation: tag-in 0.45s ease-out;
+}
+
+@keyframes tag-in {
+  0% {
+    transform: scale(0.92);
+    filter: brightness(1.12) saturate(1.4);
+  }
+  60% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* ------------------------------------------------------------------ picker */
+
+.picker {
+  position: fixed;
+  z-index: 20;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.14), 0 2px 6px rgb(0 0 0 / 0.06);
+  overflow: hidden;
+  animation: msg-in 0.14s ease-out;
+}
+
+.picker__head {
+  display: grid;
+  padding: 12px 14px 4px;
+}
+
+.picker__title {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.picker__reason {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.segmented {
+  display: flex;
+  gap: 2px;
+  margin: 8px 14px 4px;
+  background: var(--surface-muted);
+  padding: 3px;
+  border-radius: 9px;
+}
+
+.segmented__item {
+  flex: 1;
+  border: 0;
+  background: none;
+  padding: 4px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.segmented__item[aria-checked='true'] {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+.picker__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 14px 4px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  color: var(--text-muted);
+}
+
+.picker__search:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px rgb(20 85 192 / 0.15);
+}
+
+.picker__search input {
+  flex: 1;
+  border: 0;
+  outline: none;
+  padding: 8px 0;
+  font: inherit;
+  font-size: 15px;
+  color: var(--text);
+  background: none;
+}
+
+.picker__list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  outline: none;
+}
+
+.picker__list:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+
+.picker__option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.picker__option svg {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.picker__option.is-active {
+  background: var(--surface-muted);
+}
+
+.picker__label {
+  flex: 1;
+}
+
+.picker__meta {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.picker__option .picker__check {
+  color: var(--text);
+}
+
+.picker__empty {
+  padding: 10px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.picker__foot {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  padding: 6px;
+}
+
+.picker__foot .link-button {
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ tooltip */
+
+.tooltip {
+  position: fixed;
+  z-index: 30;
+  transform: translate(-50%, calc(-100% - 8px));
+  display: grid;
+  max-width: 260px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.tooltip span {
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 560px) {
+  .msg--user .msg__bubble {
+    max-width: 92%;
+  }
+  .examples {
+    margin-left: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ travellers dialog */
+
+.dialog {
+  border: 0;
+  padding: 0;
+  border-radius: 18px;
+  width: min(640px, calc(100vw - 32px));
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.2);
+  color: var(--text);
+}
+
+.dialog::backdrop {
+  background: rgb(16 16 18 / 0.35);
+}
+
+.dialog__box {
+  padding: 20px 22px 18px;
+  display: grid;
+  gap: 16px;
+}
+
+.dialog__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.dialog__head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.icon-button {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.icon-button:hover:not(:disabled) {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.icon-button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.trows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.trow {
+  display: grid;
+  grid-template-columns: 84px 1fr 1fr 36px;
+  gap: 8px;
+  align-items: center;
+}
+
+.field select {
+  width: 100%;
+  appearance: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--text);
+  background: var(--surface-muted)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b5d63' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 12px center / 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 11px 36px 11px 12px;
+  cursor: pointer;
+}
+
+.field select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.field select:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.add-row {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  font-size: 15px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.add-row:hover:not(:disabled) {
+  background: var(--surface-muted);
+}
+
+.add-row:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.dialog__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+
+.dialog__summary {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+@media (max-width: 560px) {
+  .trow {
+    grid-template-columns: 72px 1fr 36px;
+  }
+  .trow .field:nth-of-type(3) {
+    grid-column: 2;
+  }
+}
+
+/* ------------------------------------------------------------------ start screen */
+
+/* Before the first message: title, composer and suggestions centered, like ChatGPT. */
+.app--start .chat {
+  display: none;
+}
+
+.app--start .composer {
+  grid-row: 2; /* the flexible row; the chat is hidden on the start screen */
+  align-self: center;
+  padding-bottom: 14vh;
+  background: none;
+}
+
+.start__title {
+  margin: 0 0 14px;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.start__chips {
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.app--start .composer__field {
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.08);
+}
+
+/* A chip that opened a picker ("Andere Zeit") stays highlighted while it is open. */
+.answer.tag--open {
+  background: var(--surface-muted);
+  border-color: var(--text-muted);
+}
+
+.hint a {
+  color: inherit;
+}
+
+.offer__live {
+  color: var(--ok);
+}
+
+.offer__meta {
+  overflow-wrap: anywhere;
+}
+
+.offers__note {
+  color: var(--text-muted);
+  font-size: 13px;
+  margin-top: 12px !important;
+}
+
+.msg__body > .offers__note + .offers {
+  margin-top: 4px;
+}
+
+/* Booking is the card's action: bottom right, aligned with the meta line. */
+.offer__book {
+  align-self: end;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: #101012;
+  text-decoration: none;
+  border-radius: 999px;
+  padding: 6px 12px 6px 14px;
+  white-space: nowrap;
+}
+
+.offer__book:hover {
+  background: #2a2a2e;
+}
+
+/* ------------------------------------------------------------------ dictation */
+
+.mic {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin: 0 6px 8px 0;
+  border-radius: 50%;
+  border: 0;
+  background: var(--surface-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.mic:hover:not(:disabled) {
+  background: #e6e6e8;
+}
+
+.mic:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+/* Recording: red, with a ring that follows the input level. */
+.mic--recording {
+  background: #c62828;
+  color: #fff;
+  box-shadow: 0 0 0 calc(2px + var(--level, 0) * 8px) rgb(198 40 40 / 0.25);
+  transition: box-shadow 0.08s linear;
+}
+
+.mic--recording:hover:not(:disabled) {
+  background: #a51f1f;
+}
+
+.mic__tip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  right: 50%;
+  transform: translateX(50%);
+  display: none;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  background: #101012;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 8px 6px 12px;
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+.mic__tip kbd {
+  font: inherit;
+  background: #3a3a3e;
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+
+.mic:hover .mic__tip,
+.mic:focus-visible .mic__tip {
+  display: inline-flex;
+}
+
+.dictation {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.dictation--error {
+  color: #b3261e;
+}
+
+.dictation__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #c62828;
+  animation: dot 1s infinite ease-in-out;
+}
+
+/* "Frühere / Spätere Verbindungen": full width, framing the offer list. */
+.offers__more {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px dashed var(--border-strong);
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 9px 14px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.offers__more:hover:not(:disabled) {
+  background: var(--surface-muted);
+  border-style: solid;
+}
+
+.offers__more:disabled {
+  cursor: progress;
+  color: var(--text-muted);
+}
+
+.offers__more-up {
+  transform: rotate(180deg);
+}
+
+.msg__body > .offers__more {
+  margin-top: 8px;
+}
+
+.msg__body > .offers__note + .offers__more {
+  margin-top: 4px;
+}
+
+.msg__body > .offers__more + .offers {
+  margin-top: 8px;
+}

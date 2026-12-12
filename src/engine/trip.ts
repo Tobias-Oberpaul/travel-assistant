@@ -1,0 +1,103 @@
+// Combines the conversation facts with assumptions (nearest station, today, best offer).
+import { STATION_BY_ID, type Station } from '../data/stations';
+import type { Facts } from './conversation';
+import { toIso, today } from './dates';
+import { nearestStations, type NearbyStation, type Position } from './geo';
+import { getPlan } from '../data/transitous';
+import { offersFromItineraries, pickOffer, type Offer, type OfferOptions, type OfferPick } from './offers';
+import type { TimeRole } from './types';
+
+export type PositionSource = 'gps' | 'simulated';
+
+export interface Trip {
+  start?: { station: Station; source: 'said' | PositionSource; km?: number };
+  /** Nearest stations to the position, excluding the destination city. */
+  nearby: NearbyStation[];
+  ziel?: Station;
+  via: Station[];
+  date: { iso: string; source: 'said' | 'default' };
+  time?: { minutes: number; role: TimeRole; source: 'said' | 'offer' };
+  options: OfferOptions;
+  offers: Offer[];
+  pick: OfferPick | null;
+  /** State of the timetable request; `none` until start and destination are known. */
+  offersStatus: 'none' | 'loading' | 'ready' | 'error';
+  offersError?: string;
+}
+
+export function buildTrip(facts: Facts, position: Position | null, positionSource: PositionSource | null, now = new Date()): Trip {
+  const ziel = facts.ziel ? STATION_BY_ID.get(facts.ziel) : undefined;
+  const saidStart = facts.start ? STATION_BY_ID.get(facts.start) : undefined;
+  const via = facts.via.map((id) => STATION_BY_ID.get(id)).filter((s): s is Station => !!s);
+
+  const options: OfferOptions = { travellers: facts.travellers };
+  for (const v of Object.values(facts.options)) {
+    if (!v) continue;
+    if (v.kind === 'transfers') options.maxTransfers = v.max;
+    if (v.kind === 'class') options.travelClass = v.n;
+    if (v.kind === 'product') options.product = v.mode;
+  }
+
+  const nearby = position ? nearestStations(position, 3, new Set(ziel ? [ziel.city] : [])) : [];
+  const start: Trip['start'] = saidStart
+    ? { station: saidStart, source: 'said' }
+    : nearby[0] && positionSource
+      ? { station: nearby[0].station, source: positionSource, km: nearby[0].km }
+      : undefined;
+
+  const date: Trip['date'] = facts.date ? { iso: facts.date, source: 'said' } : { iso: toIso(today()), source: 'default' };
+  const isToday = date.iso === toIso(today());
+  const nowMinutes = now.getHours() * 60 + now.getMinutes() + 5;
+
+  // One request per question: around the said time, otherwise from now (today) or from 07:00.
+  // "Now" is rounded to 15 minutes so the request is not repeated on every render.
+  let offers: Offer[] = [];
+  let offersStatus: Trip['offersStatus'] = 'none';
+  let offersError: string | undefined;
+  if (start && ziel && start.station.id !== ziel.id) {
+    const anchor = facts.time ? facts.time.minutes : isToday ? Math.ceil(nowMinutes / 15) * 15 : 7 * 60;
+    const plan = getPlan({
+      from: start.station,
+      to: ziel,
+      iso: date.iso,
+      minutes: Math.min(anchor, 23 * 60 + 45),
+      arriveBy: facts.time?.role === 'ankunft',
+      maxTransfers: options.maxTransfers,
+      product: options.product,
+    });
+    offersStatus = plan.status;
+    if (plan.status === 'ready') offers = offersFromItineraries(date.iso, plan.itineraries);
+    if (plan.status === 'error') offersError = plan.message;
+  }
+  let pick: OfferPick | null;
+  let time: Trip['time'];
+
+  if (facts.time) {
+    time = { ...facts.time, source: 'said' };
+    pick = pickOffer(offers, time.role === 'ankunft' ? { arriveBy: time.minutes } : { departAfter: time.minutes });
+  } else {
+    pick = pickOffer(offers, { departAfter: isToday ? nowMinutes : 0 });
+    if (pick) time = { minutes: pick.best.dep, role: 'abfahrt', source: 'offer' };
+  }
+
+  return { start, nearby, ziel, via, date, time, options, offers, pick, offersStatus, offersError };
+}
+
+/**
+ * Connections of the same trip from another time (minutes), for "Frühere / Spätere
+ * Verbindungen". Uses the same request as `buildTrip`, only shifted, so answers are cached.
+ */
+export function offersAt(trip: Trip, minutes: number): { status: 'loading' | 'ready' | 'error'; offers: Offer[] } {
+  if (!trip.start || !trip.ziel || !trip.time) return { status: 'ready', offers: [] };
+  const plan = getPlan({
+    from: trip.start.station,
+    to: trip.ziel,
+    iso: trip.date.iso,
+    minutes: Math.max(0, Math.min(minutes, 23 * 60 + 45)),
+    arriveBy: trip.time.role === 'ankunft',
+    maxTransfers: trip.options.maxTransfers,
+    product: trip.options.product,
+  });
+  if (plan.status !== 'ready') return { status: plan.status, offers: [] };
+  return { status: 'ready', offers: offersFromItineraries(trip.date.iso, plan.itineraries) };
+}

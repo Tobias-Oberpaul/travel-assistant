@@ -1,0 +1,4 @@
+# autocomplete
+Prefix-based completion for stations and travel vocabulary.
+
+`autocomplete.ts` looks at the text before the caret. Right after a direction word it suggests before anything is typed: nearest stations first after "von " (from `CompletionOptions.nearby`), then popular destinations. For a fragment of up to three words it offers stations whose name or alias starts with it, large cities before smaller places. After a direction word one letter is enough; without one, only capitalised fragments of three or more letters count. Fragments under three letters list one main station per city, popular destinations (`POPULAR_IDS`) first. Otherwise it completes single words from `WORDS`, including departure/arrival vocabulary. Stations already used in the text are excluded. `ghostSuffix` returns the part shown as grey ghost text.

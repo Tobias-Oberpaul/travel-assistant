@@ -1,0 +1,599 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { AssistantMessage, UserMessage } from './components/ChatMessage';
+import { Editor, type DocState, type EditorHandle } from './components/Editor';
+import { Icon } from './components/Icons';
+import { TagPicker } from './components/TagPicker';
+import { TravellersDialog } from './components/TravellersDialog';
+import { TripBar, type EmptySlot, type TripBarTarget } from './components/TripBar';
+import { ATTRIBUTION_URL, getVersion, retryFailed, subscribe } from './data/transitous';
+import { welcome, type Chip, type LocationStatus } from './engine/assistant';
+import { parseMessage } from './engine/conversation';
+import { formatKm } from './engine/geo';
+import { mergeText, newEntityId } from './engine/recognize';
+import { labelFor, titleFor } from './engine/presentation';
+import { deriveThread, type StoredMessage, type StoredUserMessage } from './engine/thread';
+import { travellersMessage } from './engine/travellers';
+import { buildTrip } from './engine/trip';
+import type { Entity, EntityValue, ResolvedEntity, Segment, StationRole, TimeRole } from './engine/types';
+import { correctStations } from './dictation/correct';
+import { useDictation } from './dictation/useDictation';
+import { useLocation } from './hooks/useLocation';
+
+const EXAMPLES = [
+  'Ich will von München nach Berlin am 22.10. und um 15:00 will ich ankommen',
+  'Ich will am Samstag nach Hamburg',
+  'Morgen um 7:30 Uhr von Weilheim nach Augsburg losfahren',
+];
+
+/** Example sentences are hidden for now; set to true to show them in the empty chat again. */
+const SHOW_EXAMPLES = false;
+
+const TYPING_MS = 650;
+
+// Random ids, not a module counter: hot reload re-runs this module and would restart a counter
+// while the chat state survives, which produced duplicate ids (doubled messages, stuck typing).
+const nextId = () => `m-${crypto.randomUUID()}`;
+
+const initialMessages = (): StoredMessage[] => [{ id: nextId(), role: 'assistant', typing: false }];
+
+/**
+ * Which tag the picker edits: one in the composer, one in a sent message (also when opened from
+ * the trip bar, which mirrors it), or an empty trip-bar value that has not been said yet.
+ * `barKey` marks the trip-bar tag the picker was opened from.
+ */
+type PickerTarget =
+  | { scope: 'composer'; id: string; anchor: HTMLElement; barKey?: undefined }
+  | { scope: 'message'; messageId: string; id: string; anchor: HTMLElement; barKey?: string }
+  | { scope: 'empty'; id: string; anchor: HTMLElement; barKey?: string; slot: EmptySlot; suggest: EntityValue; role?: TimeRole };
+
+export function App() {
+  const editor = useRef<EditorHandle>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+  const [messages, setMessages] = useState<StoredMessage[]>(initialMessages);
+  const [doc, setDoc] = useState<DocState>({ segments: [], resolved: new Map(), created: [] });
+  const docRef = useRef(doc);
+  docRef.current = doc;
+  const [picker, setPicker] = useState<PickerTarget | null>(null);
+  const [tooltip, setTooltip] = useState<{ entity: ResolvedEntity; left: number; top: number } | null>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const [playing, setPlaying] = useState(false);
+  const [travellersOpen, setTravellersOpen] = useState(false);
+  // Ending a dictation sends it right away, like a voice message: the transcript goes through the
+  // composer (same recognition as typed text, together with anything already typed) and is sent.
+  const dictation = useDictation((text) => {
+    editor.current?.append(correctStations(text));
+    editor.current?.submit();
+  });
+
+  // Preload Whisper once the page is idle, unless the user asked to save data. Model files are
+  // cached by the browser, so later visits only initialise the model.
+  const { preload, supported: dictationSupported } = dictation;
+  useEffect(() => {
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (!dictationSupported || saveData) return;
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
+    idle(() => preload());
+  }, [preload, dictationSupported]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        dictation.toggle();
+      } else if (e.key === 'Escape' && dictation.status === 'recording') dictation.cancel();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [dictation]);
+
+  const positionSource = location.status === 'gps' || location.status === 'simulated' ? location.status : null;
+  // Before the location has been asked for, a start question waits for it.
+  const status: LocationStatus = location.status === 'idle' ? 'locating' : location.status;
+  // Timetable answers arrive asynchronously; a new version re-derives the replies that wait for them.
+  const planVersion = useSyncExternalStore(subscribe, getVersion);
+  const thread = useMemo(
+    () => deriveThread(messages, location.position, positionSource, status),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [messages, location.position, positionSource, status, planVersion],
+  );
+  const { facts } = thread;
+  const trip = useMemo(
+    () => buildTrip(facts, location.position, positionSource),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [facts, location.position, positionSource, planVersion],
+  );
+
+  const lastAssistant = [...thread.items].reverse().find((m) => m.role === 'assistant');
+  // Only the latest result shows its connections; earlier results collapse to their text.
+  const lastResult = [...thread.items].reverse().find((m) => m.role === 'assistant' && m.reply.topic === 'ready');
+  const topic = lastAssistant && 'reply' in lastAssistant ? lastAssistant.reply.topic : undefined;
+  // A lone station ("Weilheim") answers the question that was just asked.
+  const roleHint: StationRole | undefined =
+    topic === 'start' ? 'start' : topic === 'ziel' ? 'ziel' : facts.ziel && !facts.start ? 'start' : facts.start && !facts.ziel ? 'ziel' : undefined;
+
+  // Ask for the location only once a start is actually needed.
+  useEffect(() => {
+    if (facts.ziel && !facts.start) location.request();
+  }, [facts.ziel, facts.start, location]);
+
+  // Keep the newest message in view, but not when connections were added to a list in place.
+  const count = messages.length;
+  const keepScroll = useRef(false);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    if (keepScroll.current) {
+      keepScroll.current = false;
+      return;
+    }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ top: el.scrollHeight, behavior: reduced ? 'auto' : 'smooth' });
+  }, [count, messages]);
+
+  /** Adds the user message and, after a short typing phase, the (derived) reply. */
+  const send = useCallback(
+    (segments: Segment[], entities: Entity[]) => {
+      if (!segments.some((s) => s.type === 'entity' || s.text.trim())) return;
+      const user: StoredUserMessage = { id: nextId(), role: 'user', segments, entities: new Map(entities.map((e) => [e.id, e])), hint: roleHint };
+      const botId = nextId();
+      setMessages((list) => [...list, user, { id: botId, role: 'assistant', typing: true }]);
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.setTimeout(
+        () => setMessages((list) => list.map((m) => (m.id === botId && m.role === 'assistant' ? { ...m, typing: false } : m))),
+        reduced ? 0 : TYPING_MS,
+      );
+    },
+    [roleHint],
+  );
+
+  const onSubmit = useCallback(
+    (d: DocState) => {
+      // Keep only the entity data; roles are resolved again when the thread is derived.
+      const entities = d.segments.flatMap((s) => {
+        const r = s.type === 'entity' ? d.resolved.get(s.id) : undefined;
+        return r ? [{ id: r.id, value: r.value, source: r.source, roleOverride: r.roleOverride }] : [];
+      });
+      send(d.segments, entities);
+      setPicker(null);
+      setTooltip(null); // the hovered composer tag disappears with the reset
+      editor.current?.reset();
+      editor.current?.focus();
+    },
+    [send],
+  );
+
+  const reset = () => {
+    editor.current?.reset();
+    setPicker(null);
+    setMessages(initialMessages());
+    setPlaying(false);
+    editor.current?.focus();
+  };
+
+  /** Starting point of an empty picker: nearby station, current day, best-offer time. */
+  const suggestFor = (slot: EmptySlot): EntityValue =>
+    slot === 'start'
+      ? { kind: 'station', stationId: trip.nearby[0]?.station.id ?? 'munchen-hbf' }
+      : slot === 'ziel'
+        ? { kind: 'station', stationId: 'berlin-hbf' }
+        : slot === 'date'
+          ? { kind: 'date', iso: trip.date.iso }
+          : { kind: 'time', minutes: trip.time?.minutes ?? 12 * 60 };
+
+  const onChip = (chip: Chip, anchor?: HTMLElement) => {
+    const a = chip.action;
+    if (a.type === 'pick' && anchor) {
+      setTooltip(null);
+      setPicker((p) =>
+        p?.anchor === anchor ? null : { scope: 'empty', id: `pick-${a.slot}`, anchor, slot: a.slot, suggest: suggestFor(a.slot), role: a.role },
+      );
+    } else if (a.type === 'send') {
+      const parsed = parseMessage(a.text, roleHint);
+      send(parsed.segments, parsed.entities);
+      editor.current?.focus();
+    } else if (a.type === 'prompt') editor.current?.append(a.text);
+    else if (a.type === 'locate') location.request(true);
+    else if (a.type === 'travellers') setTravellersOpen(true);
+    else if (a.type === 'retry') retryFailed();
+    else if (a.type === 'more') {
+      // Grow the list of the latest reply; no message is sent.
+      keepScroll.current = true;
+      setMessages((list) => {
+        const i = list.map((m) => m.role).lastIndexOf('assistant');
+        return list.map((m, j) =>
+          j === i && m.role === 'assistant'
+            ? { ...m, more: { earlier: m.more?.earlier ?? 0, later: m.more?.later ?? 0, [a.dir]: (m.more?.[a.dir] ?? 0) + 1 } }
+            : m,
+        );
+      });
+    }
+    else if (a.type === 'reset') reset();
+  };
+
+  const play = async (text: string) => {
+    setPlaying(true);
+    await editor.current?.play(text);
+    setPlaying(false);
+    window.setTimeout(() => editor.current?.submit(), 250);
+  };
+
+  // ------------------------------------------------------------ tags in sent messages
+
+  const updateMessage = (messageId: string, fn: (m: StoredUserMessage) => StoredUserMessage) =>
+    setMessages((list) => list.map((m) => (m.id === messageId && m.role === 'user' ? fn(m) : m)));
+
+  const patchEntity = (messageId: string, id: string, patch: Partial<Entity>) =>
+    updateMessage(messageId, (m) => {
+      const entities = new Map(m.entities);
+      const e = entities.get(id);
+      if (e) entities.set(id, { ...e, ...patch });
+      return { ...m, entities };
+    });
+
+  const replaceSegment = (messageId: string, id: string, by: (e: Entity) => Segment[]) =>
+    updateMessage(messageId, (m) => {
+      const e = m.entities.get(id);
+      if (!e) return m;
+      const segments = mergeText(m.segments.flatMap((s) => (s.type === 'entity' && s.id === id ? by(e) : [s]))).map((s) =>
+        s.type === 'text' ? { ...s, text: s.text.replace(/ {2,}/g, ' ') } : s,
+      );
+      const entities = new Map(m.entities);
+      entities.delete(id);
+      return { ...m, segments, entities };
+    });
+
+  // ------------------------------------------------------------ picker (composer + messages)
+
+  const onChange = useCallback((next: DocState) => {
+    setDoc(next);
+    const parts = next.created.map((id) => next.resolved.get(id)).filter((e): e is ResolvedEntity => !!e);
+    if (parts.length) setAnnouncement(`Erkannt: ${parts.map((e) => `${titleFor(e)}: ${labelFor(e.value)}`).join(', ')}`);
+  }, []);
+
+  /** "mit meiner Familie" has no single value to pick: its tag opens the travellers dialog. */
+  const isGroup = (e?: ResolvedEntity) => e?.value.kind === 'passengers' && e.value.style === 'group';
+
+  const openComposerTag = useCallback((id: string, anchor: HTMLElement) => {
+    setTooltip(null);
+    if (isGroup(docRef.current.resolved.get(id))) return setTravellersOpen(true);
+    setPicker((p) => (p?.id === id ? null : { scope: 'composer', id, anchor }));
+  }, []);
+
+  const openMessageTag = (messageId: string, id: string, anchor: HTMLElement) => {
+    setTooltip(null);
+    const item = thread.items.find((m) => m.id === messageId);
+    if (item?.role === 'user' && isGroup(item.resolved.get(id))) return setTravellersOpen(true);
+    setPicker((p) => (p?.id === id ? null : { scope: 'message', messageId, id, anchor }));
+  };
+
+  const openBarTag = (key: string, target: TripBarTarget, anchor: HTMLElement) => {
+    setTooltip(null);
+    if (target.type === 'travellers') return setTravellersOpen(true);
+    if (picker?.barKey === key) return setPicker(null);
+    if (target.type === 'source') {
+      setPicker({ scope: 'message', messageId: target.ref.messageId, id: target.ref.entityId, anchor, barKey: key });
+    } else {
+      setPicker({ scope: 'empty', id: `empty-${target.slot}`, anchor, barKey: key, slot: target.slot, suggest: target.suggest });
+    }
+  };
+
+  /** Choosing a value for an empty trip-bar slot says it in the chat: a short message with a tag. */
+  const commitEmpty = (slot: EmptySlot, value: EntityValue, timeRole?: TimeRole) => {
+    const role = slot === 'start' ? 'start' : slot === 'ziel' ? 'ziel' : slot === 'time' ? timeRole : undefined;
+    const entity: Entity = { id: newEntityId(), value, source: labelFor(value), roleOverride: role };
+    const prefix =
+      slot === 'start' ? 'von ' : slot === 'ziel' ? 'nach ' : slot === 'date' ? 'am ' : timeRole === 'ankunft' ? 'Ankunft um ' : 'um ';
+    send([{ type: 'text', text: prefix }, { type: 'entity', id: entity.id }], [entity]);
+  };
+
+  const closePicker = useCallback(() => {
+    setPicker((p) => {
+      if (p) {
+        window.setTimeout(() =>
+          p.scope === 'composer' ? editor.current?.focusAfter(p.id) : p.anchor.isConnected ? (p.anchor.matches('button') ? p.anchor : p.anchor.querySelector('button'))?.focus() : editor.current?.focus(),
+        );
+      }
+      return null;
+    });
+  }, []);
+
+  // Composer tags are re-rendered by the editor: follow the live element.
+  useEffect(() => {
+    if (picker?.scope !== 'composer') return;
+    if (!doc.resolved.has(picker.id)) return setPicker(null);
+    if (!picker.anchor.isConnected) {
+      const el = editor.current?.tagElement(picker.id);
+      if (el) setPicker({ ...picker, anchor: el });
+    }
+  }, [doc, picker]);
+
+  const pickedEntity: ResolvedEntity | undefined = !picker
+    ? undefined
+    : picker.scope === 'composer'
+      ? doc.resolved.get(picker.id)
+      : picker.scope === 'empty'
+        ? {
+            id: picker.id,
+            value: picker.suggest,
+            source: '',
+            role: picker.slot === 'start' ? 'start' : picker.slot === 'ziel' ? 'ziel' : picker.slot === 'time' ? (picker.role ?? 'abfahrt') : undefined,
+            // From the trip bar the value is missing; from a chat chip it is a free choice.
+            reason: [picker.barKey ? 'Noch nicht angegeben' : null, picker.slot === 'start' && trip.nearby.length ? 'Bahnhöfe in deiner Nähe zuerst' : null]
+              .filter(Boolean)
+              .join(' · ') || undefined,
+          }
+        : thread.resolvedById.get(picker.messageId)?.get(picker.id);
+
+  // A message tag opened from the trip bar may disappear (e.g. after "Entfernen" elsewhere).
+  useEffect(() => {
+    if (picker?.scope === 'message' && !pickedEntity) setPicker(null);
+  }, [picker, pickedEntity]);
+
+  const pickerActions = picker && {
+    select(value: EntityValue) {
+      if (pickedEntity) setAnnouncement(`${titleFor(pickedEntity)} geändert auf ${labelFor(value)}`);
+      if (picker.scope === 'composer') editor.current?.updateEntity(picker.id, { value });
+      else if (picker.scope === 'empty') commitEmpty(picker.slot, value, picker.role);
+      else patchEntity(picker.messageId, picker.id, { value });
+      closePicker();
+    },
+    role(role: StationRole | TimeRole) {
+      if (picker.scope === 'composer') editor.current?.updateEntity(picker.id, { roleOverride: role });
+      else if (picker.scope === 'message') patchEntity(picker.messageId, picker.id, { roleOverride: role });
+    },
+    unwrap:
+      picker.scope === 'empty'
+        ? undefined
+        : () => {
+            if (picker.scope === 'composer') editor.current?.unwrapEntity(picker.id);
+            else replaceSegment(picker.messageId, picker.id, (e) => [{ type: 'text', text: e.source }]);
+            setPicker(null);
+            editor.current?.focus();
+          },
+    remove:
+      picker.scope === 'empty'
+        ? undefined
+        : () => {
+            if (picker.scope === 'composer') editor.current?.removeEntity(picker.id);
+            else replaceSegment(picker.messageId, picker.id, () => []);
+            setPicker(null);
+            editor.current?.focus();
+          },
+  };
+
+  const showTooltip = (target: EventTarget) => {
+    const tag = (target as HTMLElement).closest?.<HTMLElement>('.editor [data-entity-id]');
+    if (!tag || picker) return setTooltip(null);
+    const entity = doc.resolved.get(tag.dataset.entityId!);
+    if (!entity) return setTooltip(null);
+    const r = tag.getBoundingClientRect();
+    setTooltip({ entity, left: r.left + r.width / 2, top: r.top });
+  };
+
+  useEffect(() => editor.current?.focus(), []);
+
+  // Trip tags sit in one row between title and "Neue Reise" while they fit; otherwise they move
+  // below both and wrap. Measured from the tags' natural width, so the result does not flip-flop.
+  const headerRef = useRef<HTMLElement>(null);
+  const [headerStacked, setHeaderStacked] = useState(false);
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const measure = () => {
+      const items = [...header.querySelectorAll<HTMLElement>('.tripbar li')];
+      if (!items.length) return setHeaderStacked(false);
+      const gap = 6;
+      const needed = items.reduce((w, li) => w + li.offsetWidth, 0) + gap * (items.length - 1);
+      const title = header.querySelector('h1')!.offsetWidth;
+      const action = header.querySelector<HTMLElement>('.app__new')!.offsetWidth;
+      const style = getComputedStyle(header);
+      const free = header.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - title - action - 2 * 24;
+      setHeaderStacked(needed > free);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(header);
+    header.querySelectorAll('.tripbar li').forEach((li) => ro.observe(li));
+    return () => ro.disconnect();
+  });
+
+  const hasConversation = messages.some((m) => m.role === 'user');
+  const locationNote =
+    location.status === 'gps'
+      ? `Standort per GPS (±${formatKm((location.accuracy ?? 0) / 1000)})`
+      : location.status === 'simulated'
+        ? `Simulierter Standort München`
+        : location.status === 'locating'
+          ? 'Standort wird bestimmt …'
+          : 'Standort wird bei Bedarf abgefragt';
+
+  return (
+    <div className={`app${hasConversation ? '' : ' app--start'}`}>
+      <header ref={headerRef} className={`app__header${hasConversation ? ' app__header--trip' : ''}${headerStacked ? ' app__header--stacked' : ''}`}>
+        <h1>
+          <Icon name="train" size={20} /> Reise planen
+        </h1>
+        {hasConversation && (
+          <TripBar trip={trip} facts={facts} sources={thread.sources} openKey={picker?.barKey} onOpen={openBarTag} />
+        )}
+        <button type="button" className="link-button app__new" onClick={reset} disabled={!hasConversation}>
+          <Icon name="plus" size={16} /> Neue Reise
+        </button>
+      </header>
+
+      <main className="chat" ref={scrollRef} aria-label="Unterhaltung">
+        <div className="chat__inner" role="log" aria-live="polite" aria-relevant="additions">
+          {thread.items.map((m) =>
+            // The greeting belongs to the centered start screen, not to the history.
+            m.role === 'assistant' && m.reply.topic === 'welcome' ? null : m.role === 'user' ? (
+              <UserMessage
+                key={m.id}
+                segments={m.segments}
+                resolved={m.resolved}
+                openId={picker?.scope === 'message' && picker.messageId === m.id ? picker.id : undefined}
+                onOpenTag={(id, anchor) => openMessageTag(m.id, id, anchor)}
+              />
+            ) : (
+              <AssistantMessage
+                key={m.id}
+                intro={m.intro}
+                reply={m.reply}
+                typing={m.typing}
+                active={m === lastAssistant && !playing}
+                superseded={m.reply.topic === 'ready' && m !== lastResult}
+                onChip={onChip}
+              />
+            ),
+          )}
+          {SHOW_EXAMPLES && !hasConversation && (
+            <section className="examples" aria-labelledby="examples-title">
+              <h2 id="examples-title">Oder ein Beispiel abspielen</h2>
+              <ul>
+                {EXAMPLES.map((text) => (
+                  <li key={text}>
+                    <button type="button" className="example" onClick={() => play(text)} disabled={playing}>
+                      <Icon name="play" size={14} />
+                      <span>{text}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </main>
+
+      <footer className="composer">
+        <div className="composer__inner">
+          {!hasConversation && <h2 className="start__title">Wohin möchtest du reisen?</h2>}
+          <div
+            className="composer__field"
+            onMouseOver={(e) => showTooltip(e.target)}
+            onMouseLeave={() => setTooltip(null)}
+            onFocus={(e) => showTooltip(e.target)}
+            onBlur={() => setTooltip(null)}
+          >
+            <Editor
+              ref={editor}
+              labelledBy="composer-label"
+              describedBy="composer-hint"
+              placeholder={hasConversation ? 'Antworten oder etwas ändern …' : 'z. B. morgen um 9 von München nach Berlin'}
+              nearby={trip.nearby}
+              roleHint={roleHint}
+              onChange={onChange}
+              onOpenTag={openComposerTag}
+              onSubmit={onSubmit}
+            />
+            {dictation.supported && (
+              <button
+                type="button"
+                className={`mic mic--${dictation.status}`}
+                onClick={dictation.toggle}
+                disabled={dictation.status === 'loading-model' || dictation.status === 'transcribing'}
+                aria-label={dictation.status === 'recording' ? 'Diktat beenden und senden' : 'Diktieren (Strg+Umschalt+D)'}
+                aria-pressed={dictation.status === 'recording'}
+                style={{ '--level': dictation.level } as React.CSSProperties}
+              >
+                <Icon name={dictation.status === 'recording' ? 'stop' : 'mic'} size={18} />
+                <span className="mic__tip" aria-hidden="true">
+                  {dictation.status === 'recording' ? 'Beenden & senden' : dictation.ready ? 'Diktieren' : 'Diktieren · Whisper lädt im Hintergrund'} <kbd>⌃⇧D</kbd>
+                </span>
+              </button>
+            )}
+            <button type="button" className="send" onClick={() => editor.current?.submit()} aria-label="Nachricht senden">
+              <Icon name="send" size={18} />
+            </button>
+          </div>
+          <span id="composer-label" className="sr-only">
+            Nachricht an den Reiseassistenten
+          </span>
+          {dictation.status !== 'idle' && (
+            <p className={`dictation dictation--${dictation.status}`} role="status">
+              {dictation.status === 'recording' && (
+                <>
+                  <span className="dictation__dot" aria-hidden="true" /> Aufnahme 0:{String(dictation.seconds).padStart(2, '0')} · Stopp oder{' '}
+                  <kbd className="kbd">⌃⇧D</kbd> sendet, <kbd className="kbd">Esc</kbd> verwirft
+                </>
+              )}
+              {dictation.status === 'loading-model' &&
+                `Whisper wird beim ersten Mal geladen${dictation.progress != null ? ` (${Math.round(dictation.progress * 100)} %)` : ''} …`}
+              {dictation.status === 'transcribing' && 'Whisper transkribiert lokal auf deinem Gerät …'}
+              {dictation.status === 'error' && (
+                <>
+                  Diktat fehlgeschlagen: {dictation.error}{' '}
+                  <button type="button" className="link-button" onClick={dictation.dismissError}>
+                    OK
+                  </button>
+                </>
+              )}
+            </p>
+          )}
+          <p id="composer-hint" className="hint">
+            <kbd className="kbd">Enter</kbd> sendet · <kbd className="kbd">Tab</kbd> übernimmt den Vorschlag · {locationNote} · Fahrplan:{' '}
+            <a href={ATTRIBUTION_URL} target="_blank" rel="noreferrer">
+              Transitous (Open Data)
+            </a>
+            , Bahnhöfe:{' '}
+            <a href="https://github.com/trainline-eu/stations" target="_blank" rel="noreferrer">
+              Trainline (ODbL)
+            </a>
+          </p>
+          {!hasConversation && (
+            <ul className="answers start__chips" aria-label="Beliebte Ziele">
+              {welcome().chips.map((chip) => (
+                <li key={chip.key}>
+                  <button type="button" className="answer" onClick={(e) => onChip(chip, e.currentTarget)}>
+                    {chip.icon && <Icon name={chip.icon} size={15} />}
+                    <span>{chip.label}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </footer>
+
+      {picker && pickedEntity && pickerActions && (
+        <TagPicker
+          key={picker.id}
+          entity={pickedEntity}
+          anchor={picker.anchor}
+          empty={picker.scope === 'empty'}
+          onSelect={pickerActions.select}
+          onRole={pickerActions.role}
+          onUnwrap={pickerActions.unwrap}
+          onRemove={pickerActions.remove}
+          onClose={closePicker}
+        />
+      )}
+
+      {travellersOpen && (
+        <TravellersDialog
+          initial={facts.travellers}
+          onClose={() => {
+            setTravellersOpen(false);
+            editor.current?.focus();
+          }}
+          onApply={(groups) => {
+            const msg = travellersMessage(groups, newEntityId);
+            send(msg.segments, msg.entities);
+            setTravellersOpen(false);
+            editor.current?.focus();
+          }}
+        />
+      )}
+
+      {tooltip && (
+        <div className="tooltip" role="tooltip" style={{ left: tooltip.left, top: tooltip.top }}>
+          <strong>{titleFor(tooltip.entity)}</strong>
+          <span>{tooltip.entity.reason ?? 'Aus dem Text erkannt'}</span>
+        </div>
+      )}
+
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </div>
+    </div>
+  );
+}

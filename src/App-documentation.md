@@ -1,0 +1,24 @@
+# App
+Chat shell: message history, trip bar, composer, tag picker and tooltip.
+
+`App.tsx` stores the messages and derives everything else on render: the thread with all replies and the final facts ([`thread.ts`](engine/thread.ts)), the `Trip` ([`trip.ts`](engine/trip.ts)) for the trip bar and completion.
+
+- Message ids (and entity ids in [`recognize.ts`](engine/recognize.ts)) are random UUIDs. Observation: module-level counters restarted on hot reload while the chat state survived, which created duplicate ids, doubled messages and a stuck typing indicator.
+- Adjustments are sent as messages; `lastResult` marks the newest result, older results render `superseded` (text only, no connection list).
+- Header: title, [TripBar](components/TripBar.tsx) and "Neue Reise" share one row while the tags fit (measured from the tags' natural width in a layout effect); otherwise `app__header--stacked` moves the tags below both and lets them wrap.
+- Sending (Enter, send button, answer chip) adds the user message and an assistant placeholder that shows a 650 ms typing phase (0 ms with reduced motion). Chip texts run through `parseMessage`, so chip answers and typed answers behave the same.
+- `roleHint` comes from the last reply's topic; it is stored with each user message, so a bare "Weilheim" after "Startest du in …?" stays the start even when the thread is recomputed.
+- The picker edits a composer tag (through `EditorHandle`), a tag in a sent message (`patchEntity`, `replaceSegment` on the stored message; also when opened from the trip bar) or an empty slot from the trip bar or a `pick` chip (`commitEmpty` sends the chosen value as a short message, e.g. "Ankunft um [12:00]"). Users never have to type a free choice. Message edits recompute the following replies.
+- The [TravellersDialog](components/TravellersDialog.tsx) opens from the trip bar or the `travellers` chip; its result is sent as a message (`travellersMessage`).
+- `useSyncExternalStore` on the Transitous store re-derives replies when timetable answers arrive; the `retry` chip calls `retryFailed`. The hint line credits Transitous (required by its usage policy) and the station data source.
+- Dictation (`useDictation`, preloaded on idle, [dictation](dictation/dictation-documentation.md)): mic button and Ctrl+Shift+D toggle, Esc discards; the transcript passes `correctStations`, is appended to the composer and sent immediately.
+- The location is requested once a destination exists and no start was said.
+- Before the first message the app shows a centered start screen (`app--start`: title, composer, popular destinations), like ChatGPT; the greeting is not part of the history.
+- Only the latest assistant message shows answer chips; older ones remain as history.
+- Example sentences are typed through `EditorHandle.play` and then sent. They are currently hidden (`SHOW_EXAMPLES = false`); the code stays so they can be switched on again.
+
+## Relevant product requirements
+
+- [REQ-TRIP-04](../requirements.md#req-trip-04-change-a-tag-through-a-searchable-select), [REQ-TRIP-08](../requirements.md#req-trip-08-summary-of-the-trip), [REQ-TRIP-09](../requirements.md#req-trip-09-real-chat-with-visible-history).
+
+"Frühere / Spätere" (`more` chips) change the latest assistant message (`more` counter) and skip the scroll to the bottom.

@@ -15,6 +15,8 @@ Commands: `npm run dev` (local server), `npm run build` (type check + bundle), `
 ## Navigation
 
 - Group [AGENTS](AGENTS-documentation.md) — Shared agent policy, loaded natively by Kiro and other agents.
+- Group [LICENSE](LICENSE-documentation.md) — License of the repository.
+- Group [README](README-documentation.md) — Entry point for people opening the repository.
 - Group [index](index-documentation.md) — Vite HTML entry that mounts the React app.
 - Group [package-lock](package-lock-documentation.md) — npm lockfile pinning the exact dependency tree.
 - Group [requirements](requirements-documentation.md) — Central product requirements with stable REQ-TRIP- IDs.

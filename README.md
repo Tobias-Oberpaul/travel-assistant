@@ -1,0 +1,35 @@
+# Travel assistant
+
+A train-trip planner that feels like an AI chat but understands German free text with rules, not a language model.
+
+> Status: private exploration. The repository stays private until a first release.
+
+## What it does
+
+- Free-text input in German ("morgen um 9 von München nach Berlin, zu zweit") with inline completion and recognised values as editable tags.
+- A chat that asks for anything missing (destination, start, day, time, travellers, discount, class) with one-click answers.
+- Real connections from open timetable data; booking is handed over to bahn.de by link. No prices are shown, because open data has no fares.
+- Optional dictation: speech is transcribed locally in the browser with Whisper and then handled like typed text.
+
+Intended behaviour is specified in [requirements.md](requirements.md); implementation notes live beside the code, starting at [the project navigation](Reiseplanung%20-%20Exploration-documentation.md).
+
+## Run locally
+
+Requires Node.js 20.19+ or 22.12+.
+
+```sh
+npm install
+npm run dev
+```
+
+`npm run build` type-checks and bundles; `npm run --silent docs:finish` checks the documentation structure.
+
+## Data sources and privacy
+
+- Timetable: [Transitous](https://transitous.org) (MOTIS 2 on open GTFS data). Usage requires an open-source, non-commercial project, light traffic (below about 720 routing requests per day) and visible attribution, see the [usage policy](https://transitous.org/api/) and [sources](https://transitous.org/sources/). Requests send start, destination, day, time and options; not the device position.
+- Stations: [Trainline station database](https://github.com/trainline-eu/stations), ODbL 1.0.
+- Dictation: [Whisper](https://huggingface.co/onnx-community/whisper-base) via transformers.js; the model is downloaded once from Hugging Face, audio stays on the device.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The station data in `src/data/stations-de.json` is under ODbL 1.0.

@@ -1284,30 +1284,33 @@ button {
   padding: 12px 0 2px;
   border-top: 1px solid var(--border);
   font-size: 14px;
+  line-height: 20px;
   --rail: #6b6f76;
+  --rail-w: 3px;
+  /* Ring fill = card background, so the rail never shows through the ring. */
+  --plan-bg: var(--surface);
+  /* Centre of the rail column: clock (44px) + gap (10px) + half of the rail column (9px). */
+  --rail-x: 63px;
+  /* Vertical centre of a stop's first text line. */
+  --stop-y: 14px;
 }
 
-/* Columns: time | rail (dot / line) | content | track */
+.offer--best .plan {
+  --plan-bg: var(--ok-bg);
+}
+
+/* Columns: time | rail | content | track */
 .plan__row {
   display: grid;
   grid-template-columns: 44px 18px 1fr auto;
   column-gap: 10px;
-  align-items: center;
+  align-items: start;
 }
 
 .plan__clock {
   grid-column: 1;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-
-.plan__rail {
-  grid-column: 2;
-  align-self: stretch;
-  justify-self: center;
-  position: relative;
-  width: 3px;
-  background: var(--rail);
 }
 
 .plan__body {
@@ -1318,52 +1321,47 @@ button {
 .plan__track {
   grid-column: 4;
   font-size: 12px;
+  line-height: 18px;
   font-weight: 600;
   color: #fff;
   background: #1a2a5c;
   border-radius: 999px;
-  padding: 1px 8px;
+  padding: 0 8px;
+  margin-top: 1px;
 }
 
-/* Stops: a ring on the rail; the rail ends at the first and last stop of each ride. */
-.plan__row--stop {
-  min-height: 28px;
+/* A ride: one continuous line from the centre of the departure ring to the centre of the arrival ring. */
+.plan__leg {
+  position: relative;
 }
 
-.plan__row--stop .plan__rail {
-  background: none;
-}
-
-.plan__row--stop .plan__rail::before {
+.plan__leg::before {
   content: '';
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 11px;
-  height: 11px;
-  transform: translate(-50%, -50%);
-  border: 3px solid var(--rail);
-  border-radius: 50%;
-  background: var(--surface);
-  box-sizing: border-box;
-}
-
-.plan__row--stop .plan__rail::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  width: 3px;
+  left: calc(var(--rail-x) - var(--rail-w) / 2);
+  top: var(--stop-y);
+  bottom: var(--stop-y);
+  width: var(--rail-w);
   background: var(--rail);
 }
 
-.plan__row--from .plan__rail::after {
-  top: 50%;
-  bottom: 0;
+.plan__row--stop {
+  padding: 4px 0;
 }
 
-.plan__row--to .plan__rail::after {
-  top: 0;
-  bottom: 50%;
+/* The ring sits above the line and covers it with the card colour. */
+.plan__stop {
+  grid-column: 2;
+  justify-self: center;
+  position: relative;
+  z-index: 1;
+  width: 13px;
+  height: 13px;
+  margin-top: 3.5px; /* (20px line − 13px ring) / 2 */
+  border: var(--rail-w) solid var(--rail);
+  border-radius: 50%;
+  background: var(--plan-bg);
+  box-sizing: border-box;
 }
 
 .plan__name {
@@ -1371,7 +1369,7 @@ button {
 }
 
 .plan__row--ride {
-  padding: 6px 0;
+  padding: 8px 0;
 }
 
 .plan__line {
@@ -1398,9 +1396,10 @@ button {
   font-size: 13px;
 }
 
-/* Transfer: dotted rail, muted band. */
-.plan__row--transfer {
-  margin: 4px 0;
+/* Transfer: muted band with a dotted line over its full height, aligned with the ride line. */
+.plan__transfer {
+  position: relative;
+  margin: 6px 0;
   padding: 8px 0;
   color: var(--text-muted);
   font-size: 13px;
@@ -1408,23 +1407,44 @@ button {
   border-radius: 10px;
 }
 
-.plan__row--transfer .plan__rail {
-  background: none;
-  border-left: 3px dotted var(--rail);
-  width: 0;
+.plan__transfer::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--rail-x) - var(--rail-w) / 2);
+  top: 4px;
+  bottom: 4px;
+  border-left: var(--rail-w) dotted var(--rail);
 }
 
-.plan__row--transfer .plan__body {
+.plan__transfer .plan__body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
 }
 
-.plan__row--tight {
+.plan__transfer--tight {
   color: #9a5b00;
 }
 
-.offer--best .plan__row--transfer {
+.offer--best .plan__transfer {
   background: color-mix(in srgb, var(--surface) 55%, transparent);
+}
+
+/* The whole card toggles the plan (accordion); the "Reiseplan" button stays the keyboard control. */
+.offer--expandable {
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.offer--expandable:hover {
+  border-color: #b9bbc0;
+}
+
+.offer--best.offer--expandable:hover {
+  border-color: var(--ok);
+}
+
+.offer--expandable .plan {
+  cursor: default;
 }

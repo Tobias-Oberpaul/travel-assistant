@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import type { Chip, MessagePart, Reply } from '../engine/assistant';
 import { formatDuration, transfersLabel } from '../engine/offers';
 import { formatMinutes, labelFor, titleFor, toneFor } from '../engine/presentation';
@@ -137,7 +137,19 @@ export function AssistantMessage({ intro, reply: full, typing, active, supersede
                 {reply.offers.list.map((o) => {
                   const best = o.id === reply.offers!.bestId;
                   return (
-                    <li key={o.id} className={`offer${best ? ' offer--best' : ''}${open.has(o.id) ? ' offer--open' : ''}`}>
+                    <li
+                      key={o.id}
+                      className={`offer${best ? ' offer--best' : ''}${open.has(o.id) ? ' offer--open' : ''}${o.legs.length ? ' offer--expandable' : ''}`}
+                      // Accordion: a click anywhere on the card toggles the plan. Links, buttons, the open
+                      // plan itself and text selections are left alone. Keyboard users use the toggle button.
+                      onClick={(e) => {
+                        if (!o.legs.length) return;
+                        const target = e.target as HTMLElement;
+                        if (target.closest('a, button, .plan')) return;
+                        if (window.getSelection()?.toString()) return;
+                        toggle(o.id);
+                      }}
+                    >
                       <span className="offer__time">
                         {formatMinutes(o.dep)} – {formatMinutes(o.arr % 1440)}
                         {o.arr >= 1440 && <sup>+1</sup>}
@@ -228,26 +240,25 @@ function JourneyPlan({ id, legs }: { id: string; legs: Leg[] }) {
         const gap = prev ? minutesBetween(prev.endTime, l.startTime) : 0;
         const local = LOCAL.has(l.mode);
         return (
-          <li key={i} className="plan__leg">
-            {prev && (
-              <div className={`plan__row plan__row--transfer${gap < 6 ? ' plan__row--tight' : ''}`}>
-                <span className="plan__rail" aria-hidden="true" />
-                <span className="plan__body">
-                  <Icon name="walk" size={14} /> Umstieg {gap} min
-                  {l.walkBefore?.minutes ? ` · ca. ${l.walkBefore.minutes} min Fußweg` : ''}
-                  {l.walkBefore?.meters ? ` (${l.walkBefore.meters} m)` : ''}
-                  {gap < 6 && <strong> · knapp</strong>}
-                </span>
-              </div>
-            )}
-            <div className="plan__row plan__row--stop plan__row--from">
+          <Fragment key={i}>
+          {prev && (
+            <li className={`plan__row plan__transfer${gap < 6 ? ' plan__transfer--tight' : ''}`}>
+              <span className="plan__body">
+                <Icon name="walk" size={14} /> Umstieg {gap} min
+                {l.walkBefore?.minutes ? ` · ca. ${l.walkBefore.minutes} min Fußweg` : ''}
+                {l.walkBefore?.meters ? ` (${l.walkBefore.meters} m)` : ''}
+                {gap < 6 && <strong> · knapp</strong>}
+              </span>
+            </li>
+          )}
+          <li className="plan__leg">
+            <div className="plan__row plan__row--stop">
               <span className="plan__clock">{clock(l.startTime)}</span>
-              <span className="plan__rail" aria-hidden="true" />
+              <span className="plan__stop" aria-hidden="true" />
               <span className="plan__body plan__name">{stationName(l.from)}</span>
               {l.fromTrack && <span className="plan__track">Gl. {l.fromTrack}</span>}
             </div>
             <div className="plan__row plan__row--ride">
-              <span className="plan__rail" aria-hidden="true" />
               <span className="plan__body">
                 <span className={`plan__line${local ? ' plan__line--local' : ''}`} style={l.color && local ? { background: `#${l.color}` } : undefined}>
                   {l.name}
@@ -259,13 +270,14 @@ function JourneyPlan({ id, legs }: { id: string; legs: Leg[] }) {
                 </span>
               </span>
             </div>
-            <div className="plan__row plan__row--stop plan__row--to">
+            <div className="plan__row plan__row--stop">
               <span className="plan__clock">{clock(l.endTime)}</span>
-              <span className="plan__rail" aria-hidden="true" />
+              <span className="plan__stop" aria-hidden="true" />
               <span className="plan__body plan__name">{stationName(l.to)}</span>
               {l.toTrack && <span className="plan__track">Gl. {l.toTrack}</span>}
             </div>
           </li>
+          </Fragment>
         );
       })}
     </ol>

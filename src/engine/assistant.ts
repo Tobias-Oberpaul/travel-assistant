@@ -264,6 +264,13 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
   const best = trip.pick?.best;
   const optionChips: Chip[] = [
     !facts.options.transfers && send('direct', 'ohne Umstieg', 'ohne Umstieg', { icon: 'plus' }),
+    // Transfer pace: offer the other two once results are shown.
+    facts.options.pace?.kind === 'pace' && facts.options.pace.mode === 'entspannt'
+      ? null
+      : send('relaxed', 'Entspannter umsteigen', 'entspannt umsteigen', { icon: 'plus' }),
+    facts.options.pace?.kind === 'pace' && facts.options.pace.mode === 'effizient'
+      ? null
+      : send('fast', 'Knappere Umstiege', 'knappe Umstiege', { icon: 'plus' }),
   ].filter((c): c is Chip => !!c);
 
   if (!best) {

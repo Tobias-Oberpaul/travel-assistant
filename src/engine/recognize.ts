@@ -281,6 +281,11 @@ const RULES: Rule[] = [
     regex: new RegExp(`${B}(?:(1\\.|erste[rn]?)|(2\\.|zweite[rn]?))\\s?Klasse${E}`, 'giu'),
     toValue: (m) => ({ kind: 'class', n: m[1] ? 1 : 2 }),
   },
+  // Umstiegszeit: "entspannt umsteigen", "mit viel Puffer", "knappe Umstiege", "möglichst schnell"
+  {
+    regex: r('(entspannte[nr]?\\s(?:Reise|Umstiege?|umsteigen)|entspannt\\s(?:reisen|umsteigen)|(?:mit\\s)?(?:viel|mehr)\\s(?:Puffer|Zeit\\szum\\sUmsteigen|Luft)|ohne\\sStress)|(knappe[nr]?\\sUmstiege?|knapp\\sumsteigen|möglichst\\sschnell|effiziente\\sReise|so\\sschnell\\swie\\smöglich)'),
+    toValue: (m) => ({ kind: 'pace', mode: m[1] ? 'entspannt' : 'effizient' }),
+  },
   // Verkehrsmittel
   {
     regex: r('nur\\s(?:Fernverkehr|ICE|IC)|mit\\sdem\\sICE|Fernverkehr'),

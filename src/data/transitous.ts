@@ -6,9 +6,9 @@ import { defaultStationForCity, type Station } from './stations';
 
 const API = 'https://api.transitous.org/api';
 const TIMEOUT_MS = 15_000;
-/** Extra minutes per transfer, so changes match bahn.de's planning. */
-const TRANSFER_BUFFER_MIN = 4;
-const CACHE_PREFIX = 'transitous6:'; // bump when the query semantics change
+/** Scale for the walking time between platforms, per chosen pace. */
+const PACE_FACTOR = { effizient: 1, normal: 1.5, entspannt: 2 } as const;
+const CACHE_PREFIX = 'transitous7:'; // bump when the query semantics change
 const CACHE_TTL_MS = 30 * 60_000;
 
 export const ATTRIBUTION_URL = 'https://transitous.org/sources/';
@@ -22,6 +22,7 @@ export interface PlanQuery {
   arriveBy: boolean;
   maxTransfers?: number | null;
   product?: 'fern' | 'nah' | 'alle';
+  pace?: 'effizient' | 'normal' | 'entspannt';
 }
 
 /** One train or bus ride of a connection. */
@@ -134,7 +135,7 @@ const localDate = (iso: string, minutes: number) => {
 };
 
 export function queryKey(q: PlanQuery): string {
-  return [q.from.id, q.to.id, q.iso, q.minutes, q.arriveBy ? 'a' : 'd', q.maxTransfers ?? '', q.product ?? ''].join('|');
+  return [q.from.id, q.to.id, q.iso, q.minutes, q.arriveBy ? 'a' : 'd', q.maxTransfers ?? '', q.product ?? '', q.pace ?? 'normal'].join('|');
 }
 
 interface ApiLeg {
@@ -171,9 +172,11 @@ async function fetchPlan(q: PlanQuery): Promise<Itinerary[]> {
     detailedLegs: 'false',
     language: 'de',
   };
-  // Open data has only minimal transfer times; bahn.de plans with more buffer (Observation:
-  // München Marienplatz → Berlin, Transitous chose S4 with 6 min to the ICE, bahn.de S5 with 13).
-  params.additionalTransferTime = String(TRANSFER_BUFFER_MIN);
+  // Transfer times come from the station data (walking between platforms, e.g. S-Bahn tief →
+  // Gleis 23). `transferTimeFactor` scales them with that distance instead of adding a flat buffer.
+  // Observation (München → Berlin): factor 1.0 left 6 min to the ICE, 1.5 matched bahn.de's
+  // S8 + ICE 722, 2.0 picked the S-Bahn one run earlier with 11–13 min.
+  params.transferTimeFactor = String(PACE_FACTOR[q.pace ?? 'normal']);
   if (q.maxTransfers != null) params.maxTransfers = String(q.maxTransfers);
   params.transitModes = MODES[q.product ?? 'alle'];
 

@@ -58,6 +58,9 @@ Users can dictate their message: a microphone button in the composer (shortcut C
 ### REQ-TRIP-15 Journey details
 Each listed connection can be expanded into its journey plan: every ride with departure and arrival times, stations, tracks, line and direction, and the transfer time and walking time between rides.
 
+### REQ-TRIP-16 Transfer pace
+Transfer time depends on the distance between platforms, as on bahn.de. Users can choose a relaxed journey with more time to change or an efficient one with tighter transfers (faster, more risk), in free text ("entspannt umsteigen", "knappe Umstiege") or with one click on the result; the default is a normal pace.
+
 ## Constraints
 
 - The prototype is built with React (user request).

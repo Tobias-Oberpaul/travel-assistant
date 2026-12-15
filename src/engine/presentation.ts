@@ -46,6 +46,8 @@ export function labelFor(value: EntityValue): string {
       return `${value.n}. Klasse`;
     case 'product':
       return value.mode === 'fern' ? 'nur Fernverkehr' : value.mode === 'nah' ? 'nur Nahverkehr' : 'alle Verkehrsmittel';
+    case 'pace':
+      return value.mode === 'effizient' ? 'knappe Umstiege' : value.mode === 'entspannt' ? 'entspannt umsteigen' : 'normale Umstiege';
     case 'bahncard':
       return value.type === 'none' ? 'keine Ermäßigung' : `BahnCard ${value.type.slice(2)}`;
   }
@@ -76,6 +78,8 @@ export function titleFor(entity: ResolvedEntity): string {
       return 'Klasse';
     case 'product':
       return 'Verkehrsmittel';
+    case 'pace':
+      return 'Umstiegszeit';
     case 'bahncard':
       return 'Ermäßigung';
   }
@@ -221,6 +225,14 @@ export function pickerOptions(entity: Entity, query: string): PickerOption[] {
         .map<PickerOption>((mode) => {
           const value: EntityValue = { kind: 'product', mode };
           return { key: mode, label: labelFor(value), value };
+        })
+        .filter((o) => matches(query, o.label));
+    case 'pace':
+      return (['effizient', 'normal', 'entspannt'] as const)
+        .map<PickerOption>((mode) => {
+          const value: EntityValue = { kind: 'pace', mode };
+          const meta = mode === 'effizient' ? 'schneller, mehr Risiko' : mode === 'entspannt' ? 'mehr Luft beim Umsteigen' : 'wie bahn.de';
+          return { key: mode, label: labelFor(value), meta, value };
         })
         .filter((o) => matches(query, o.label));
     case 'bahncard':

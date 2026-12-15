@@ -36,6 +36,7 @@ export function buildTrip(facts: Facts, position: Position | null, positionSourc
     if (v.kind === 'transfers') options.maxTransfers = v.max;
     if (v.kind === 'class') options.travelClass = v.n;
     if (v.kind === 'product') options.product = v.mode;
+    if (v.kind === 'pace') options.pace = v.mode;
   }
 
   const nearby = position ? nearestStations(position, 3, new Set(ziel ? [ziel.city] : [])) : [];
@@ -64,6 +65,7 @@ export function buildTrip(facts: Facts, position: Position | null, positionSourc
       arriveBy: facts.time?.role === 'ankunft',
       maxTransfers: options.maxTransfers,
       product: options.product,
+      pace: options.pace,
     });
     offersStatus = plan.status;
     if (plan.status === 'ready') offers = offersFromItineraries(date.iso, plan.itineraries);
@@ -97,6 +99,7 @@ export function offersAt(trip: Trip, minutes: number): { status: 'loading' | 're
     arriveBy: trip.time.role === 'ankunft',
     maxTransfers: trip.options.maxTransfers,
     product: trip.options.product,
+    pace: trip.options.pace,
   });
   if (plan.status !== 'ready') return { status: plan.status, offers: [] };
   return { status: 'ready', offers: offersFromItineraries(trip.date.iso, plan.itineraries) };

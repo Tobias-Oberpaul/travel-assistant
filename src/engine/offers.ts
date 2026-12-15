@@ -2,6 +2,7 @@
 // data has no fares, the real fare is shown on bahn.de via the booking link.
 import { minutesOn, type Itinerary, type Leg } from '../data/transitous';
 import type { TravellerGroup } from './travellers';
+import type { Pace } from './types';
 
 export interface Offer {
   id: string;
@@ -24,6 +25,7 @@ export interface OfferOptions {
   /** Defaults to one adult without discount. */
   travellers?: TravellerGroup[];
   product?: 'fern' | 'nah' | 'alle';
+  pace?: Pace;
 }
 
 export interface OfferConstraint {

@@ -1,5 +1,7 @@
 import type { AgeGroup } from './travellers';
 
+export type Pace = 'effizient' | 'normal' | 'entspannt';
+
 export type StationRole = 'start' | 'ziel' | 'via';
 export type TimeRole = 'abfahrt' | 'ankunft';
 
@@ -24,6 +26,8 @@ export type EntityValue =
   | { kind: 'transfers'; max: number | null }
   | { kind: 'class'; n: 1 | 2 }
   | { kind: 'product'; mode: 'fern' | 'nah' | 'alle' }
+  /** How much time to plan for transfers (scales the walking times between platforms). */
+  | { kind: 'pace'; mode: Pace }
   | { kind: 'bahncard'; type: 'bc25' | 'bc50' | 'bc100' | 'none' };
 
 export type EntityKind = EntityValue['kind'];

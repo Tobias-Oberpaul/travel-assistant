@@ -5,7 +5,7 @@ Client for the Transitous MOTIS 2 API: stop lookup, journey planning and a small
 
 Departure and arrival are those of the first and last train leg; the itinerary times include walking from the station coordinate to the platform and were a few minutes off bahn.de.
 
-Each transfer gets 4 extra minutes (`additionalTransferTime`): with the minimal open-data transfer times, feeder trains were tighter than on bahn.de, so the shown connection differed from the linked one.
+Transfer times are the walking times between platforms from the station data, scaled by `transferTimeFactor` per pace: `effizient` 1.0 (tightest), `normal` 1.5 (default; closest to bahn.de in tests), `entspannt` 2.0. A flat buffer was tried first and replaced, because it ignores how far apart the platforms are.
 
 Each `Leg` keeps times, tracks, headsign, line colour, number of intermediate stops and the walk before it (transfer walking time and distance) for the journey plan.
 

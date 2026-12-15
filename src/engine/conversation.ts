@@ -8,7 +8,7 @@ import { discountsSummary, groupsFromEntities, travellersSummary, type Traveller
 import type { Entity, EntityValue, ResolvedEntity, Segment, StationRole, TimeRole } from './types';
 
 /** Travellers and BahnCards are combined into `travellers`; the rest are simple options. */
-type OptionKind = 'transfers' | 'class' | 'product';
+type OptionKind = 'transfers' | 'class' | 'product' | 'pace';
 
 export interface Facts {
   start?: string;

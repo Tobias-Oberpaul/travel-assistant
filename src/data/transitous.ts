@@ -6,7 +6,9 @@ import { defaultStationForCity, type Station } from './stations';
 
 const API = 'https://api.transitous.org/api';
 const TIMEOUT_MS = 15_000;
-const CACHE_PREFIX = 'transitous4:'; // bump when the query semantics change
+/** Extra minutes per transfer, so changes match bahn.de's planning. */
+const TRANSFER_BUFFER_MIN = 4;
+const CACHE_PREFIX = 'transitous5:'; // bump when the query semantics change
 const CACHE_TTL_MS = 30 * 60_000;
 
 export const ATTRIBUTION_URL = 'https://transitous.org/sources/';
@@ -150,6 +152,9 @@ async function fetchPlan(q: PlanQuery): Promise<Itinerary[]> {
     detailedLegs: 'false',
     language: 'de',
   };
+  // Open data has only minimal transfer times; bahn.de plans with more buffer (Observation:
+  // München Marienplatz → Berlin, Transitous chose S4 with 6 min to the ICE, bahn.de S5 with 13).
+  params.additionalTransferTime = String(TRANSFER_BUFFER_MIN);
   if (q.maxTransfers != null) params.maxTransfers = String(q.maxTransfers);
   params.transitModes = MODES[q.product ?? 'alle'];
 

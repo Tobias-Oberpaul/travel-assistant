@@ -5,6 +5,8 @@ Client for the Transitous MOTIS 2 API: stop lookup, journey planning and a small
 
 Departure and arrival are those of the first and last train leg; the itinerary times include walking from the station coordinate to the platform and were a few minutes off bahn.de.
 
+Each transfer gets 4 extra minutes (`additionalTransferTime`): with the minimal open-data transfer times, feeder trains were tighter than on bahn.de, so the shown connection differed from the linked one.
+
 Contracts and limits:
 
 - Usage policy ([transitous.org/api](https://transitous.org/api/)): open source, non-commercial, fewer than about 720 routing requests per day, visible attribution to [transitous.org/sources](https://transitous.org/sources/) (shown in the composer hint). Browsers cannot set a User-Agent; the Referer is sent instead.

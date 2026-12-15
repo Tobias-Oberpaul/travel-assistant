@@ -1280,54 +1280,98 @@ button {
   grid-column: 1 / -1;
   grid-row: 4;
   list-style: none;
-  margin: 8px 0 0;
-  padding: 12px 0 0;
+  margin: 10px 0 0;
+  padding: 12px 0 2px;
   border-top: 1px solid var(--border);
   font-size: 14px;
+  --rail: #6b6f76;
 }
 
-.plan__stop,
-.plan__ride,
-.plan__transfer {
+/* Columns: time | rail (dot / line) | content | track */
+.plan__row {
   display: grid;
-  grid-template-columns: 56px 1fr auto;
-  column-gap: 12px;
-  align-items: baseline;
-}
-
-.plan__stop {
-  font-weight: 600;
+  grid-template-columns: 44px 18px 1fr auto;
+  column-gap: 10px;
+  align-items: center;
 }
 
 .plan__clock {
+  grid-column: 1;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
+.plan__rail {
+  grid-column: 2;
+  align-self: stretch;
+  justify-self: center;
+  position: relative;
+  width: 3px;
+  background: var(--rail);
+}
+
+.plan__body {
+  grid-column: 3;
+  min-width: 0;
+}
+
 .plan__track {
+  grid-column: 4;
   font-size: 12px;
   font-weight: 600;
   color: #fff;
   background: #1a2a5c;
-  border-radius: 4px;
-  padding: 1px 6px;
+  border-radius: 999px;
+  padding: 1px 8px;
 }
 
-/* the vertical line of the ride */
-.plan__ride {
+/* Stops: a ring on the rail; the rail ends at the first and last stop of each ride. */
+.plan__row--stop {
+  min-height: 28px;
+}
+
+.plan__row--stop .plan__rail {
+  background: none;
+}
+
+.plan__row--stop .plan__rail::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  transform: translate(-50%, -50%);
+  border: 3px solid var(--rail);
+  border-radius: 50%;
+  background: var(--surface);
+  box-sizing: border-box;
+}
+
+.plan__row--stop .plan__rail::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 3px;
+  background: var(--rail);
+}
+
+.plan__row--from .plan__rail::after {
+  top: 50%;
+  bottom: 0;
+}
+
+.plan__row--to .plan__rail::after {
+  top: 0;
+  bottom: 50%;
+}
+
+.plan__name {
+  font-weight: 600;
+}
+
+.plan__row--ride {
   padding: 6px 0;
-  position: relative;
-}
-
-.plan__ride > span:last-child {
-  border-left: 3px solid var(--border-strong);
-  padding-left: 12px;
-  margin-left: -15px;
-}
-
-.plan__dur {
-  color: var(--text-muted);
-  font-size: 13px;
-  text-align: right;
 }
 
 .plan__line {
@@ -1337,29 +1381,50 @@ button {
   color: #fff;
   background: #2b2f36;
   border-radius: 999px;
-  padding: 1px 9px;
+  padding: 1px 10px;
 }
 
 .plan__line--local {
   background: #3d8b37;
 }
 
-.plan__headsign,
-.plan__stops {
+.plan__muted {
   color: var(--text-muted);
 }
 
-.plan__transfer {
-  margin: 8px -14px;
-  padding: 8px 14px;
-  background: var(--surface-muted);
+.plan__facts {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+/* Transfer: dotted rail, muted band. */
+.plan__row--transfer {
+  margin: 4px 0;
+  padding: 8px 0;
   color: var(--text-muted);
+  font-size: 13px;
+  background: color-mix(in srgb, var(--surface-muted) 70%, transparent);
+  border-radius: 10px;
 }
 
-.offer--best .plan__transfer {
-  background: color-mix(in srgb, var(--ok-bg) 60%, var(--surface));
+.plan__row--transfer .plan__rail {
+  background: none;
+  border-left: 3px dotted var(--rail);
+  width: 0;
 }
 
-.plan__transfer--tight {
+.plan__row--transfer .plan__body {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.plan__row--tight {
   color: #9a5b00;
+}
+
+.offer--best .plan__row--transfer {
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
 }

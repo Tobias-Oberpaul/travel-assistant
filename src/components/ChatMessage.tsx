@@ -213,47 +213,56 @@ const clock = (iso: string) => {
 const minutesBetween = (a: string, b: string) => Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60_000);
 const LOCAL = new Set(['SUBURBAN', 'SUBWAY', 'TRAM', 'BUS', 'FERRY']);
 
-/** Journey plan like on bahn.de: rides with stations, times, tracks and the transfers between them. */
+/** "Hauptbahnhof (U, Tram)" → "Hauptbahnhof": drop mode lists that local feeds append. */
+const stationName = (name: string) => name.replace(/\s*\((?:U|S|S\+U|U\+S|Tram|Bus|Bf|Bhf)(?:,\s*(?:U|S|Tram|Bus))*\)\s*$/i, '');
+
+/**
+ * Journey plan like on bahn.de: a timeline with a dot per stop, a solid rail per ride and a dotted
+ * rail for the transfer between rides.
+ */
 function JourneyPlan({ id, legs }: { id: string; legs: Leg[] }) {
   return (
     <ol className="plan" id={id}>
       {legs.map((l, i) => {
         const prev = legs[i - 1];
         const gap = prev ? minutesBetween(prev.endTime, l.startTime) : 0;
-        const sameStation = prev && prev.to === l.from;
+        const local = LOCAL.has(l.mode);
         return (
           <li key={i} className="plan__leg">
             {prev && (
-              <div className={`plan__transfer${gap < 6 ? ' plan__transfer--tight' : ''}`}>
-                <span className="plan__dur">{gap} min</span>
-                <span>
-                  Umstieg{!sameStation ? ` nach ${l.from}` : ''}
-                  {l.walkBefore?.minutes ? ` · ca. ${l.walkBefore.minutes} min Fußweg${l.walkBefore.meters ? ` (${l.walkBefore.meters} m)` : ''}` : ''}
-                  {gap < 6 && ' · knapp'}
+              <div className={`plan__row plan__row--transfer${gap < 6 ? ' plan__row--tight' : ''}`}>
+                <span className="plan__rail" aria-hidden="true" />
+                <span className="plan__body">
+                  <Icon name="walk" size={14} /> Umstieg {gap} min
+                  {l.walkBefore?.minutes ? ` · ca. ${l.walkBefore.minutes} min Fußweg` : ''}
+                  {l.walkBefore?.meters ? ` (${l.walkBefore.meters} m)` : ''}
+                  {gap < 6 && <strong> · knapp</strong>}
                 </span>
               </div>
             )}
-            <div className="plan__stop">
+            <div className="plan__row plan__row--stop plan__row--from">
               <span className="plan__clock">{clock(l.startTime)}</span>
-              <span className="plan__name">{l.from}</span>
+              <span className="plan__rail" aria-hidden="true" />
+              <span className="plan__body plan__name">{stationName(l.from)}</span>
               {l.fromTrack && <span className="plan__track">Gl. {l.fromTrack}</span>}
             </div>
-            <div className="plan__ride">
-              <span className="plan__dur">{formatDuration(minutesBetween(l.startTime, l.endTime))}</span>
-              <span>
-                <span
-                  className={`plan__line${LOCAL.has(l.mode) ? ' plan__line--local' : ''}`}
-                  style={l.color && LOCAL.has(l.mode) ? { background: `#${l.color}` } : undefined}
-                >
+            <div className="plan__row plan__row--ride">
+              <span className="plan__rail" aria-hidden="true" />
+              <span className="plan__body">
+                <span className={`plan__line${local ? ' plan__line--local' : ''}`} style={l.color && local ? { background: `#${l.color}` } : undefined}>
                   {l.name}
                 </span>
-                {l.headsign && <span className="plan__headsign"> nach {l.headsign}</span>}
-                {l.stops > 0 && <span className="plan__stops"> · {l.stops} {l.stops === 1 ? 'Halt' : 'Halte'}</span>}
+                {l.headsign && <span className="plan__muted"> nach {stationName(l.headsign)}</span>}
+                <span className="plan__muted plan__facts">
+                  {formatDuration(minutesBetween(l.startTime, l.endTime))}
+                  {l.stops > 0 && ` · ${l.stops} ${l.stops === 1 ? 'Halt' : 'Halte'}`}
+                </span>
               </span>
             </div>
-            <div className="plan__stop">
+            <div className="plan__row plan__row--stop plan__row--to">
               <span className="plan__clock">{clock(l.endTime)}</span>
-              <span className="plan__name">{l.to}</span>
+              <span className="plan__rail" aria-hidden="true" />
+              <span className="plan__body plan__name">{stationName(l.to)}</span>
               {l.toTrack && <span className="plan__track">Gl. {l.toTrack}</span>}
             </div>
           </li>

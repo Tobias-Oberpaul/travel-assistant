@@ -2,7 +2,7 @@ import type { SVGProps } from 'react';
 
 export type IconName =
   | 'train' | 'pin' | 'calendar' | 'clock' | 'users' | 'sliders' | 'check' | 'search'
-  | 'plus' | 'arrow-right' | 'play' | 'route' | 'x' | 'text' | 'sparkle' | 'locate' | 'depart' | 'arrive' | 'send' | 'chevron' | 'mic' | 'stop';
+  | 'plus' | 'arrow-right' | 'play' | 'route' | 'x' | 'text' | 'sparkle' | 'locate' | 'depart' | 'arrive' | 'send' | 'chevron' | 'mic' | 'stop' | 'walk';
 
 const PATHS: Record<IconName, string[]> = {
   train: ['M8 3h8a4 4 0 0 1 4 4v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a4 4 0 0 1 4-4Z', 'M4 11h16', 'M12 3v8', 'm8 21 1.5-4', 'm16 21-1.5-4', 'M8 14h.01', 'M16 14h.01'],
@@ -19,6 +19,7 @@ const PATHS: Record<IconName, string[]> = {
   route: ['M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z', 'M18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z', 'M6 15V9a4 4 0 0 1 4-4h6', 'M18 9v6a4 4 0 0 1-4 4H8'],
   x: ['M18 6 6 18', 'm6 6 12 12'],
   chevron: ['m6 9 6 6 6-6'],
+  walk: ['M13 4a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z', 'm9 20 3-6 3 3v4', 'm6 12 3-4 4 1 3 3', 'M12 14l-1-5'],
   mic: ['M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z', 'M19 10v2a7 7 0 0 1-14 0v-2', 'M12 19v3'],
   stop: ['M7 7h10v10H7Z'],
   depart: ['M4 4v16', 'M8 12h12', 'm15 7 5 5-5 5'],

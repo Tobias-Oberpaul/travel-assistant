@@ -55,6 +55,9 @@ Every listed connection offers a link that opens the matching connection search 
 ### REQ-TRIP-14 Dictation
 Users can dictate their message: a microphone button in the composer (shortcut Ctrl+Shift+D) records speech, Whisper transcribes it locally on the device, and ending the recording sends the message right away (together with anything already typed), like a voice message; the sent message shows the recognised tags, which stay editable. Escape discards the recording. Audio does not leave the device.
 
+### REQ-TRIP-15 Journey details
+Each listed connection can be expanded into its journey plan: every ride with departure and arrival times, stations, tracks, line and direction, and the transfer time and walking time between rides.
+
 ## Constraints
 
 - The prototype is built with React (user request).

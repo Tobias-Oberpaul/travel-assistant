@@ -1,6 +1,6 @@
 // Connections from open timetable data (Transitous) and the "best offer" choice. No prices: open
 // data has no fares, the real fare is shown on bahn.de via the booking link.
-import { minutesOn, type Itinerary } from '../data/transitous';
+import { minutesOn, type Itinerary, type Leg } from '../data/transitous';
 import type { TravellerGroup } from './travellers';
 
 export interface Offer {
@@ -14,6 +14,8 @@ export interface Offer {
   train: string;
   /** Contains real-time data. */
   realTime?: boolean;
+  /** Rides for the expandable journey plan. */
+  legs: Leg[];
 }
 
 export interface OfferOptions {
@@ -55,6 +57,7 @@ export function offersFromItineraries(iso: string, itineraries: Itinerary[]): Of
         transfers: it.transfers,
         train: it.legs.map((l) => l.name).join(' · '),
         realTime: it.realTime,
+        legs: it.legs,
       };
     })
     .sort((a, b) => a.dep - b.dep || a.arr - b.arr);

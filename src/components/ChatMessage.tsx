@@ -3,6 +3,7 @@ import type { Chip, MessagePart, Reply } from '../engine/assistant';
 import { formatDuration, transfersLabel } from '../engine/offers';
 import { formatMinutes, labelFor, titleFor, toneFor } from '../engine/presentation';
 import type { ResolvedEntity, Segment } from '../engine/types';
+import type { Leg } from '../data/transitous';
 import { Icon } from './Icons';
 
 const UPDATE_MS = 450;
@@ -78,6 +79,14 @@ const signature = (intro: MessagePart[] | null, reply: Reply) =>
 export function AssistantMessage({ intro, reply: full, typing, active, superseded, onChip }: AssistantProps) {
   const reply: Reply = superseded && full.offers ? { ...full, offers: undefined } : full;
   const sig = signature(intro, reply);
+  // Expanded journey plans, by offer id.
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
+  const toggle = (id: string) =>
+    setOpen((cur) => {
+      const next = new Set(cur);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   const shown = useRef(sig);
   const [updating, setUpdating] = useState(false);
 
@@ -128,7 +137,7 @@ export function AssistantMessage({ intro, reply: full, typing, active, supersede
                 {reply.offers.list.map((o) => {
                   const best = o.id === reply.offers!.bestId;
                   return (
-                    <li key={o.id} className={`offer${best ? ' offer--best' : ''}`}>
+                    <li key={o.id} className={`offer${best ? ' offer--best' : ''}${open.has(o.id) ? ' offer--open' : ''}`}>
                       <span className="offer__time">
                         {formatMinutes(o.dep)} – {formatMinutes(o.arr % 1440)}
                         {o.arr >= 1440 && <sup>+1</sup>}
@@ -147,6 +156,19 @@ export function AssistantMessage({ intro, reply: full, typing, active, supersede
                       >
                         Buchen <Icon name="arrow-right" size={14} />
                       </a>
+                      {o.legs.length > 0 && (
+                        <button
+                          type="button"
+                          className="offer__toggle"
+                          aria-expanded={open.has(o.id)}
+                          aria-controls={`plan-${o.id}`}
+                          onClick={() => toggle(o.id)}
+                        >
+                          {open.has(o.id) ? 'Weniger' : 'Reiseplan'}
+                          <Icon name="chevron" size={14} className={open.has(o.id) ? 'offers__more-up' : undefined} />
+                        </button>
+                      )}
+                      {open.has(o.id) && <JourneyPlan id={`plan-${o.id}`} legs={o.legs} />}
                     </li>
                   );
                 })}
@@ -181,5 +203,62 @@ function MoreButton({ chip, dir, loading, onChip }: { chip: Chip; dir: 'up' | 'd
       {loading ? 'Verbindungen werden geladen …' : chip.label}
       {!loading && chip.meta && <span className="answer__meta">{chip.meta}</span>}
     </button>
+  );
+}
+
+const clock = (iso: string) => {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+const minutesBetween = (a: string, b: string) => Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60_000);
+const LOCAL = new Set(['SUBURBAN', 'SUBWAY', 'TRAM', 'BUS', 'FERRY']);
+
+/** Journey plan like on bahn.de: rides with stations, times, tracks and the transfers between them. */
+function JourneyPlan({ id, legs }: { id: string; legs: Leg[] }) {
+  return (
+    <ol className="plan" id={id}>
+      {legs.map((l, i) => {
+        const prev = legs[i - 1];
+        const gap = prev ? minutesBetween(prev.endTime, l.startTime) : 0;
+        const sameStation = prev && prev.to === l.from;
+        return (
+          <li key={i} className="plan__leg">
+            {prev && (
+              <div className={`plan__transfer${gap < 6 ? ' plan__transfer--tight' : ''}`}>
+                <span className="plan__dur">{gap} min</span>
+                <span>
+                  Umstieg{!sameStation ? ` nach ${l.from}` : ''}
+                  {l.walkBefore?.minutes ? ` · ca. ${l.walkBefore.minutes} min Fußweg${l.walkBefore.meters ? ` (${l.walkBefore.meters} m)` : ''}` : ''}
+                  {gap < 6 && ' · knapp'}
+                </span>
+              </div>
+            )}
+            <div className="plan__stop">
+              <span className="plan__clock">{clock(l.startTime)}</span>
+              <span className="plan__name">{l.from}</span>
+              {l.fromTrack && <span className="plan__track">Gl. {l.fromTrack}</span>}
+            </div>
+            <div className="plan__ride">
+              <span className="plan__dur">{formatDuration(minutesBetween(l.startTime, l.endTime))}</span>
+              <span>
+                <span
+                  className={`plan__line${LOCAL.has(l.mode) ? ' plan__line--local' : ''}`}
+                  style={l.color && LOCAL.has(l.mode) ? { background: `#${l.color}` } : undefined}
+                >
+                  {l.name}
+                </span>
+                {l.headsign && <span className="plan__headsign"> nach {l.headsign}</span>}
+                {l.stops > 0 && <span className="plan__stops"> · {l.stops} {l.stops === 1 ? 'Halt' : 'Halte'}</span>}
+              </span>
+            </div>
+            <div className="plan__stop">
+              <span className="plan__clock">{clock(l.endTime)}</span>
+              <span className="plan__name">{l.to}</span>
+              {l.toTrack && <span className="plan__track">Gl. {l.toTrack}</span>}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

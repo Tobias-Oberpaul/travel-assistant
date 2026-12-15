@@ -7,6 +7,8 @@ Departure and arrival are those of the first and last train leg; the itinerary t
 
 Each transfer gets 4 extra minutes (`additionalTransferTime`): with the minimal open-data transfer times, feeder trains were tighter than on bahn.de, so the shown connection differed from the linked one.
 
+Each `Leg` keeps times, tracks, headsign, line colour, number of intermediate stops and the walk before it (transfer walking time and distance) for the journey plan.
+
 Contracts and limits:
 
 - Usage policy ([transitous.org/api](https://transitous.org/api/)): open source, non-commercial, fewer than about 720 routing requests per day, visible attribution to [transitous.org/sources](https://transitous.org/sources/) (shown in the composer hint). Browsers cannot set a User-Agent; the Referer is sent instead.

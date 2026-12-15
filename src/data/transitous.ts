@@ -8,7 +8,7 @@ const API = 'https://api.transitous.org/api';
 const TIMEOUT_MS = 15_000;
 /** Extra minutes per transfer, so changes match bahn.de's planning. */
 const TRANSFER_BUFFER_MIN = 4;
-const CACHE_PREFIX = 'transitous5:'; // bump when the query semantics change
+const CACHE_PREFIX = 'transitous6:'; // bump when the query semantics change
 const CACHE_TTL_MS = 30 * 60_000;
 
 export const ATTRIBUTION_URL = 'https://transitous.org/sources/';
@@ -24,11 +24,25 @@ export interface PlanQuery {
   product?: 'fern' | 'nah' | 'alle';
 }
 
+/** One train or bus ride of a connection. */
 export interface Leg {
   mode: string;
   name: string;
   from: string;
   to: string;
+  startTime: string;
+  endTime: string;
+  fromTrack?: string;
+  toTrack?: string;
+  /** Direction shown on the train ("nach Herrsching"). */
+  headsign?: string;
+  /** Stops between boarding and leaving. */
+  stops: number;
+  /** Line colour from the data (S-Bahn green …), without "#". */
+  color?: string;
+  realTime?: boolean;
+  /** Walking right before this ride (transfer or way to the platform), in minutes / metres. */
+  walkBefore?: { minutes: number; meters?: number };
 }
 
 export interface Itinerary {
@@ -129,9 +143,14 @@ interface ApiLeg {
   endTime: string;
   displayName?: string;
   routeShortName?: string;
-  from: { name: string };
-  to: { name: string };
+  from: { name: string; track?: string; scheduledTrack?: string };
+  to: { name: string; track?: string; scheduledTrack?: string };
   realTime?: boolean;
+  headsign?: string;
+  routeColor?: string;
+  intermediateStops?: unknown[];
+  duration?: number;
+  distance?: number;
 }
 
 function legName(l: ApiLeg): string {
@@ -163,6 +182,13 @@ async function fetchPlan(q: PlanQuery): Promise<Itinerary[]> {
   };
   return (data.itineraries ?? []).map((it) => {
     const legs = it.legs.filter((l) => l.mode !== 'WALK' && l.mode !== 'BIKE');
+    // Walks between two rides are transfers; the first and last walk only reach the station.
+    const walkBefore = (l: ApiLeg) => {
+      const i = it.legs.indexOf(l);
+      const prev = it.legs[i - 1];
+      if (i <= 0 || !prev || prev.mode !== 'WALK' || !legs.some((x) => it.legs.indexOf(x) < i)) return undefined;
+      return { minutes: Math.round((prev.duration ?? 0) / 60), meters: prev.distance ? Math.round(prev.distance) : undefined };
+    };
     // Train times, not itinerary times: the itinerary includes the walk from the station
     // coordinate to the platform (Observation: 09:22 instead of the ICE's 09:25).
     return {
@@ -170,7 +196,21 @@ async function fetchPlan(q: PlanQuery): Promise<Itinerary[]> {
       endTime: legs[legs.length - 1]?.endTime ?? it.endTime,
       transfers: it.transfers,
       realTime: legs.some((l) => l.realTime),
-      legs: legs.map((l) => ({ mode: l.mode, name: legName(l), from: l.from.name, to: l.to.name })),
+      legs: legs.map((l) => ({
+        mode: l.mode,
+        name: legName(l),
+        from: l.from.name,
+        to: l.to.name,
+        startTime: l.startTime,
+        endTime: l.endTime,
+        fromTrack: l.from.track ?? l.from.scheduledTrack,
+        toTrack: l.to.track ?? l.to.scheduledTrack,
+        headsign: l.headsign,
+        stops: l.intermediateStops?.length ?? 0,
+        color: l.routeColor,
+        realTime: l.realTime,
+        walkBefore: walkBefore(l),
+      })),
     };
   });
 }

@@ -1253,3 +1253,113 @@ button {
 .msg__body > .offers__more + .offers {
   margin-top: 8px;
 }
+
+/* ------------------------------------------------------------------ journey plan */
+
+.offer__toggle {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.offer__toggle:hover {
+  color: var(--text);
+}
+
+.plan {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.plan__stop,
+.plan__ride,
+.plan__transfer {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  column-gap: 12px;
+  align-items: baseline;
+}
+
+.plan__stop {
+  font-weight: 600;
+}
+
+.plan__clock {
+  font-variant-numeric: tabular-nums;
+}
+
+.plan__track {
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: #1a2a5c;
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+/* the vertical line of the ride */
+.plan__ride {
+  padding: 6px 0;
+  position: relative;
+}
+
+.plan__ride > span:last-child {
+  border-left: 3px solid var(--border-strong);
+  padding-left: 12px;
+  margin-left: -15px;
+}
+
+.plan__dur {
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: right;
+}
+
+.plan__line {
+  display: inline-block;
+  font-weight: 700;
+  font-size: 13px;
+  color: #fff;
+  background: #2b2f36;
+  border-radius: 999px;
+  padding: 1px 9px;
+}
+
+.plan__line--local {
+  background: #3d8b37;
+}
+
+.plan__headsign,
+.plan__stops {
+  color: var(--text-muted);
+}
+
+.plan__transfer {
+  margin: 8px -14px;
+  padding: 8px 14px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+
+.offer--best .plan__transfer {
+  background: color-mix(in srgb, var(--ok-bg) 60%, var(--surface));
+}
+
+.plan__transfer--tight {
+  color: #9a5b00;
+}

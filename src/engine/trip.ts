@@ -4,7 +4,7 @@ import type { Facts } from './conversation';
 import { toIso, today } from './dates';
 import { nearestStations, type NearbyStation, type Position } from './geo';
 import { getPlan } from '../data/transitous';
-import { offersFromItineraries, pickOffer, type Offer, type OfferOptions, type OfferPick } from './offers';
+import { AROUND_LEAD, offersFromItineraries, pickOffer, type Offer, type OfferOptions, type OfferPick } from './offers';
 import type { TimeRole } from './types';
 
 export type PositionSource = 'gps' | 'simulated';
@@ -56,12 +56,15 @@ export function buildTrip(facts: Facts, position: Position | null, positionSourc
   let offersStatus: Trip['offersStatus'] = 'none';
   let offersError: string | undefined;
   if (start && ziel && start.station.id !== ziel.id) {
-    const anchor = facts.time ? facts.time.minutes : isToday ? Math.ceil(nowMinutes / 15) * 15 : 7 * 60;
+    // A said departure time is searched from a little earlier, so "gegen 18:00" also finds 17:55.
+    const anchor = facts.time
+      ? facts.time.minutes - (facts.time.role === 'ankunft' ? 0 : AROUND_LEAD)
+      : isToday ? Math.ceil(nowMinutes / 15) * 15 : 7 * 60;
     const plan = getPlan({
       from: start.station,
       to: ziel,
       iso: date.iso,
-      minutes: Math.min(anchor, 23 * 60 + 45),
+      minutes: Math.max(0, Math.min(anchor, 23 * 60 + 45)),
       arriveBy: facts.time?.role === 'ankunft',
       maxTransfers: options.maxTransfers,
       product: options.product,
@@ -70,13 +73,15 @@ export function buildTrip(facts: Facts, position: Position | null, positionSourc
     offersStatus = plan.status;
     if (plan.status === 'ready') offers = offersFromItineraries(date.iso, plan.itineraries);
     if (plan.status === 'error') offersError = plan.message;
+    // The earlier search start must not bring back trains that have already left.
+    if (isToday) offers = offers.filter((o) => o.dep >= nowMinutes - 5);
   }
   let pick: OfferPick | null;
   let time: Trip['time'];
 
   if (facts.time) {
     time = { ...facts.time, source: 'said' };
-    pick = pickOffer(offers, time.role === 'ankunft' ? { arriveBy: time.minutes } : { departAfter: time.minutes });
+    pick = pickOffer(offers, time.role === 'ankunft' ? { arriveBy: time.minutes } : { departAround: time.minutes });
   } else {
     pick = pickOffer(offers, { departAfter: isToday ? nowMinutes : 0 });
     if (pick) time = { minutes: pick.best.dep, role: 'abfahrt', source: 'offer' };

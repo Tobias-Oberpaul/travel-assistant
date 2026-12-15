@@ -29,8 +29,10 @@ export interface OfferOptions {
 }
 
 export interface OfferConstraint {
-  /** Earliest departure (minutes). */
+  /** Earliest departure (minutes), e.g. "now". */
   departAfter?: number;
+  /** Said departure time ("gegen 18:00"): trains shortly before it count too, like on bahn.de. */
+  departAround?: number;
   /** Latest arrival (minutes). */
   arriveBy?: number;
 }
@@ -43,6 +45,12 @@ export interface OfferPick {
   /** No offer arrives by the requested time; `best` is the earliest arrival instead. */
   late?: boolean;
 }
+
+/** Minutes before a said departure time that still count: for the recommendation and for the list. */
+const AROUND_PICK = 15;
+const AROUND_LIST = 20;
+/** The timetable request for a said departure time starts this much earlier. */
+export const AROUND_LEAD = 30;
 
 /** Turns Transitous itineraries into offers on the travel day's minute scale. */
 export function offersFromItineraries(iso: string, itineraries: Itinerary[]): Offer[] {
@@ -80,6 +88,16 @@ export function pickOffer(offers: Offer[], c: OfferConstraint = {}): OfferPick |
     return choose(offers, inTime.slice(-3), c, 2);
   }
 
+  if (c.departAround != null) {
+    // "gegen 18:00" also means 17:55. The list starts a little before the time, the recommendation
+    // may leave up to 15 minutes early.
+    const t = c.departAround;
+    const pool = offers.filter((o) => o.dep >= t - AROUND_PICK).slice(0, 6);
+    if (!pool.length) return null;
+    const first = offers.findIndex((o) => o.dep >= t - AROUND_LIST);
+    return choose(offers, pool, c, 0, first);
+  }
+
   let pool = offers.filter((o) => c.departAfter == null || o.dep >= c.departAfter);
   if (c.departAfter != null && c.departAfter > 0) pool = pool.slice(0, 6);
   if (!pool.length) return null;
@@ -87,7 +105,7 @@ export function pickOffer(offers: Offer[], c: OfferConstraint = {}): OfferPick |
 }
 
 /** Best of `pool` plus a window of neighbouring offers (`before` earlier ones) for the list. */
-function choose(offers: Offer[], pool: Offer[], c: OfferConstraint, before: number): OfferPick {
+function choose(offers: Offer[], pool: Offer[], c: OfferConstraint, before: number, listStart?: number): OfferPick {
 
   // Late or very early trips are rarely what people mean by "the best connection".
   const inconvenience = (o: Offer) => (o.dep < 6 * 60 ? 90 : 0) + (o.dep >= 20 * 60 ? 90 : 0) + (o.arr >= 23 * 60 ? 120 : 0);
@@ -95,13 +113,21 @@ function choose(offers: Offer[], pool: Offer[], c: OfferConstraint, before: numb
     o.duration + o.transfers * 15 + inconvenience(o) +
     (c.arriveBy != null ? (c.arriveBy - o.arr) * 0.4 : 0) +
     // Someone asking for 17:00 wants to leave around 17:00, not hours later.
-    (c.departAfter != null && c.departAfter > 0 ? (o.dep - c.departAfter) * 1.0 : 0);
+    (c.departAfter != null && c.departAfter > 0 ? (o.dep - c.departAfter) * 1.0 : 0) +
+    // Softer than `departAfter`: "gegen 18:00" leaves room either way. Observation (Berlin → München,
+    // 18:00): 1.0 recommended 17:55 with a change over the 32 min faster direct ICE at 18:36.
+    (c.departAround != null ? Math.abs(o.dep - c.departAround) * 0.75 : 0);
 
   const best = pool.reduce((a, b) => (score(b) < score(a) ? b : a));
   const fastest = pool.reduce((a, b) => (b.duration < a.duration ? b : a));
   // List window: with a departure time it starts at the requested time, otherwise around the best
   // offer. The best offer is always part of the list.
-  const anchor = c.departAfter != null && c.departAfter > 0 ? offers.indexOf(pool[0]) : offers.indexOf(best) - before;
+  const anchor =
+    listStart != null && listStart >= 0
+      ? listStart
+      : c.departAfter != null && c.departAfter > 0
+        ? offers.indexOf(pool[0])
+        : offers.indexOf(best) - before;
   const start = Math.max(0, anchor);
   const around = offers.slice(start, start + 4);
   if (!around.includes(best)) around.splice(3, 1, best);

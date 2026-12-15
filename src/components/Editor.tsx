@@ -14,6 +14,21 @@ export interface DocState {
   created: string[];
 }
 
+/** What sits directly before and after a logical caret position: a character, 'tag' or null. */
+function charsAround(segments: Segment[], caret: number): { before: string | null; after: string | null } {
+  let pos = 0;
+  let before: string | null = null;
+  let after: string | null = null;
+  for (const s of segments) {
+    const len = s.type === 'text' ? s.text.length : 1;
+    const at = (i: number) => (s.type === 'text' ? s.text.charAt(i) : 'tag');
+    if (caret - 1 >= pos && caret - 1 < pos + len) before = at(caret - 1 - pos);
+    if (caret >= pos && caret < pos + len) after = at(caret - pos);
+    pos += len;
+  }
+  return { before, after };
+}
+
 export interface EditorHandle {
   focus(): void;
   focusAfter(id: string): void;
@@ -142,6 +157,7 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
       }
       const rerender = res.created.length > 0 || !isNormalized(root);
       commit(res.segments, rerender ? res.caret : caret, rerender, res.created.map((e) => e.id));
+      return res.created.length;
     },
     [commit],
   );
@@ -226,6 +242,25 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
         setCompletion(null);
         return;
       }
+    }
+    // Tab without a suggestion confirms what was just typed ("18:00" → tag) and keeps the caret in the input.
+    // If nothing new is recognised, Tab moves focus on as usual (keyboard navigation).
+    if (e.key === 'Tab' && !e.shiftKey) {
+      window.clearTimeout(idleTimer.current);
+      const created = process('force');
+      const root = rootRef.current!;
+      const caret = getCaret(root);
+      const segments = readSegments(root);
+      const around = caret === null ? null : charsAround(segments, caret);
+      if (created > 0 || around?.before === 'tag') {
+        e.preventDefault();
+        // Continue typing after the tag: step over the following space or add one.
+        if (caret !== null && around?.before === 'tag') {
+          if (around.after === ' ') setCaret(root, caret + 1);
+          else commit(replaceRange(segments, caret, caret, [{ type: 'text', text: ' ' }]), caret + 1, true);
+        }
+      }
+      return;
     }
     if (e.key === 'Enter') {
       e.preventDefault();

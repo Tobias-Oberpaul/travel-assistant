@@ -5,7 +5,8 @@ The chat composer: free text with inline tags, ghost-text completion and the sta
 
 `Editor.decision-inline-tags.md` records why the editor uses `contentEditable` with atomic button tags and when words turn into tags.
 
-- Recognition modes: `normal` on every input, `idle` after 900 ms without typing, `force` on blur, Enter/`submit()` and the end of a demo.
+- Recognition modes: `normal` on every input, `idle` after 900 ms without typing, `force` on blur, Tab, Enter/`submit()` and the end of a demo.
+- Tab without a suggestion confirms the typed text: if it creates a tag, or the caret sits directly after a tag, focus stays in the composer and the caret moves behind the tag and a space (added if missing). Otherwise Tab moves focus on as usual.
 - Enter sends: it forces recognition and calls `onSubmit` with the final `DocState`; the app then resets the composer.
 - Completion comes from [`autocomplete.ts`](../engine/autocomplete.ts). Tab accepts; arrow keys move in the station list; Enter accepts a suggestion only after the user moved to it with the arrow keys (otherwise Enter sends); Escape dismisses until the text before the caret changes. A station suggestion is inserted directly as a tag. The list opens above the composer.
 - Tag clicks bubble to `onOpenTag`; Enter/Space on a focused tag button does the same.

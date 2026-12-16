@@ -455,7 +455,7 @@ export function App() {
       </div>
       <header ref={headerRef} className={`app__header${hasConversation ? ' app__header--trip' : ''}${headerStacked ? ' app__header--stacked' : ''}`}>
         <h1>
-          <Icon name="train" size={20} /> Reise planen
+          Bahnreise planen
         </h1>
         {hasConversation && (
           <TripBar trip={trip} facts={facts} sources={thread.sources} openKey={picker?.barKey} onOpen={openBarTag} />

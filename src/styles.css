@@ -535,6 +535,7 @@ button {
 }
 
 .send {
+  position: relative;
   flex: none;
   width: 36px;
   height: 36px;
@@ -1218,7 +1219,7 @@ button {
   background: #a51f1f;
 }
 
-.mic__tip {
+.tip {
   position: absolute;
   bottom: calc(100% + 10px);
   right: 50%;
@@ -1236,16 +1237,24 @@ button {
   pointer-events: none;
 }
 
-.mic__tip kbd {
+.tip kbd {
   font: inherit;
   background: #3a3a3e;
   border-radius: 6px;
   padding: 1px 6px;
 }
 
-.mic:hover .mic__tip,
-.mic:focus-visible .mic__tip {
+.mic:hover .tip,
+.mic:focus-visible .tip,
+.send:hover .tip,
+.send:focus-visible .tip {
   display: inline-flex;
+}
+
+/* Right-aligned to its button, so it stays inside the page at the composer's edge. */
+.tip--end {
+  right: 0;
+  transform: none;
 }
 
 .dictation {

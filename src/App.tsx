@@ -447,10 +447,14 @@ export function App() {
           aria-expanded={infoOpen}
           aria-controls="data-sources"
           aria-label="Datenquellen"
-          title="Datenquellen"
           onClick={() => setInfoOpen((v) => !v)}
         >
-          <Icon name="info" size={18} />
+          <Icon name="database" size={18} />
+          {!infoOpen && (
+            <span className="tip tip--end" aria-hidden="true">
+              Datenquellen
+            </span>
+          )}
         </button>
       </div>
       <header ref={headerRef} className={`app__header${hasConversation ? ' app__header--trip' : ''}${headerStacked ? ' app__header--stacked' : ''}`}>

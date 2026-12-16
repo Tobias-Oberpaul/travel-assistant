@@ -1090,6 +1090,7 @@ button {
 }
 
 .info__button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1247,7 +1248,9 @@ button {
 .mic:hover .tip,
 .mic:focus-visible .tip,
 .send:hover .tip,
-.send:focus-visible .tip {
+.send:focus-visible .tip,
+.info__button:hover .tip,
+.info__button:focus-visible .tip {
   display: inline-flex;
 }
 

@@ -2,7 +2,7 @@ import type { SVGProps } from 'react';
 
 export type IconName =
   | 'train' | 'pin' | 'calendar' | 'clock' | 'users' | 'sliders' | 'check' | 'search'
-  | 'info' | 'plus' | 'arrow-right' | 'play' | 'route' | 'x' | 'text' | 'sparkle' | 'locate' | 'depart' | 'arrive' | 'send' | 'chevron' | 'mic' | 'stop' | 'walk';
+  | 'database' | 'plus' | 'arrow-right' | 'play' | 'route' | 'x' | 'text' | 'sparkle' | 'locate' | 'depart' | 'arrive' | 'send' | 'chevron' | 'mic' | 'stop' | 'walk';
 
 const PATHS: Record<IconName, string[]> = {
   train: ['M8 3h8a4 4 0 0 1 4 4v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a4 4 0 0 1 4-4Z', 'M4 11h16', 'M12 3v8', 'm8 21 1.5-4', 'm16 21-1.5-4', 'M8 14h.01', 'M16 14h.01'],
@@ -12,7 +12,7 @@ const PATHS: Record<IconName, string[]> = {
   users: ['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M22 21v-2a4 4 0 0 0-3-3.87', 'M16 3.13a4 4 0 0 1 0 7.75'],
   sliders: ['M4 21v-7', 'M4 10V3', 'M12 21v-9', 'M12 8V3', 'M20 21v-5', 'M20 12V3', 'M1 14h6', 'M9 8h6', 'M17 16h6'],
   check: ['m5 12 5 5L20 7'],
-  info: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z', 'M12 16v-4', 'M12 8h.01'],
+  database: ['M21 5c0 1.66-4.03 3-9 3S3 6.66 3 5s4.03-3 9-3 9 1.34 9 3Z', 'M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5', 'M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3'],
   search: ['m21 21-4.3-4.3', 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z'],
   plus: ['M12 5v14', 'M5 12h14'],
   'arrow-right': ['M5 12h14', 'm13 6 6 6-6 6'],

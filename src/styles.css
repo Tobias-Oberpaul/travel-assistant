@@ -523,8 +523,7 @@ button {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 26px;
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.06);
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color 0.15s;
 }
 
 /* Only the text input lights the frame; the mic and send buttons show their own ring. */
@@ -777,7 +776,6 @@ button {
   background: var(--surface);
   color: var(--text);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
 }
 
 .picker__search {
@@ -1069,9 +1067,6 @@ button {
 }
 
 
-.app--start .composer__field {
-  box-shadow: 0 8px 32px rgb(0 0 0 / 0.08);
-}
 
 /* A chip that opened a picker ("Andere Zeit") stays highlighted while it is open. */
 .answer.tag--open {
@@ -1103,7 +1098,6 @@ button {
   border-radius: 50%;
   background: var(--surface);
   color: var(--text-muted);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
   cursor: pointer;
 }
 

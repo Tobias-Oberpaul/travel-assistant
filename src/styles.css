@@ -7,6 +7,8 @@
   --border: #dcdde0;
   --border-strong: #b9bbc0;
   --focus: #1455c0;
+  --focus-ring: 2px solid var(--focus);
+  --focus-offset: 2px;
   --ok: #0f7a35;
   --ok-bg: #e3f5e8;
   --user-bubble: #e8f0fd;
@@ -44,9 +46,11 @@ button {
   color: inherit;
 }
 
+/* One focus ring everywhere (the buttons' ring): same colour, width and gap. Composite controls
+   (composer, picker search) draw it on their frame instead of the inner input. */
 :focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 .sr-only {
@@ -523,9 +527,10 @@ button {
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-.composer__field:focus-within {
-  border-color: var(--focus);
-  box-shadow: 0 0 0 3px rgb(20 85 192 / 0.15), 0 4px 16px rgb(0 0 0 / 0.06);
+/* Only the text input lights the frame; the mic and send buttons show their own ring. */
+.composer__field:has(.editor__input:focus) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 .send {
@@ -787,8 +792,8 @@ button {
 }
 
 .picker__search:focus-within {
-  border-color: var(--focus);
-  box-shadow: 0 0 0 3px rgb(20 85 192 / 0.15);
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 .picker__search input {
@@ -812,8 +817,10 @@ button {
   outline: none;
 }
 
-.picker__list:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--focus);
+/* The popover clips its content, so a focused list rings the whole popover. */
+.picker:has(.picker__list:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 .picker__option {
@@ -987,11 +994,6 @@ button {
   border-radius: 10px;
   padding: 11px 36px 11px 12px;
   cursor: pointer;
-}
-
-.field select:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
 }
 
 .field select:disabled {

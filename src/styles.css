@@ -1074,7 +1074,6 @@ button {
   border-color: var(--text-muted);
 }
 
-/* Data sources: a small info button under the composer, the details open below it. */
 /* Data sources: info button fixed in the bottom-right corner, details in a popup above it. */
 .info {
   position: fixed;
@@ -1084,7 +1083,7 @@ button {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: 16px;
 }
 
 .info__button {
@@ -1113,7 +1112,8 @@ button {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.14), 0 2px 6px rgb(0 0 0 / 0.06);
+  /* The button below is transparent (ghost): the shadow falls upwards and stops above it. */
+  box-shadow: 0 -6px 20px rgb(0 0 0 / 0.14), 0 0 4px rgb(0 0 0 / 0.06);
   font-size: 13px;
   color: var(--text-muted);
   animation: msg-in 0.14s ease-out;

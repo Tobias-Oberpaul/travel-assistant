@@ -19,6 +19,8 @@ import { correctStations } from './dictation/correct';
 import { useDictation } from './dictation/useDictation';
 import { useLocation } from './hooks/useLocation';
 
+const REPO_URL = 'https://github.com/Tobias-Oberpaul/travel-assistant';
+
 const EXAMPLES = [
   'Ich will von München nach Berlin am 22.10. und um 15:00 will ich ankommen',
   'Ich will am Samstag nach Hamburg',
@@ -422,9 +424,15 @@ export function App() {
     <div className={`app${hasConversation ? '' : ' app--start'}`}>
       <div className="info" ref={infoRef} onKeyDown={(e) => e.key === 'Escape' && infoOpen && (e.stopPropagation(), setInfoOpen(false))}>
         {infoOpen && (
-          <div id="data-sources" className="info__popup" role="dialog" aria-label="Datenquellen">
-            <h2 className="info__title">Datenquellen</h2>
+          <div id="data-sources" className="info__popup" role="dialog" aria-label="Open Source">
+            <h2 className="info__title">Open Source</h2>
             <ul>
+              <li>
+                Quellcode:{' '}
+                <a href={REPO_URL} target="_blank" rel="noreferrer">
+                  GitHub
+                </a>
+              </li>
               <li>
                 Fahrplan:{' '}
                 <a href={ATTRIBUTION_URL} target="_blank" rel="noreferrer">
@@ -446,15 +454,9 @@ export function App() {
           className="info__button"
           aria-expanded={infoOpen}
           aria-controls="data-sources"
-          aria-label="Datenquellen"
           onClick={() => setInfoOpen((v) => !v)}
         >
-          <Icon name="database" size={18} />
-          {!infoOpen && (
-            <span className="tip tip--end" aria-hidden="true">
-              Datenquellen
-            </span>
-          )}
+          Open Source
         </button>
       </div>
       <header ref={headerRef} className={`app__header${hasConversation ? ' app__header--trip' : ''}${headerStacked ? ' app__header--stacked' : ''}`}>

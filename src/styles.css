@@ -1090,17 +1090,15 @@ button {
 }
 
 .info__button {
-  position: relative;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
+  padding: 6px 12px;
   border: 0;
-  border-radius: 50%;
+  border-radius: 999px;
   background: none;
   color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -1248,9 +1246,7 @@ button {
 .mic:hover .tip,
 .mic:focus-visible .tip,
 .send:hover .tip,
-.send:focus-visible .tip,
-.info__button:hover .tip,
-.info__button:focus-visible .tip {
+.send:focus-visible .tip {
   display: inline-flex;
 }
 

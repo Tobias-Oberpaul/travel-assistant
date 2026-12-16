@@ -539,13 +539,16 @@ export function App() {
                 style={{ '--level': dictation.level } as React.CSSProperties}
               >
                 <Icon name={dictation.status === 'recording' ? 'stop' : 'mic'} size={18} />
-                <span className="mic__tip" aria-hidden="true">
+                <span className="tip" aria-hidden="true">
                   {dictation.status === 'recording' ? 'Beenden & senden' : dictation.ready ? 'Diktieren' : 'Diktieren · Whisper lädt im Hintergrund'} <kbd>⌃⇧D</kbd>
                 </span>
               </button>
             )}
-            <button type="button" className="send" onClick={() => editor.current?.submit()} aria-label="Nachricht senden">
+            <button type="button" className="send" onClick={() => editor.current?.submit()} aria-label="Nachricht senden (Enter)">
               <Icon name="send" size={18} />
+              <span className="tip tip--end" aria-hidden="true">
+                Senden <kbd>↵</kbd>
+              </span>
             </button>
           </div>
           <span id="composer-label" className="sr-only">

@@ -1083,6 +1083,37 @@ button {
   border-color: var(--text-muted);
 }
 
+/* Data sources: a small info button under the composer, the details open below it. */
+.info {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.info__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.info__button:hover,
+.info__button[aria-expanded='true'] {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.info__panel {
+  max-width: 520px;
+}
+
 .hint a {
   color: inherit;
 }

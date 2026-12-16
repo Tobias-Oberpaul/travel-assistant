@@ -59,6 +59,7 @@ export function App() {
   const [announcement, setAnnouncement] = useState('');
   const [playing, setPlaying] = useState(false);
   const [travellersOpen, setTravellersOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   // Ending a dictation sends it right away, like a voice message: the transcript goes through the
   // composer (same recognition as typed text, together with anything already typed) and is sent.
   const dictation = useDictation((text) => {
@@ -399,14 +400,13 @@ export function App() {
   });
 
   const hasConversation = messages.some((m) => m.role === 'user');
+  // Only shown inside the sources panel, and only when a position is actually in use.
   const locationNote =
     location.status === 'gps'
       ? `Standort per GPS (±${formatKm((location.accuracy ?? 0) / 1000)})`
       : location.status === 'simulated'
-        ? `Simulierter Standort München`
-        : location.status === 'locating'
-          ? 'Standort wird bestimmt …'
-          : 'Standort wird bei Bedarf abgefragt';
+        ? 'Simulierter Standort München'
+        : null;
 
   return (
     <div className={`app${hasConversation ? '' : ' app--start'}`}>
@@ -529,16 +529,35 @@ export function App() {
               )}
             </p>
           )}
-          <p id="composer-hint" className="hint">
-            <kbd className="kbd">Enter</kbd> sendet · <kbd className="kbd">Tab</kbd> übernimmt den Vorschlag · {locationNote} · Fahrplan:{' '}
-            <a href={ATTRIBUTION_URL} target="_blank" rel="noreferrer">
-              Transitous (Open Data)
-            </a>
-            , Bahnhöfe:{' '}
-            <a href="https://github.com/trainline-eu/stations" target="_blank" rel="noreferrer">
-              Trainline (ODbL)
-            </a>
-          </p>
+          <span id="composer-hint" className="sr-only">
+            Enter sendet, Tab übernimmt den Vorschlag.
+          </span>
+          <div className="info" onKeyDown={(e) => e.key === 'Escape' && infoOpen && (e.stopPropagation(), setInfoOpen(false))}>
+            <button
+              type="button"
+              className="info__button"
+              aria-expanded={infoOpen}
+              aria-controls="data-sources"
+              aria-label="Datenquellen"
+              title="Datenquellen"
+              onClick={() => setInfoOpen((v) => !v)}
+            >
+              <Icon name="info" size={16} />
+            </button>
+            {infoOpen && (
+              <p id="data-sources" className="hint info__panel">
+                Fahrplan:{' '}
+                <a href={ATTRIBUTION_URL} target="_blank" rel="noreferrer">
+                  Transitous (Open Data)
+                </a>
+                , Bahnhöfe:{' '}
+                <a href="https://github.com/trainline-eu/stations" target="_blank" rel="noreferrer">
+                  Trainline (ODbL)
+                </a>
+                {locationNote && <> · {locationNote}</>}
+              </p>
+            )}
+          </div>
           {!hasConversation && (
             <ul className="answers start__chips" aria-label="Beliebte Ziele">
               {welcome().chips.map((chip) => (

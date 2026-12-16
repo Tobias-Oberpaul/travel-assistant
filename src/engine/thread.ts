@@ -3,6 +3,7 @@
 // updates every reply after it.
 import { acknowledge, MORE_STEP, nextQuestion, welcome, type LocationStatus, type MessagePart, type Reply } from './assistant';
 import { bookingLink } from './booking';
+import type { Offer } from './offers';
 import { formatMinutes } from './presentation';
 import { EMPTY_FACTS, mergeFacts, type Facts } from './conversation';
 import type { Position } from './geo';
@@ -111,35 +112,48 @@ export function deriveThread(
 
 const LAST_MINUTE = 23 * 60 + 45;
 
+
 /**
- * Adds the connections requested with "Frühere / Spätere Verbindungen" to the reply's list:
- * one shifted timetable request per step (MORE_STEP minutes), merged and in departure order.
- * The best offer stays the one of the answer.
+ * "Frühere / Spätere Verbindungen" page through the day: the list is replaced by the next
+ * `size` connections before or after it, it does not grow. Pages are counted from the answer's own
+ * list (`page` = later presses − earlier presses; going back returns to the answer). The pool is the
+ * answer's timetable plus shifted requests (MORE_STEP minutes apart), all cached.
  */
 function withMore(reply: Reply, trip: Trip, more: { earlier: number; later: number }): Reply {
   const offers = reply.offers;
-  if (!offers || !trip.time || !trip.start || !trip.ziel) return reply;
+  if (!offers || !trip.time || !trip.start || !trip.ziel || !offers.list.length) return reply;
   const base = trip.time.minutes;
-  const byId = new Map(offers.list.map((o) => [o.id, o]));
+  const size = offers.list.length;
+  const page = more.later - more.earlier;
+  const back = Math.max(-page, 0);
+  const forward = Math.max(page, 0);
+
+  const byId = new Map<string, Offer>();
+  for (const o of [...trip.offers, ...offers.list]) byId.set(o.id, o);
   let loading: 'earlier' | 'later' | undefined;
-  for (const dir of ['earlier', 'later'] as const) {
-    for (let k = 1; k <= more[dir]; k++) {
+  // Enough requests to fill the page and to know whether another page exists.
+  const steps = (n: number) => 2 * n + 1;
+  for (const [dir, n] of [['earlier', back], ['later', forward]] as const) {
+    if (!n) continue;
+    for (let k = 1; k <= steps(n); k++) {
       const r = offersAt(trip, base + (dir === 'earlier' ? -k : k) * MORE_STEP);
       if (r.status === 'loading') loading = dir;
       for (const o of r.offers) if (!byId.has(o.id)) byId.set(o.id, o);
     }
   }
-  const first = Math.min(...offers.list.map((o) => o.dep));
-  const last = Math.max(...offers.list.map((o) => o.dep));
-  // Only what lies before / after the shown list, so the answer itself does not change.
-  const list = [...byId.values()]
-    .filter((o) => offers.list.includes(o) || (more.earlier && o.dep < first) || (more.later && o.dep > last))
-    .sort((a, b) => a.dep - b.dep || a.arr - b.arr);
+  const pool = [...byId.values()].sort((a, b) => a.dep - b.dep || a.arr - b.arr);
+  const origin = Math.max(0, pool.findIndex((o) => o.id === offers.list[0].id));
+  const start = Math.max(0, origin + page * size);
+  const list = pool.slice(start, start + size);
+  if (!list.length) return { ...reply, offers: { ...offers, loading } };
+
   const links = { ...offers.links };
   for (const o of list) links[o.id] ??= bookingLink(trip.start.station, trip.ziel, trip.date.iso, o, trip.options);
-  const nextEarlier = base - (more.earlier + 1) * MORE_STEP;
-  const nextLater = base + (more.later + 1) * MORE_STEP;
-  const reached = (m: number) => `ab ${formatMinutes(Math.max(0, Math.min(LAST_MINUTE, m)))}`;
+
+  const hasEarlier = start > 0 || base - steps(back) * MORE_STEP > 0;
+  const hasLater = start + size < pool.length || base + steps(forward) * MORE_STEP < LAST_MINUTE;
+  const at = (i: number, fallback: number) =>
+    `ab ${formatMinutes(Math.max(0, Math.min(LAST_MINUTE, pool[i]?.dep ?? fallback)) % 1440)}`;
   return {
     ...reply,
     offers: {
@@ -147,9 +161,12 @@ function withMore(reply: Reply, trip: Trip, more: { earlier: number; later: numb
       list,
       links,
       loading,
-      // At the start or end of the day there is nothing more to add.
-      earlier: offers.earlier && base - more.earlier * MORE_STEP > 0 ? { ...offers.earlier, meta: reached(nextEarlier) } : undefined,
-      later: offers.later && base + more.later * MORE_STEP < LAST_MINUTE ? { ...offers.later, meta: reached(nextLater) } : undefined,
+      earlier:
+        offers.earlier && hasEarlier
+          ? { ...offers.earlier, meta: at(Math.max(0, start - size), base + (page - 1) * MORE_STEP) }
+          : undefined,
+      later:
+        offers.later && hasLater ? { ...offers.later, meta: at(start + size, base + (page + 1) * MORE_STEP) } : undefined,
     },
   };
 }

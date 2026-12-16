@@ -208,7 +208,7 @@ export function App() {
     else if (a.type === 'travellers') setTravellersOpen(true);
     else if (a.type === 'retry') retryFailed();
     else if (a.type === 'more') {
-      // Grow the list of the latest reply; no message is sent.
+      // Page the list of the latest reply to the next earlier/later connections; no message is sent.
       keepScroll.current = true;
       setMessages((list) => {
         const i = list.map((m) => m.role).lastIndexOf('assistant');

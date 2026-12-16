@@ -26,7 +26,7 @@ export type ChipAction =
   | { type: 'retry' }
   /** Opens the travellers dialog (count, age groups, discounts). */
   | { type: 'travellers' }
-  /** Adds earlier or later connections to the list in this reply (no new message). */
+  /** Shows the next earlier or later connections in this reply's list (no new message). */
   | { type: 'more'; dir: 'earlier' | 'later' }
   | { type: 'reset' };
 
@@ -294,7 +294,7 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
         ':',
       ]
     : ['Hier sind die Verbindungen ', { strong: route.join(' → ') }, `, ${when}:`];
-  // The list grows in place (thread.ts adds the connections); no new message is sent.
+  // The list is paged in place (thread.ts shows the next connections); no new message is sent.
   const [earlier, later] = (['earlier', 'later'] as const).map(
     (dir): Chip => ({
       key: dir,

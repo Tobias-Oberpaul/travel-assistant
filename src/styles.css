@@ -1084,23 +1084,30 @@ button {
 }
 
 /* Data sources: a small info button under the composer, the details open below it. */
+/* Data sources: info button fixed in the bottom-right corner, details in a popup above it. */
 .info {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
 }
 
 .info__button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   padding: 0;
-  border: 0;
+  border: 1px solid var(--border);
   border-radius: 50%;
-  background: none;
+  background: var(--surface);
   color: var(--text-muted);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
   cursor: pointer;
 }
 
@@ -1110,8 +1117,34 @@ button {
   color: var(--text);
 }
 
-.info__panel {
-  max-width: 520px;
+.info__popup {
+  width: min(300px, calc(100vw - 32px));
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.14), 0 2px 6px rgb(0 0 0 / 0.06);
+  font-size: 13px;
+  color: var(--text-muted);
+  animation: msg-in 0.14s ease-out;
+}
+
+.info__title {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.info__popup ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.info__popup a {
+  color: var(--text);
 }
 
 .hint a {

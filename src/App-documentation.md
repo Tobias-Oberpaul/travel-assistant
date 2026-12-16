@@ -13,7 +13,7 @@ Chat shell: message history, trip bar, composer, tag picker and tooltip.
 - `useSyncExternalStore` on the Transitous store re-derives replies when timetable answers arrive; the `retry` chip calls `retryFailed`. An info button fixed in the bottom-right corner opens a popup (closes on outside click or Esc) with the data sources (Transitous, whose usage policy requires attribution, and the station data source) plus the position in use (GPS or simulated); the key hints (Enter, Tab) and the "location is asked when needed" note were dropped from the visible UI, the key hints remain as screen-reader text (`composer-hint`).
 - Dictation (`useDictation`, preloaded on idle, [dictation](dictation/dictation-documentation.md)): mic button and Ctrl+Shift+D toggle, Esc discards; the transcript passes `correctStations`, is appended to the composer and sent immediately.
 - The location is requested once a destination exists and no start was said.
-- Before the first message the app shows a centered start screen (`app--start`: title, composer, popular destinations), like ChatGPT; the greeting is not part of the history.
+- Before the first message the app shows a centered start screen (`app--start`: title and composer, no chips), like ChatGPT; the greeting is not part of the history.
 - Only the latest assistant message shows answer chips; older ones remain as history.
 - Example sentences are typed through `EditorHandle.play` and then sent. They are currently hidden (`SHOW_EXAMPLES = false`); the code stays so they can be switched on again.
 

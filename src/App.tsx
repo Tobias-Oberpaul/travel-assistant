@@ -6,7 +6,7 @@ import { TagPicker } from './components/TagPicker';
 import { TravellersDialog } from './components/TravellersDialog';
 import { TripBar, type EmptySlot, type TripBarTarget } from './components/TripBar';
 import { ATTRIBUTION_URL, getVersion, retryFailed, subscribe } from './data/transitous';
-import { welcome, type Chip, type LocationStatus } from './engine/assistant';
+import { type Chip, type LocationStatus } from './engine/assistant';
 import { parseMessage } from './engine/conversation';
 import { formatKm } from './engine/geo';
 import { mergeText, newEntityId } from './engine/recognize';
@@ -576,18 +576,6 @@ export function App() {
             Enter sendet, Tab übernimmt den Vorschlag.
           </span>
 
-          {!hasConversation && (
-            <ul className="answers start__chips" aria-label="Beliebte Ziele">
-              {welcome().chips.map((chip) => (
-                <li key={chip.key}>
-                  <button type="button" className="answer" onClick={(e) => onChip(chip, e.currentTarget)}>
-                    {chip.icon && <Icon name={chip.icon} size={15} />}
-                    <span>{chip.label}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
       </footer>
 

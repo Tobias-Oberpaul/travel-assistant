@@ -1068,10 +1068,6 @@ button {
   letter-spacing: -0.01em;
 }
 
-.start__chips {
-  justify-content: center;
-  margin-top: 6px;
-}
 
 .app--start .composer__field {
   box-shadow: 0 8px 32px rgb(0 0 0 / 0.08);

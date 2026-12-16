@@ -1094,9 +1094,9 @@ button {
   width: 36px;
   height: 36px;
   padding: 0;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 50%;
-  background: var(--surface);
+  background: none;
   color: var(--text-muted);
   cursor: pointer;
 }

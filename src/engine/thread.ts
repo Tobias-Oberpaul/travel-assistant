@@ -2,7 +2,7 @@
 // recomputed from the facts said up to its position, so editing a tag in an earlier message
 // updates every reply after it.
 import { acknowledge, MORE_STEP, nextQuestion, welcome, type LocationStatus, type MessagePart, type Reply } from './assistant';
-import { bookingLink } from './booking';
+import { bookingLinks } from './booking';
 import type { Offer } from './offers';
 import { formatMinutes } from './presentation';
 import { EMPTY_FACTS, mergeFacts, type Facts } from './conversation';
@@ -148,7 +148,7 @@ function withMore(reply: Reply, trip: Trip, more: { earlier: number; later: numb
   if (!list.length) return { ...reply, offers: { ...offers, loading } };
 
   const links = { ...offers.links };
-  for (const o of list) links[o.id] ??= bookingLink(trip.start.station, trip.ziel, trip.date.iso, o, trip.options);
+  for (const o of list) links[o.id] ??= bookingLinks(trip.start.station, trip.ziel, trip.date.iso, o, trip.options, trip.discountSaid);
 
   const hasEarlier = start > 0 || base - steps(back) * MORE_STEP > 0;
   const hasLater = start + size < pool.length || base + steps(forward) * MORE_STEP < LAST_MINUTE;

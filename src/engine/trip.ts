@@ -5,6 +5,7 @@ import { toIso, today } from './dates';
 import { nearestStations, type NearbyStation, type Position } from './geo';
 import { getPlan } from '../data/transitous';
 import { AROUND_LEAD, offersFromItineraries, pickOffer, type Offer, type OfferOptions, type OfferPick } from './offers';
+import { DEFAULT_PLATFORM, platformForCountries, type PlatformId } from './platforms';
 import type { TimeRole } from './types';
 
 export type PositionSource = 'gps' | 'simulated';
@@ -18,6 +19,10 @@ export interface Trip {
   date: { iso: string; source: 'said' | 'default' };
   time?: { minutes: number; role: TimeRole; source: 'said' | 'offer' };
   options: OfferOptions;
+  /** Where the connections are booked: the said platform, else by route (see `platformForCountries`). */
+  platform: { id: PlatformId; source: 'said' | 'route' | 'default' };
+  /** Platforms a discount was stated for (see `Facts.discountSaid`). */
+  discountSaid: PlatformId[];
   offers: Offer[];
   pick: OfferPick | null;
   /** State of the timetable request; `none` until start and destination are known. */
@@ -46,6 +51,12 @@ export function buildTrip(facts: Facts, position: Position | null, positionSourc
     : nearby[0] && positionSource
       ? { station: nearby[0].station, source: positionSource, km: nearby[0].km }
       : undefined;
+
+  // Booking platform: said, else by the countries of the route (needs start and destination), else bahn.de.
+  const saidPlatform = options.platform;
+  const auto: PlatformId = start && ziel ? platformForCountries([start.station, ...via, ziel].map((s) => s.country ?? 'DE')) : DEFAULT_PLATFORM;
+  options.platform = saidPlatform ?? auto;
+  const platform: Trip['platform'] = { id: options.platform, source: saidPlatform ? 'said' : auto === DEFAULT_PLATFORM ? 'default' : 'route' };
 
   const date: Trip['date'] = facts.date ? { iso: facts.date, source: 'said' } : { iso: toIso(today()), source: 'default' };
   const isToday = date.iso === toIso(today());
@@ -88,7 +99,7 @@ export function buildTrip(facts: Facts, position: Position | null, positionSourc
     if (pick) time = { minutes: pick.best.dep, role: 'abfahrt', source: 'offer' };
   }
 
-  return { start, nearby, ziel, via, date, time, options, offers, pick, offersStatus, offersError };
+  return { start, nearby, ziel, via, date, time, options, platform, discountSaid: facts.discountSaid ?? [], offers, pick, offersStatus, offersError };
 }
 
 /**

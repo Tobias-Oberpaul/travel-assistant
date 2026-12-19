@@ -1,12 +1,12 @@
 // Builds the assistant's reply to a chat message: acknowledge what was understood, then ask
 // for the next missing piece with suggested answers. Deterministic; no model involved.
 import { POPULAR_IDS, STATION_BY_ID } from '../data/stations';
-import { dateText, discountKnown, platformOfFacts, type FactChange, type Facts } from './conversation';
+import { dateText, discountKnown, type FactChange, type Facts } from './conversation';
 import { addDays, formatShort, toIso, today } from './dates';
 import { formatKm } from './geo';
 import { formatDuration, transfersLabel, type Offer } from './offers';
-import { bookingLink, type BookingLink } from './booking';
-import { PLATFORMS, cardsOf, platformName, type PlatformId } from './platforms';
+import { bookingLinks, type BookingLink } from './booking';
+import { DEFAULT_PLATFORM, cardsOf, platformName, type PlatformId } from './platforms';
 import { formatMinutes } from './presentation';
 import { discountsSummary, travellersSummary } from './travellers';
 import type { Trip } from './trip';
@@ -53,7 +53,9 @@ export interface Reply {
   offers?: {
     list: Offer[];
     bestId: string;
-    links: Record<string, BookingLink>;
+    /** The platform the "Buchen" button preselects; `links` holds the link of every platform per offer. */
+    platform: PlatformId;
+    links: Record<string, Record<PlatformId, BookingLink>>;
     /** Identifies the answer itself, without connections added by "Frühere / Spätere". */
     key: string;
     /** Shown full width above and below the list; missing at the start or end of the day. */
@@ -65,6 +67,9 @@ export interface Reply {
 }
 
 export type LocationStatus = 'idle' | 'locating' | 'gps' | 'simulated';
+
+/** Why a platform was preselected by the route. */
+const routeNote = (platform: PlatformId) => (platform === 'oebb' ? 'Fahrt innerhalb Österreichs' : 'Fahrt innerhalb der Schweiz');
 
 /** What the discount question names per platform. */
 const CARD_QUESTION: Record<PlatformId, string> = {
@@ -238,11 +243,11 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
   }
 
   // The discount is asked per booking platform: a BahnCard says nothing about the ÖBB Vorteilscard.
-  const platform = platformOfFacts(facts);
+  const platform = trip.platform.id;
   if (!discountKnown(facts, platform) && trip.pick) {
     const t = facts.travellers;
     const many = !!t && t.reduce((n, g) => n + g.count, 0) > 1;
-    const forPlatform = platform === 'db' ? '' : `Für die Buchung bei ${platformName(platform)}: `;
+    const forPlatform = platform === DEFAULT_PLATFORM ? '' : `Für die Buchung bei ${platformName(platform)}${trip.platform.source === 'route' ? ` (${routeNote(platform)})` : ''}: `;
     return {
       topic: 'discount',
       paragraphs: [
@@ -280,8 +285,6 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
     facts.options.pace?.kind === 'pace' && facts.options.pace.mode === 'effizient'
       ? null
       : send('fast', 'Knappere Umstiege', 'knappe Umstiege', { icon: 'plus' }),
-    // Booking platform: offer the other ones.
-    ...PLATFORMS.filter((p) => p.id !== platform).map((p) => send(`platform-${p.id}`, `Buchen bei ${p.name}`, `über ${p.name} buchen`, { icon: 'plus' })),
   ].filter((c): c is Chip => !!c);
 
   if (!best) {
@@ -321,13 +324,15 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
       facts.travellers
         ? ['Für ', { strong: travellersSummary(facts.travellers) }, `, ${discountsSummary(facts.travellers, platform)}.`]
         : ['Für ', { strong: '1 Person (27–64)' }, ', ohne Ermäßigung.'],
+      ...(platform === DEFAULT_PLATFORM ? [] : [[`Buchung bei ${platformName(platform)}${trip.platform.source === 'route' ? ` (${routeNote(platform)})` : ''}. Über den Pfeil am Buchen-Knopf wählst du eine andere Plattform.`]]),
     ],
     offers: {
       key: trip.pick!.around.map((o) => o.id).join(','),
       list: trip.pick!.around,
       bestId: best.id,
+      platform,
       links: Object.fromEntries(
-        trip.pick!.around.map((o) => [o.id, bookingLink(trip.start!.station, trip.ziel!, trip.date.iso, o, trip.options)]),
+        trip.pick!.around.map((o) => [o.id, bookingLinks(trip.start!.station, trip.ziel!, trip.date.iso, o, trip.options, trip.discountSaid)]),
       ),
       earlier,
       later,

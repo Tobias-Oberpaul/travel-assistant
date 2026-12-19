@@ -5,6 +5,8 @@ The effective trip: conversation facts plus assumptions.
 
 Consumers: [assistant](assistant.ts) for questions and offers, [TripBar](../components/TripBar.tsx) for the pills.
 
+The trip's `platform` field is the booking platform: the said one (`source: 'said'`), else chosen by the countries of start, via stops and destination (`'route'`, see [platforms](platforms.ts)), else bahn.de (`'default'`); it is also written to `options.platform`. `discountSaid` carries the platforms a discount was stated for.
+
 `offersAt(trip, minutes)` repeats the trip's timetable request at another time (same parameters, cached) for "Frühere / Spätere Verbindungen".
 
 ## Relevant product requirements

@@ -3,7 +3,7 @@ Which booking platforms the prototype hands over to and how discount cards are m
 
 Status: accepted
 
-Scope: platform choice and discount model in [`platforms.ts`](platforms.ts), [`travellers.ts`](travellers.ts), [`booking.ts`](booking.ts) and [`assistant.ts`](assistant.ts). Platforms and the wish to record cards such as the ÖBB Vorteilscard were decided by the user on 2026-12-19 ("DB, SBB und ÖBB … dann würde ich DACH abdecken"). The model details were chosen by the agent.
+Scope: platform choice, split button and discount model in [`platforms.ts`](platforms.ts), [`travellers.ts`](travellers.ts), [`booking.ts`](booking.ts) and [`assistant.ts`](assistant.ts). Platforms and the wish to record cards such as the ÖBB Vorteilscard were decided by the user on 2026-12-19 ("DB, SBB und ÖBB … dann würde ich DACH abdecken"). The automatic choice by route and the split button were suggested by the user on 2026-12-19 ("Ja, das wäre eine sinnvolle Automatik … einen Split-Button machen"); the model details were chosen by the agent.
 
 ## Question
 
@@ -11,7 +11,8 @@ How can a connection be handed over to bahn.de, SBB and ÖBB, and how are the di
 
 ## Decision
 
-- Platform is an option like transfers or class (`platform`): said in free text ("über ÖBB buchen"), chosen on the result or in the tag select; default bahn.de. It changes only the link and the discount question, not the timetable.
+- Platform is an option like transfers or class (`platform`), said in free text ("über ÖBB buchen") or in the tag select. Without it the route decides (`platformForCountries`): all stops in Austria → ÖBB, all in Switzerland → SBB, otherwise bahn.de, which also books cross-border trips. The platform changes only the links and the discount question, not the timetable.
+- The "Buchen" button is a split button: the main part books on the preselected platform, the menu lists all three for that connection. A menu entry opens that platform once and does not change the preselection or the discount question.
 - A traveller group holds at most one card per platform. A card counts only for bookings on its own platform. The discount question is asked per platform; "keine Ermäßigung" and the travellers dialog answer for all of them.
 - Cards: BahnCard 25/50/100 (bahn.de), Halbtax and GA (SBB), Vorteilscard Classic, Jugend, Senior and Family (ÖBB).
 - bahn.de keeps its prefilled link. SBB and ÖBB open the ticket shop start page with nothing prefilled.
@@ -21,6 +22,8 @@ How can a connection be handed over to bahn.de, SBB and ÖBB, and how are the di
 - One discount per group, shared by all platforms. Rejected: someone can hold a BahnCard and a Vorteilscard, and a BahnCard says nothing about the ÖBB.
 - Ask the discount once for all platforms. Rejected: after switching to ÖBB the assistant would book without knowing the Vorteilscard, which breaks "nothing essential stays open" (REQ-TRIP-09).
 - Prefilled SBB and ÖBB links now. Not possible yet, see below.
+- Chips on the result that switch the platform for the whole result. Replaced by the split button's menu, which switches per connection.
+- Remember the last menu choice as the new preselection. Not done: the preselection stays explainable (said or route); a user who wants another default says it once in the text.
 
 ## Evidence and limits
 
@@ -32,5 +35,7 @@ How can a connection be handed over to bahn.de, SBB and ÖBB, and how are the di
 
 ## Consequences
 
+- Station countries come from `Station.country` (missing means Germany); only catalogue stations have one, so trips to places outside the catalogue cannot be classified and fall back to bahn.de. Hypothesis: Austrian and Swiss trips between the larger cities are the common case for the automatic choice.
+- Menu links for platforms without a stated discount do not prefill travellers (bahn.de would otherwise book "keine Ermäßigung" for someone who never said so).
 - A new platform needs the steps listed in [`platforms-documentation.md`](platforms-documentation.md).
 - Booking on SBB or ÖBB makes the user retype start, destination, time, travellers and cards; the chat says so next to the connections.

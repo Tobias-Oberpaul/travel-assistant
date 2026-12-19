@@ -7,7 +7,7 @@
 //    so nothing is prefilled; see `booking.decision-platforms.md`.
 import type { Station } from '../data/stations';
 import type { Offer, OfferOptions } from './offers';
-import { DEFAULT_PLATFORM, type PlatformId } from './platforms';
+import { DEFAULT_PLATFORM, PLATFORMS, type PlatformId } from './platforms';
 import { cardFor, type TravellerGroup } from './travellers';
 
 const BASE = 'https://www.bahn.de/buchung/fahrplan/suche';
@@ -59,13 +59,31 @@ export interface BookingLink {
   travellersPrefilled: boolean;
 }
 
-export function bookingLink(from: Station, to: Station, iso: string, offer: Offer, opts: OfferOptions): BookingLink {
+/** Links of one offer for every platform, for the split button's menu; `opts.platform` is the preselected one. */
+export function bookingLinks(
+  from: Station,
+  to: Station,
+  iso: string,
+  offer: Offer,
+  opts: OfferOptions,
+  discountSaid: PlatformId[],
+): Record<PlatformId, BookingLink> {
+  return Object.fromEntries(
+    PLATFORMS.map((p) => [p.id, bookingLink(from, to, iso, offer, { ...opts, platform: p.id }, discountSaid.includes(p.id))]),
+  ) as Record<PlatformId, BookingLink>;
+}
+
+/**
+ * @param discountKnown a discount was stated for this platform. Otherwise the travellers are not
+ *        prefilled: bahn.de would book "keine Ermäßigung" for someone who never said so.
+ */
+export function bookingLink(from: Station, to: Station, iso: string, offer: Offer, opts: OfferOptions, discountKnown = true): BookingLink {
   const platform = opts.platform ?? DEFAULT_PLATFORM;
   if (platform !== 'db') return { url: SHOP_URL[platform], platform, routePrefilled: false, travellersPrefilled: false };
   const s = place(from);
   const z = place(to);
   const dep = Math.max(0, Math.min(offer.dep, 23 * 60 + 59));
-  const r = opts.travellers ? travellersParam(opts.travellers, opts.travelClass === 1) : '13:16:KLASSENLOS:1';
+  const r = !discountKnown ? null : opts.travellers ? travellersParam(opts.travellers, opts.travelClass === 1) : '13:16:KLASSENLOS:1';
   const params: [string, string][] = [
     ['sts', 'true'],
     ['so', s.name],

@@ -44,3 +44,14 @@ export const platformCompany = (id: PlatformId) => PLATFORMS.find((p) => p.id ==
 export const cardLabel = (d: Discount) => (d === 'none' ? NO_DISCOUNT_LABEL : CARDS.find((c) => c.id === d)!.label);
 export const platformOf = (d: Discount): PlatformId | undefined => CARDS.find((c) => c.id === d)?.platform;
 export const cardsOf = (id: PlatformId) => CARDS.filter((c) => c.platform === id);
+
+/**
+ * Where a trip is booked unless the user says otherwise: ÖBB for a trip inside Austria, SBB inside
+ * Switzerland, bahn.de for everything else (Germany and cross-border trips). `countries` are the
+ * ISO codes of start, via stops and destination; Germany is the default of a station.
+ */
+export function platformForCountries(countries: string[]): PlatformId {
+  if (countries.length && countries.every((c) => c === 'AT')) return 'oebb';
+  if (countries.length && countries.every((c) => c === 'CH')) return 'sbb';
+  return DEFAULT_PLATFORM;
+}

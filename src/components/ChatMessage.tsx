@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { Chip, MessagePart, Reply } from '../engine/assistant';
 import { formatDuration, transfersLabel } from '../engine/offers';
-import { platformName } from '../engine/platforms';
+import { PLATFORMS, platformName, type PlatformId } from '../engine/platforms';
+import type { BookingLink } from '../engine/booking';
 import { formatMinutes, labelFor, titleFor, toneFor } from '../engine/presentation';
 import type { ResolvedEntity, Segment } from '../engine/types';
 import type { Leg } from '../data/transitous';
@@ -128,10 +129,10 @@ export function AssistantMessage({ intro, reply: full, typing, active, supersede
             )}
             {reply.offers && (
               <p className="offers__note">
-                Preise und Buchung auf {platformName(Object.values(reply.offers.links)[0]?.platform ?? 'db')}
-                {Object.values(reply.offers.links).some((l) => !l.routePrefilled)
+                Preise und Buchung auf {platformName(reply.offers.platform)}
+                {Object.values(reply.offers.links).some((l) => !l[reply.offers!.platform].routePrefilled)
                   ? ', dort bitte Start, Ziel, Zeit, Reisende und Ermäßigungen eingeben'
-                  : Object.values(reply.offers.links).some((l) => !l.travellersPrefilled) && ', dort bitte Reisende und Ermäßigungen prüfen'}
+                  : Object.values(reply.offers.links).some((l) => !l[reply.offers!.platform].travellersPrefilled) && ', dort bitte Reisende und Ermäßigungen prüfen'}
                 .
               </p>
             )}
@@ -163,15 +164,7 @@ export function AssistantMessage({ intro, reply: full, typing, active, supersede
                         {formatDuration(o.duration)} · {transfersLabel(o.transfers)} · {o.train}
                         {o.realTime && <span className="offer__live"> · Echtzeit</span>}
                       </span>
-                      <a
-                        className="offer__book"
-                        href={reply.offers!.links[o.id].url}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`Verbindung ${formatMinutes(o.dep)} auf ${platformName(reply.offers!.links[o.id].platform)} buchen (neuer Tab)`}
-                      >
-                        Buchen <Icon name="arrow-right" size={14} />
-                      </a>
+                      <BookButton links={reply.offers!.links[o.id]} platform={reply.offers!.platform} time={formatMinutes(o.dep)} />
                       {o.legs.length > 0 && (
                         <button
                           type="button"
@@ -207,6 +200,76 @@ export function AssistantMessage({ intro, reply: full, typing, active, supersede
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Split button: the main part books on the preselected platform (said by the user, or chosen by the
+ * route: ÖBB inside Austria, SBB inside Switzerland, otherwise bahn.de); the arrow opens a menu with
+ * every platform. A menu entry opens that platform's link once; it does not change the preselection.
+ */
+function BookButton({ links, platform, time }: { links: Record<PlatformId, BookingLink>; platform: PlatformId; time: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [open]);
+
+  return (
+    <div
+      className="split"
+      ref={ref}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && open) {
+          e.stopPropagation();
+          setOpen(false);
+          toggleRef.current?.focus();
+        }
+      }}
+    >
+      <a
+        className="split__main"
+        href={links[platform].url}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={`Verbindung ${time} auf ${platformName(platform)} buchen (neuer Tab)`}
+      >
+        Buchen <Icon name="arrow-right" size={14} />
+      </a>
+      <button
+        ref={toggleRef}
+        type="button"
+        className="split__toggle"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Andere Plattform zum Buchen wählen, vorgewählt: ${platformName(platform)}`}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <Icon name="chevron" size={14} />
+      </button>
+      {open && (
+        <ul className="split__menu" role="menu" aria-label={`Verbindung ${time} buchen bei`}>
+          {PLATFORMS.map((p) => (
+            <li key={p.id} role="none">
+              <a role="menuitem" className="split__item" href={links[p.id].url} target="_blank" rel="noreferrer" onClick={() => setOpen(false)}>
+                <span className="split__check">{p.id === platform && <Icon name="check" size={14} />}</span>
+                <span>
+                  Buchen bei {p.name}
+                  <span className="split__meta">{p.company}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

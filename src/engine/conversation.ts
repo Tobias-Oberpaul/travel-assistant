@@ -3,7 +3,7 @@
 import { STATION_BY_ID } from '../data/stations';
 import { formatShort, relativeLabel } from './dates';
 import { formatMinutes, labelFor } from './presentation';
-import { DEFAULT_PLATFORM, PLATFORMS, platformOf, type PlatformId } from './platforms';
+import { PLATFORMS, platformOf, type PlatformId } from './platforms';
 import { recognize, resolveRoles } from './recognize';
 import { discountsSummary, groupsFromEntities, travellersSummary, type TravellerGroup } from './travellers';
 import type { Entity, EntityValue, ResolvedEntity, Segment, StationRole, TimeRole } from './types';
@@ -30,12 +30,6 @@ export interface Facts {
 }
 
 export const EMPTY_FACTS: Facts = { via: [], options: {} };
-
-/** The platform the connections are booked on: the said one, otherwise bahn.de. */
-export const platformOfFacts = (facts: Facts): PlatformId => {
-  const v = facts.options.platform;
-  return v?.kind === 'platform' ? v.id : DEFAULT_PLATFORM;
-};
 
 /** A discount (or "keine Ermäßigung") was stated for this platform. */
 export const discountKnown = (facts: Facts, platform: PlatformId) => !!facts.discountSaid?.includes(platform);

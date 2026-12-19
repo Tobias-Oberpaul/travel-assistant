@@ -22,6 +22,8 @@ export interface Station {
   ambiguous?: boolean;
   /** Additional spellings that should be recognised in free text. */
   aliases?: string[];
+  /** ISO country code; missing means Germany (all stations of the open data). */
+  country?: string;
 }
 
 type Extra = [name: string, lat: number, lon: number];
@@ -33,6 +35,8 @@ interface CitySeed {
   aliases?: string[];
   hbfName?: string;
   extra?: Extra[];
+  /** Missing means Germany. */
+  country?: string;
 }
 
 // Large cities: recognised anywhere in the text, with an "Alle Bahnhöfe" entry.
@@ -70,33 +74,34 @@ const CITY_SEEDS: CitySeed[] = [
   { city: 'Bielefeld', lat: 52.029, lon: 8.533 },
   { city: 'Göttingen', lat: 51.537, lon: 9.927, aliases: ['Goettingen'] },
   { city: 'Halle', lat: 51.478, lon: 11.987, hbfName: 'Halle (Saale) Hbf' },
-  { city: 'Wien', lat: 48.185, lon: 16.376, hbfName: 'Wien Hbf' },
-  { city: 'Zürich', lat: 47.378, lon: 8.540, aliases: ['Zuerich'], hbfName: 'Zürich HB' },
-  { city: 'Salzburg', lat: 47.813, lon: 13.046 },
-  { city: 'Basel', lat: 47.547, lon: 7.590, hbfName: 'Basel SBB' },
-  { city: 'Amsterdam', lat: 52.379, lon: 4.900, hbfName: 'Amsterdam Centraal' },
-  { city: 'Paris', lat: 48.877, lon: 2.359, hbfName: 'Paris Est' },
+  { city: 'Wien', lat: 48.185, lon: 16.376, hbfName: 'Wien Hbf', country: 'AT' },
+  { city: 'Zürich', lat: 47.378, lon: 8.540, aliases: ['Zuerich'], hbfName: 'Zürich HB', country: 'CH' },
+  { city: 'Salzburg', lat: 47.813, lon: 13.046, country: 'AT' },
+  { city: 'Basel', lat: 47.547, lon: 7.590, hbfName: 'Basel SBB', country: 'CH' },
+  { city: 'Amsterdam', lat: 52.379, lon: 4.900, hbfName: 'Amsterdam Centraal', country: 'NL' },
+  { city: 'Paris', lat: 48.877, lon: 2.359, hbfName: 'Paris Est', country: 'FR' },
 ];
 
 // All German stations come from open data (stations-de.json, generated once from the Trainline
-// station database, ODbL 1.0): [name, lat, lon, EVA]. Foreign destinations are listed here.
+// station database, ODbL 1.0): [name, lat, lon, EVA]. Foreign destinations are listed here as
+// name|lat|lon|city (optional)|country.
 const FOREIGN = `
-Innsbruck Hbf|47.263|11.401
-Linz (Donau) Hbf|48.290|14.292|Linz
-Graz Hbf|47.072|15.418
-Bregenz|47.503|9.739
-Praha hl.n.|50.083|14.435|Prag
-København H|55.673|12.565|Kopenhagen
-Bruxelles-Midi|50.836|4.336|Brüssel
-Luxembourg|49.600|6.134|Luxemburg
-Strasbourg|48.585|7.734|Straßburg
-Bern|46.949|7.439
-Milano Centrale|45.486|9.204|Mailand
-Verona Porta Nuova|45.429|10.982|Verona
-Venezia Santa Lucia|45.441|12.321|Venedig
-Bolzano/Bozen|46.497|11.358|Bozen
-Warszawa Centralna|52.229|21.003|Warschau
-Budapest-Keleti|47.500|19.084|Budapest
+Innsbruck Hbf|47.263|11.401||AT
+Linz (Donau) Hbf|48.290|14.292|Linz|AT
+Graz Hbf|47.072|15.418||AT
+Bregenz|47.503|9.739||AT
+Praha hl.n.|50.083|14.435|Prag|CZ
+København H|55.673|12.565|Kopenhagen|DK
+Bruxelles-Midi|50.836|4.336|Brüssel|BE
+Luxembourg|49.600|6.134|Luxemburg|LU
+Strasbourg|48.585|7.734|Straßburg|FR
+Bern|46.949|7.439||CH
+Milano Centrale|45.486|9.204|Mailand|IT
+Verona Porta Nuova|45.429|10.982|Verona|IT
+Venezia Santa Lucia|45.441|12.321|Venedig|IT
+Bolzano/Bozen|46.497|11.358|Bozen|IT
+Warszawa Centralna|52.229|21.003|Warschau|PL
+Budapest-Keleti|47.500|19.084|Budapest|HU
 `;
 
 /** Short names people use for stations whose official name is longer. */
@@ -144,9 +149,10 @@ function buildMajor(seed: CitySeed): Station[] {
       lat: seed.lat,
       lon: seed.lon,
       aliases: [`${seed.city} Hauptbahnhof`, `${seed.city} Hbf`],
+      country: seed.country,
     },
-    ...(seed.extra ?? []).map<Station>(([name, lat, lon]) => ({ id: slug(name), name, city: seed.city, type: 'station', lat, lon })),
-    { id: `city-${slug(seed.city)}`, name: seed.city, city: seed.city, type: 'city', lat: seed.lat, lon: seed.lon, aliases: seed.aliases },
+    ...(seed.extra ?? []).map<Station>(([name, lat, lon]) => ({ id: slug(name), name, city: seed.city, type: 'station', lat, lon, country: seed.country })),
+    { id: `city-${slug(seed.city)}`, name: seed.city, city: seed.city, type: 'city', lat: seed.lat, lon: seed.lon, aliases: seed.aliases, country: seed.country },
   ];
 }
 
@@ -157,7 +163,7 @@ const km = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) =>
   Math.hypot((a.lat - b.lat) * 111, (a.lon - b.lon) * 111 * Math.cos((a.lat * Math.PI) / 180));
 
 /** Smaller place from the open data or the foreign list: needs a direction word in free text. */
-function buildMinor(name: string, lat: number, lon: number, eva: string | undefined, majorCities: string[], explicitCity?: string): Station {
+function buildMinor(name: string, lat: number, lon: number, eva: string | undefined, majorCities: string[], explicitCity?: string, country?: string): Station {
   // "München-Pasing", "Frankfurt(Main)Süd" belong to the large city; others get their own city.
   const major = majorCities.find((c) => name === c || name.startsWith(`${c} `) || name.startsWith(`${c}-`) || name.startsWith(`${c}(`));
   const city = explicitCity ?? ALIASES[name] ?? major ?? cityOf(name);
@@ -165,7 +171,7 @@ function buildMinor(name: string, lat: number, lon: number, eva: string | undefi
   if (/ Hbf$/.test(name)) aliases.add(`${city} Hauptbahnhof`);
   aliases.delete(name);
   aliases.delete('');
-  return { id: slug(name), name, city, type: isHbf(name) ? 'hbf' : 'station', lat, lon, eva, minor: true, aliases: [...aliases] };
+  return { id: slug(name), name, city, type: isHbf(name) ? 'hbf' : 'station', lat, lon, eva, minor: true, aliases: [...aliases], country };
 }
 
 /** Town names that are also ordinary words need "von/nach/…" right before them. */
@@ -195,8 +201,8 @@ export const STATIONS: Station[] = (() => {
   const foreign = FOREIGN.trim()
     .split('\n')
     .map((line) => {
-      const [name, lat, lon, city] = line.split('|');
-      return buildMinor(name, Number(lat), Number(lon), undefined, majorCities, city);
+      const [name, lat, lon, city, country] = line.split('|');
+      return buildMinor(name, Number(lat), Number(lon), undefined, majorCities, city || undefined, country);
     });
   const german = DE_STATIONS.filter((d) => !used.has(d[3])).map(([name, lat, lon, eva]) => buildMinor(name, lat, lon, eva, majorCities));
 

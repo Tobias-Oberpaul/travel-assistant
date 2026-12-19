@@ -458,51 +458,76 @@ button {
   padding: 1px 8px;
 }
 
-/* examples in the empty chat */
-
-.examples {
-  margin-left: 40px;
-  display: grid;
-  gap: 8px;
-}
-
-.examples h2 {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
-.examples ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 6px;
-}
-
-.example {
+/* Example cards for first-time visitors: stacked, fanned out downwards on hover or focus. */
+.stack {
+  --card-h: 54px;
+  --gap: 8px;
+  --peek: 9px;
+  position: relative;
   width: 100%;
-  display: flex;
-  gap: 10px;
-  align-items: center;
+  margin-top: 6px;
+  /* Only the stacked height is reserved; the fanned-out cards extend below without moving the page. */
+  height: calc(var(--card-h) + (var(--n) - 1) * var(--peek));
+}
+
+.stack__card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--card-h);
+  z-index: calc(var(--n) - var(--i));
+  display: grid;
+  align-content: center;
+  gap: 1px;
+  padding: 0 16px;
   text-align: left;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 10px 14px;
+  border-radius: 14px;
   cursor: pointer;
-  font-size: 14px;
+  transform-origin: top center;
+  transform: translateY(calc(var(--i) * var(--peek))) scale(calc(1 - var(--i) * 0.04));
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.15s;
 }
 
-.example:hover:not(:disabled) {
+.stack:hover .stack__card,
+.stack:focus-within .stack__card {
+  transform: translateY(calc(var(--i) * (var(--card-h) + var(--gap))));
+}
+
+@media (hover: none) {
+  .stack {
+    height: calc(var(--n) * var(--card-h) + (var(--n) - 1) * var(--gap));
+  }
+  .stack__card {
+    transform: translateY(calc(var(--i) * (var(--card-h) + var(--gap))));
+  }
+}
+
+.stack__card:hover:not(:disabled) {
   border-color: var(--border-strong);
-  background: var(--surface-muted);
 }
 
-.example:disabled {
-  opacity: 0.5;
+.stack__card:disabled {
   cursor: default;
+  opacity: 0.6;
+}
+
+.stack__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.stack__text {
+  font-size: 15px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ------------------------------------------------------------------ composer */
@@ -907,9 +932,6 @@ button {
 @media (max-width: 560px) {
   .msg--user .msg__bubble {
     max-width: 92%;
-  }
-  .examples {
-    margin-left: 0;
   }
 }
 

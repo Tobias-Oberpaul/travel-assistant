@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AssistantMessage, UserMessage } from './components/ChatMessage';
 import { Editor, type DocState, type EditorHandle } from './components/Editor';
+import { ExampleStack } from './components/ExampleStack';
 import { Icon } from './components/Icons';
 import { TagPicker } from './components/TagPicker';
 import { TravellersDialog } from './components/TravellersDialog';
@@ -21,14 +22,15 @@ import { useLocation } from './hooks/useLocation';
 
 const REPO_URL = 'https://github.com/Tobias-Oberpaul/travel-assistant';
 
-const EXAMPLES = [
-  'Ich will von München nach Berlin am 22.10. und um 15:00 will ich ankommen',
-  'Ich will am Samstag nach Hamburg',
-  'Morgen um 7:30 Uhr von Weilheim nach Augsburg losfahren',
-];
-
-/** Example sentences are hidden for now; set to true to show them in the empty chat again. */
-const SHOW_EXAMPLES = false;
+/** Set in this browser once a first message was sent: from then on the example cards stay away. */
+const FIRST_MESSAGE_KEY = 'reiseplanung:first-message-sent';
+const readFirstMessageSent = () => {
+  try {
+    return localStorage.getItem(FIRST_MESSAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
 
 const TYPING_MS = 650;
 
@@ -62,6 +64,7 @@ export function App() {
   const [playing, setPlaying] = useState(false);
   const [travellersOpen, setTravellersOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [firstMessageSent, setFirstMessageSent] = useState(readFirstMessageSent);
   const infoRef = useRef<HTMLDivElement>(null);
   // Click outside closes the sources popup.
   useEffect(() => {
@@ -148,6 +151,12 @@ export function App() {
   const send = useCallback(
     (segments: Segment[], entities: Entity[]) => {
       if (!segments.some((s) => s.type === 'entity' || s.text.trim())) return;
+      setFirstMessageSent(true);
+      try {
+        localStorage.setItem(FIRST_MESSAGE_KEY, '1');
+      } catch {
+        // storage disabled: the examples simply show again next time
+      }
       const user: StoredUserMessage = { id: nextId(), role: 'user', segments, entities: new Map(entities.map((e) => [e.id, e])), hint: roleHint };
       const botId = nextId();
       setMessages((list) => [...list, user, { id: botId, role: 'assistant', typing: true }]);
@@ -224,11 +233,11 @@ export function App() {
     else if (a.type === 'reset') reset();
   };
 
-  const play = async (text: string) => {
+  /** Types an example into the composer so the tags appear; the user sends it with Enter. */
+  const tryExample = async (text: string) => {
     setPlaying(true);
     await editor.current?.play(text);
     setPlaying(false);
-    window.setTimeout(() => editor.current?.submit(), 250);
   };
 
   // ------------------------------------------------------------ tags in sent messages
@@ -495,21 +504,6 @@ export function App() {
               />
             ),
           )}
-          {SHOW_EXAMPLES && !hasConversation && (
-            <section className="examples" aria-labelledby="examples-title">
-              <h2 id="examples-title">Oder ein Beispiel abspielen</h2>
-              <ul>
-                {EXAMPLES.map((text) => (
-                  <li key={text}>
-                    <button type="button" className="example" onClick={() => play(text)} disabled={playing}>
-                      <Icon name="play" size={14} />
-                      <span>{text}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
         </div>
       </main>
 
@@ -584,6 +578,7 @@ export function App() {
           <span id="composer-hint" className="sr-only">
             Enter sendet, Tab übernimmt den Vorschlag.
           </span>
+          {!hasConversation && !firstMessageSent && <ExampleStack disabled={playing} onPick={tryExample} />}
 
         </div>
       </footer>

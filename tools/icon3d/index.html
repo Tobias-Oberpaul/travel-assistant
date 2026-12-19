@@ -35,7 +35,7 @@
     <main>
       <section>
         <h1>icon-3d</h1>
-        <p>Paste an SVG or open a file. It becomes a small 3D icon that can turn. Start with <code>npm run tool:icon3d</code>.</p>
+        <p>Paste an SVG or open a file. Outline icons become round tubes, solid shapes get thickness; the icon can turn by itself, on hover and by dragging. Start with <code>npm run tool:icon3d</code>.</p>
         <div class="row" id="examples"></div>
         <textarea id="source" spellcheck="false" aria-label="SVG source"></textarea>
         <div class="row">
@@ -48,16 +48,22 @@
         <label>Size <input id="size" type="range" min="16" max="240" step="1" value="160" /><output></output></label>
         <label>Depth <input id="depth" type="range" min="0" max="0.5" step="0.01" value="0.16" /><output></output></label>
         <label>Slices <input id="layers" type="range" min="0" max="64" step="1" value="0" /><output></output></label>
+        <label class="plain">Profile
+          <select id="profile"><option value="tube">tube (outline icons)</option><option value="extrude">extrude (solid shapes)</option></select>
+        </label>
+        <label>Thickness <input id="thickness" type="range" min="0.5" max="3" step="0.1" value="1" /><output></output></label>
         <label class="plain">Recolor <span class="row"><input id="recolor" type="checkbox" checked /><input id="color" type="color" value="#1455c0" /></span></label>
         <label class="plain">Highlight <input id="shine" type="checkbox" checked /></label>
 
         <h2>Motion</h2>
         <label class="plain">Mode
-          <select id="mode"><option>swing</option><option>spin</option><option>follow</option><option>static</option></select>
+          <select id="mode"><option>static</option><option>swing</option><option>spin</option><option>follow</option></select>
         </label>
         <label>Speed <input id="speed" type="range" min="0.5" max="12" step="0.1" value="6" /><output></output></label>
         <label>Tilt <input id="tilt" type="range" min="5" max="80" step="1" value="30" /><output></output></label>
         <label>Angle <input id="angle" type="range" min="-180" max="180" step="1" value="-24" /><output></output></label>
+        <label class="plain">Spin on hover <input id="hover" type="checkbox" checked /></label>
+        <label class="plain">Drag to turn <input id="drag" type="checkbox" checked /></label>
         <label class="plain">Background
           <select id="bg"><option value="#ffffff">light</option><option value="#16161a">dark</option><option value="#fbfbfb">app</option></select>
         </label>
@@ -85,16 +91,22 @@
       const $ = (id) => document.getElementById(id);
       // Original example shapes; each is a plain SVG you could paste yourself.
       const EXAMPLES = {
-        Train: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="currentColor" fill-rule="evenodd">
+        'Train (tube)': { profile: 'tube', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M17 5h14a9 9 0 0 1 9 9v15a9 9 0 0 1-9 9H17a9 9 0 0 1-9-9V14a9 9 0 0 1 9-9Z"/>
+  <path d="M14 19h20"/>
+  <path d="M16.5 29h.01M31.5 29h.01"/>
+  <path d="M16 38l-4 7M32 38l4 7"/>
+</svg>` },
+        'Route (tube)': { profile: 'tube', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 38c-5 0-8-3-8-7s3-7 8-7h13c4 0 7-2 7-6s-3-6-7-6H16"/><circle cx="12" cy="38" r="3.5"/><circle cx="16" cy="12" r="3.5"/>
+</svg>` },
+        'Train (solid)': { profile: 'extrude', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="currentColor" fill-rule="evenodd">
   <path d="M18 3h12a10 10 0 0 1 10 10v16a10 10 0 0 1-10 10H18A10 10 0 0 1 8 29V13A10 10 0 0 1 18 3Z M17 9h14a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4Z M17 27a2.8 2.8 0 1 0 0 5.6A2.8 2.8 0 0 0 17 27Z M31 27a2.8 2.8 0 1 0 0 5.6A2.8 2.8 0 0 0 31 27Z"/>
   <path d="M10 42h10a2 2 0 0 1 0 4H10a2 2 0 0 1 0-4Z M28 42h10a2 2 0 0 1 0 4H28a2 2 0 0 1 0-4Z"/>
-</svg>`,
-        'Route (stroke)': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M12 38c-5 0-8-3-8-7s3-7 8-7h13c4 0 7-2 7-6s-3-6-7-6H16"/><circle cx="12" cy="38" r="3.5"/><circle cx="16" cy="12" r="3.5"/>
-</svg>`,
-        Pin: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="currentColor" fill-rule="evenodd">
+</svg>` },
+        'Pin (solid)': { profile: 'extrude', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="currentColor" fill-rule="evenodd">
   <path d="M24 3C14.6 3 7 10.4 7 19.6 7 31.5 24 45 24 45s17-13.5 17-25.4C41 10.4 33.4 3 24 3Zm0 12a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z"/>
-</svg>`,
+</svg>` },
       };
 
       const source = $('source');
@@ -106,11 +118,11 @@
         const b = document.createElement('button');
         b.type = 'button';
         b.textContent = name;
-        b.onclick = () => { source.value = EXAMPLES[name]; update(); };
+        b.onclick = () => { source.value = EXAMPLES[name].svg; $('profile').value = EXAMPLES[name].profile; update(); };
         examples.append(b);
       }
 
-      const outputs = { size: 'px', depth: '', layers: '', speed: 's', tilt: '°', angle: '°' };
+      const outputs = { size: 'px', thickness: '×', depth: '', layers: '', speed: 's', tilt: '°', angle: '°' };
       const value = (id) => $(id).value;
 
       function update() {
@@ -124,6 +136,9 @@
           el.setAttribute('layers', value('layers') === '0' ? 'auto' : value('layers'));
           if (recolor) el.setAttribute('color', value('color')); else el.removeAttribute('color');
           el.setAttribute('shine', $('shine').checked ? 'on' : 'off');
+          el.setAttribute('profile', value('profile'));
+          el.setAttribute('thickness', value('thickness'));
+          el.setAttribute('interact', [$('hover').checked && 'hover', $('drag').checked && 'drag'].filter(Boolean).join(' '));
           el.setAttribute('mode', value('mode'));
           el.setAttribute('speed', value('speed'));
           el.setAttribute('tilt', value('tilt'));
@@ -137,12 +152,15 @@
           if (doc.querySelector('parsererror') || doc.documentElement.localName !== 'svg') throw new Error('This is not a valid SVG.');
         } catch (e) { $('error').textContent = e.message; }
 
-        const attrs = [`src="icon.svg"`, `size="${value('size')}"`, `depth="${value('depth')}"`];
+        const tube = value('profile') === 'tube';
+        const attrs = [`src="icon.svg"`, `size="${value('size')}"`, `profile="${value('profile')}"`, tube ? `thickness="${value('thickness')}"` : `depth="${value('depth')}"`];
         if (value('layers') !== '0') attrs.push(`layers="${value('layers')}"`);
         if (recolor) attrs.push(`color="${value('color')}"`);
         attrs.push(`mode="${value('mode')}"`, `speed="${value('speed')}"`, `tilt="${value('tilt')}"`);
         if (value('mode') === 'static') attrs.push(`angle="${value('angle')}"`);
-        if (!$('shine').checked) attrs.push('shine="off"');
+        if (!tube && !$('shine').checked) attrs.push('shine="off"');
+        const interact = [$('hover').checked && 'hover', $('drag').checked && 'drag'].filter(Boolean).join(' ');
+        if (interact) attrs.push(`interact="${interact}"`);
         $('snippet').textContent =
           `<script type="module" src="icon-3d.js"><\/script>\n<icon-3d ${attrs.join(' ')}></icon-3d>\n\n` +
           `<!-- Loading placeholder: add the attribute "loading" (spins fast); remove it to go back. -->`;
@@ -166,7 +184,7 @@
         a.click();
         URL.revokeObjectURL(a.href);
       };
-      source.value = EXAMPLES.Train;
+      source.value = EXAMPLES['Train (tube)'].svg;
       update();
     </script>
   </body>

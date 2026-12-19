@@ -11,7 +11,7 @@ How can any SVG become a small 3D icon that turns, stays sharp at small sizes, n
 
 ## Decision
 
-Stack slices of the same SVG in depth with CSS 3D transforms (see [`icon-3d-documentation.md`](icon-3d-documentation.md)). The shape stays vector, the component has no dependency and no WebGL context, and a recolor attribute drives the color.
+Stack slices of the same SVG in depth with CSS 3D transforms (see [`icon-3d-documentation.md`](icon-3d-documentation.md)). The shape stays vector, the component has no dependency and no WebGL context, and a recolor attribute drives the color. Outline icons become round tubes (profile `tube`): the stroke width of each slice follows the chord of a circle, so a line gets a real round cross-section; this was asked for after a first version with flat slices (the user wanted line icons with tube-like lines, kept very simple, that turn on hover and can be grabbed and turned freely).
 
 ## Alternatives considered
 
@@ -22,6 +22,8 @@ Stack slices of the same SVG in depth with CSS 3D transforms (see [`icon-3d-docu
 ## Evidence and limits
 
 - Observation (headless Chromium, 160 px icon, depth 0.16): with 24 slices the icon showed stripes when seen edge-on; with 64 slices the side is nearly solid. `layers="auto"` therefore scales with the depth in px.
-- Observation: at 34 px with depth 0.2 the auto count is 17 slices, and the logo reads as a solid body when tilted.
+- Observation (2026-12-19, headless Chromium): the tube profile shows round, shaded lines, spherical dots and round ends at 160 px and still reads as a tube at 36 px with 12 slices. A first version darkened the back half of the tube; spinning then flickered between a bright and a dark side, so the shading is symmetric (`|u|`).
+- Observation: hover spin, drag with inertia and the return to the pose work with simulated mouse input; 12 of 12 scripted pose changes (with rebuilds and screenshots) reached their target.
 - Limit: the shading is a darkening of back slices plus one highlight, not real lighting; dark colors show little depth shading.
+- Unknown: touch dragging on real devices (only mouse input was simulated).
 - Unknown: rendering in Safari and Firefox (`filter` on slices in a 3D context has browser quirks), and the cost of 64 slices on low-end phones. Only Chromium was tested.

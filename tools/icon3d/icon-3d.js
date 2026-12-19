@@ -1,31 +1,45 @@
 // <icon-3d>: turns an SVG into a small 3D icon that can turn. No dependencies, no WebGL.
 //
-// The icon is a stack of identical slices of the SVG, spread out in depth with CSS 3D transforms.
-// Seen from the front the slices overlap and look flat; turned, the stack reads as a solid body.
-// Slices at the back are darkened for depth, a highlight on the front slice sweeps over the shape
-// while it turns. The shape stays vector, so it is sharp at every size.
+// The icon is a stack of slices of the SVG, spread out in depth with CSS 3D transforms. Seen from the
+// front the slices overlap and look flat; turned, the stack reads as a solid body. The shape stays
+// vector, so it is sharp at every size.
 //
-//   <icon-3d src="logo.svg" size="40" color="#1455c0" mode="follow"></icon-3d>
+// Two profiles:
+//   extrude (default)  Identical slices: a flat shape with thickness. Slices at the back are darkened,
+//                      a highlight on the front slice sweeps over the shape while it turns.
+//   tube               For outline icons. Every stroke becomes a round tube: the slices get the
+//                      stroke width of a circle's cross-section (widest in the middle, narrower
+//                      towards front and back), and the brightness follows the surface, so the
+//                      line is shaded like a tube and round caps become round ends.
+//
+//   <icon-3d src="logo.svg" size="40" color="#1455c0" profile="tube" interact="hover drag"></icon-3d>
 //   <icon-3d svg="<svg viewBox=…>…</svg>" loading></icon-3d>
 //
 // Attributes (all optional except one of `src` / `svg`):
 //   src      URL of an SVG file.            svg      SVG markup (wins over `src`).
 //   size     Edge length in px (default 48).
-//   depth    Thickness as a share of the size (default 0.16).
+//   profile  extrude | tube.                thickness  Tube: multiplies every stroke width (default 1).
+//   depth    Extrude: thickness as a share of the size (default 0.16). Tubes are as deep as they are wide.
 //   layers   Number of slices, or "auto" (default): about 2.5 per px of depth, 12 to 64. Fewer slices
 //            show as stripes when the icon is seen edge-on; more are heavier.
 //   color    Recolors every fill and stroke (CSS color); without it the original colors are kept.
-//   mode     swing (default) | spin | follow | static.
+//   shine    Extrude only: "off" removes the highlight.
+//   mode     swing (default) | spin | follow | static: what it does on its own.
 //   speed    Seconds per swing or turn (default 6).   tilt   Swing/follow range in degrees (default 30).
-//   angle    Resting angle in degrees for `static` (default -24).
+//   angle    Resting angle in degrees (default -24).
+//   interact Space-separated: `hover` spins while the pointer is over the icon, `drag` lets the user
+//            grab and turn it freely (with a little inertia); afterwards it eases back to its pose.
+//   hover-speed  Seconds per turn while hovered (default 3).
 //   loading  Boolean: spins fast whatever the mode, for use as a loading placeholder.
 //   loading-speed  Seconds per turn while loading (default 1.4).
-//   shine    "off" removes the highlight.
 //
-// With `prefers-reduced-motion` nothing moves: the icon rests at `angle`.
+// With `prefers-reduced-motion` nothing moves by itself: no spinning, no easing back; the icon rests at
+// `angle` and can still be turned by hand.
 
 const STYLE = `
-:host { display: inline-block; position: relative; width: var(--s); height: var(--s); perspective: calc(var(--s) * 5); vertical-align: middle; line-height: 0; }
+:host { display: inline-block; position: relative; width: var(--s); height: var(--s); perspective: calc(var(--s) * 5); vertical-align: middle; line-height: 0; user-select: none; -webkit-user-select: none; }
+:host([interact~="drag"]) { cursor: grab; touch-action: none; }
+:host(.dragging) { cursor: grabbing; }
 .scene { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
 .layer, .shine { position: absolute; left: 50%; top: 50%; width: var(--w); height: var(--h); margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2); overflow: visible; }
 .shine { -webkit-mask: var(--mask) center / 100% 100% no-repeat; mask: var(--mask) center / 100% 100% no-repeat;
@@ -33,6 +47,7 @@ const STYLE = `
 `;
 
 const num = (v, fallback) => (v === null || v === '' || Number.isNaN(Number(v)) ? fallback : Number(v));
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const shortest = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 
 /** Parses and cleans SVG markup; returns what the slices need. Throws for anything that is not an SVG. */
@@ -67,17 +82,54 @@ function recolor(svg) {
   }
 }
 
+/**
+ * Prepares outline icons for the tube profile: every stroke width becomes `calc(var(--k) * width)`,
+ * and a slice sets `--k` to its share of the tube's width. Returns the widest stroke in user units
+ * (the tube's diameter); an SVG without any stroke width has the default width 1.
+ */
+function tubeify(svg, thickness) {
+  let widest = 0;
+  for (const el of [svg, ...svg.querySelectorAll('*')]) {
+    let w = null;
+    if (el.hasAttribute('stroke-width')) {
+      w = parseFloat(el.getAttribute('stroke-width'));
+      el.removeAttribute('stroke-width');
+    }
+    const style = el.getAttribute('style');
+    const m = style && style.match(/stroke-width\s*:\s*([\d.]+)/i);
+    if (m) {
+      w = parseFloat(m[1]);
+      el.setAttribute('style', style.replace(/stroke-width\s*:[^;]+;?/i, ''));
+    }
+    if (w !== null && !Number.isNaN(w)) {
+      el.style.setProperty('stroke-width', `calc(var(--k) * ${(w * thickness).toFixed(3)}px)`);
+      widest = Math.max(widest, w * thickness);
+    }
+  }
+  if (!widest) {
+    svg.style.setProperty('stroke-width', `calc(var(--k) * ${thickness}px)`);
+    widest = thickness;
+  }
+  return widest;
+}
+
 export class Icon3D extends HTMLElement {
-  static observedAttributes = ['src', 'svg', 'size', 'depth', 'layers', 'color', 'shine', 'mode', 'speed', 'tilt', 'angle', 'loading', 'loading-speed'];
+  static observedAttributes = ['src', 'svg', 'size', 'depth', 'layers', 'color', 'shine', 'profile', 'thickness', 'mode', 'speed', 'tilt', 'angle', 'interact', 'hover-speed', 'loading', 'loading-speed'];
 
   #root = this.attachShadow({ mode: 'open' });
   #scene = null;
   #shine = null;
   #rx = -8;
   #ry = -24;
+  #vx = 0; // angular velocity after a release, degrees per second
+  #vy = 0;
   #last = 0;
   #raf = 0;
   #visible = true;
+  #hover = false;
+  #dragging = false;
+  #touched = false; // turned by hand: with reduced motion it then stays where it was left
+  #drag = { x: 0, y: 0, t: 0 };
   #pointer = null;
   #io = null;
   #built = false;
@@ -97,6 +149,10 @@ export class Icon3D extends HTMLElement {
     this.setAttribute('mode', v);
   }
 
+  #can(what) {
+    return (this.getAttribute('interact') || '').split(/\s+/).includes(what);
+  }
+
   connectedCallback() {
     this.#io = new IntersectionObserver((entries) => {
       this.#visible = entries.some((e) => e.isIntersecting);
@@ -104,6 +160,12 @@ export class Icon3D extends HTMLElement {
     });
     this.#io.observe(this);
     addEventListener('pointermove', this.#onPointer, { passive: true });
+    addEventListener('pointerup', this.#onUp);
+    addEventListener('pointercancel', this.#onUp);
+    this.addEventListener('pointerenter', this.#onEnter);
+    this.addEventListener('pointerleave', this.#onLeave);
+    this.addEventListener('pointerdown', this.#onDown);
+    this.addEventListener('dragstart', (e) => e.preventDefault());
     document.addEventListener('visibilitychange', this.#wake);
     this.#reduced.addEventListener('change', this.#wake);
     this.#build();
@@ -112,6 +174,11 @@ export class Icon3D extends HTMLElement {
   disconnectedCallback() {
     this.#io?.disconnect();
     removeEventListener('pointermove', this.#onPointer);
+    removeEventListener('pointerup', this.#onUp);
+    removeEventListener('pointercancel', this.#onUp);
+    this.removeEventListener('pointerenter', this.#onEnter);
+    this.removeEventListener('pointerleave', this.#onLeave);
+    this.removeEventListener('pointerdown', this.#onDown);
     document.removeEventListener('visibilitychange', this.#wake);
     this.#reduced.removeEventListener('change', this.#wake);
     cancelAnimationFrame(this.#raf);
@@ -120,7 +187,7 @@ export class Icon3D extends HTMLElement {
 
   attributeChangedCallback(name) {
     if (!this.isConnected) return;
-    if (['src', 'svg', 'size', 'depth', 'layers', 'color', 'shine'].includes(name)) this.#build();
+    if (['src', 'svg', 'size', 'depth', 'layers', 'color', 'shine', 'profile', 'thickness'].includes(name)) this.#build();
     else this.#wake();
   }
 
@@ -132,13 +199,15 @@ export class Icon3D extends HTMLElement {
       if (token !== this.#token) return; // a newer build started meanwhile
       if (!markup) return this.#clear();
       const color = this.getAttribute('color');
+      const tube = this.getAttribute('profile') === 'tube';
       const { box, svg } = parseSvg(markup, color);
 
       const size = num(this.getAttribute('size'), 48);
-      const depth = size * Math.max(0, num(this.getAttribute('depth'), 0.16));
+      const scale = size / Math.max(box[2], box[3]);
+      // Extrude: a share of the size. Tube: as deep as the widest stroke is wide (a round cross-section).
+      const depth = tube ? tubeify(svg, Math.max(0.1, num(this.getAttribute('thickness'), 1))) * scale : size * Math.max(0, num(this.getAttribute('depth'), 0.16));
       const wanted = this.getAttribute('layers');
       const layers = !wanted || wanted === 'auto' ? Math.max(12, Math.min(64, Math.ceil(depth * 2.5))) : Math.max(1, Math.min(96, Math.round(num(wanted, 24))));
-      const scale = size / Math.max(box[2], box[3]);
       this.style.setProperty('--s', `${size}px`);
       this.style.setProperty('--w', `${box[2] * scale}px`);
       this.style.setProperty('--h', `${box[3] * scale}px`);
@@ -170,13 +239,24 @@ export class Icon3D extends HTMLElement {
         const use = document.createElementNS(NS, 'use');
         use.setAttribute('href', '#s');
         layer.append(use);
-        layer.style.transform = `translateZ(${((t - 0.5) * depth).toFixed(3)}px)`;
-        if (t < 1) layer.style.filter = `brightness(${(0.5 + 0.5 * t).toFixed(3)})`;
+        if (tube) {
+          // u runs from -1 (back) to 1 (front); the slice width is the circle's chord at that depth.
+          // The surface seen at a distance s from the line's center is the slice with u = ±sqrt(1 - s²),
+          // so brightness by |u| gives a tube shading: bright along the middle, dark towards the edges.
+          // It is the same from behind, so a spinning tube does not flicker between a lit and a dark side.
+          const u = clamp(t * 2 - 1, -0.985, 0.985);
+          layer.style.setProperty('--k', Math.sqrt(1 - u * u).toFixed(4));
+          layer.style.transform = `translateZ(${((u * depth) / 2).toFixed(3)}px)`;
+          layer.style.filter = `brightness(${(0.62 + 0.55 * Math.abs(u)).toFixed(3)})`;
+        } else {
+          layer.style.transform = `translateZ(${((t - 0.5) * depth).toFixed(3)}px)`;
+          if (t < 1) layer.style.filter = `brightness(${(0.5 + 0.5 * t).toFixed(3)})`;
+        }
         scene.append(layer);
       }
 
       let shine = null;
-      if (this.getAttribute('shine') !== 'off') {
+      if (!tube && this.getAttribute('shine') !== 'off') {
         shine = document.createElement('div');
         shine.className = 'shine';
         shine.style.setProperty('--mask', `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}")`);
@@ -206,8 +286,51 @@ export class Icon3D extends HTMLElement {
     this.#built = false;
   }
 
+  #onEnter = () => {
+    this.#hover = true;
+    this.#wake();
+  };
+  #onLeave = () => {
+    this.#hover = false;
+    this.#wake();
+  };
+
+  #onDown = (e) => {
+    if (!this.#can('drag') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    this.#dragging = true;
+    this.#touched = true;
+    this.#drag = { x: e.clientX, y: e.clientY, t: performance.now() };
+    this.#vx = this.#vy = 0;
+    this.classList.add('dragging');
+    this.setPointerCapture?.(e.pointerId);
+    e.preventDefault();
+    this.#wake();
+  };
+
+  #onUp = () => {
+    if (!this.#dragging) return;
+    this.#dragging = false;
+    this.classList.remove('dragging');
+    if (this.#reduced.matches) this.#vx = this.#vy = 0; // no inertia, it stays where it is
+    this.#wake();
+  };
+
   #onPointer = (e) => {
     this.#pointer = { x: e.clientX, y: e.clientY };
+    if (this.#dragging) {
+      // Grabbing the front and pulling to the right turns it to the right.
+      const now = performance.now();
+      const dt = Math.max(0.001, (now - this.#drag.t) / 1000);
+      const k = 0.7; // degrees per px
+      const dx = e.clientX - this.#drag.x;
+      const dy = e.clientY - this.#drag.y;
+      this.#ry += dx * k;
+      this.#rx -= dy * k;
+      this.#vy = clamp(0.5 * this.#vy + 0.5 * ((dx * k) / dt), -720, 720);
+      this.#vx = clamp(0.5 * this.#vx + 0.5 * ((-dy * k) / dt), -720, 720);
+      this.#drag = { x: e.clientX, y: e.clientY, t: now };
+      this.#apply();
+    }
     this.#wake();
   };
 
@@ -221,41 +344,57 @@ export class Icon3D extends HTMLElement {
     this.#raf = 0;
     const dt = Math.min(0.05, (now - this.#last) / 1000);
     this.#last = now;
+    const reduced = this.#reduced.matches;
     const rest = { rx: -8, ry: num(this.getAttribute('angle'), -24) };
     const tilt = num(this.getAttribute('tilt'), 30);
     const speed = Math.max(0.2, num(this.getAttribute('speed'), 6));
     let moving = false;
-    let target = rest;
-    let spin = false;
 
-    if (!this.#reduced.matches) {
-      if (this.loading) spin = true;
-      else if (this.mode === 'spin') spin = true;
-      else if (this.mode === 'swing') {
-        target = { rx: -8 + 3 * Math.sin((now / 1000 / speed) * 2 * Math.PI * 1.4), ry: tilt * Math.sin((now / 1000 / speed) * 2 * Math.PI) };
-        moving = true;
-      } else if (this.mode === 'follow' && this.#pointer) {
-        const r = this.getBoundingClientRect();
-        const nx = Math.max(-1, Math.min(1, (this.#pointer.x - (r.left + r.width / 2)) / (innerWidth / 2)));
-        const ny = Math.max(-1, Math.min(1, (this.#pointer.y - (r.top + r.height / 2)) / (innerHeight / 2)));
-        target = { rx: -8 - ny * tilt * 0.7, ry: nx * tilt };
-      }
-    }
-
-    if (spin) {
-      const period = this.loading ? num(this.getAttribute('loading-speed'), 1.4) : speed;
-      this.#ry += (360 * dt) / Math.max(0.2, period);
-      this.#rx += (rest.rx - this.#rx) * (1 - Math.exp(-dt * 6));
+    if (this.#dragging) {
+      moving = true; // the pose follows the pointer, see #onPointer
+    } else if (Math.abs(this.#vx) + Math.abs(this.#vy) > 8) {
+      // Let go: keep turning and slow down.
+      this.#ry += this.#vy * dt;
+      this.#rx += this.#vx * dt;
+      const f = Math.exp(-dt * 2.5);
+      this.#vx *= f;
+      this.#vy *= f;
       moving = true;
     } else {
-      const k = 1 - Math.exp(-dt * 7); // ease to the target along the shortest way
-      const dy = shortest(target.ry - this.#ry);
-      const dx = target.rx - this.#rx;
-      this.#ry += dy * k;
-      this.#rx += dx * k;
-      if (Math.abs(dy) > 0.05 || Math.abs(dx) > 0.05) moving = true;
+      this.#vx = this.#vy = 0;
+      let target = rest;
+      let period = 0; // > 0: turning continuously
+      if (!reduced) {
+        if (this.loading) period = num(this.getAttribute('loading-speed'), 1.4);
+        else if (this.#hover && this.#can('hover')) period = num(this.getAttribute('hover-speed'), 3);
+        else if (this.mode === 'spin') period = speed;
+        else if (this.mode === 'swing') {
+          target = { rx: -8 + 3 * Math.sin((now / 1000 / speed) * 2 * Math.PI * 1.4), ry: tilt * Math.sin((now / 1000 / speed) * 2 * Math.PI) };
+          moving = true;
+        } else if (this.mode === 'follow' && this.#pointer) {
+          const r = this.getBoundingClientRect();
+          const nx = clamp((this.#pointer.x - (r.left + r.width / 2)) / (innerWidth / 2), -1, 1);
+          const ny = clamp((this.#pointer.y - (r.top + r.height / 2)) / (innerHeight / 2), -1, 1);
+          target = { rx: -8 - ny * tilt * 0.7, ry: nx * tilt };
+        }
+      }
+      if (period > 0) {
+        this.#ry += (360 * dt) / Math.max(0.2, period);
+        this.#rx += shortest(rest.rx - this.#rx) * (1 - Math.exp(-dt * 6));
+        moving = true;
+      } else {
+        // Ease to the target along the shortest way (also back from a free rotation). With reduced
+        // motion: jump to the resting pose once, and leave it alone after the user has turned it.
+        const k = reduced ? (this.#touched ? 0 : 1) : 1 - Math.exp(-dt * 7);
+        const dy = shortest(target.ry - this.#ry);
+        const dx = shortest(target.rx - this.#rx);
+        this.#ry += dy * k;
+        this.#rx += dx * k;
+        if (k > 0 && (Math.abs(dy) > 0.05 || Math.abs(dx) > 0.05)) moving = true;
+      }
     }
     this.#ry = ((this.#ry % 360) + 360) % 360;
+    this.#rx = ((this.#rx % 360) + 360) % 360;
     this.#apply();
     if (moving) this.#raf = requestAnimationFrame(this.#tick);
   };
@@ -264,7 +403,7 @@ export class Icon3D extends HTMLElement {
     if (!this.#scene) return;
     this.#scene.style.transform = `rotateX(${this.#rx.toFixed(2)}deg) rotateY(${this.#ry.toFixed(2)}deg)`;
     if (this.#shine) {
-      const facing = Math.max(-1, Math.min(1, shortest(this.#ry) / 60));
+      const facing = clamp(shortest(this.#ry) / 60, -1, 1);
       this.#shine.style.backgroundPosition = `${(50 + facing * 50).toFixed(1)}% 0`;
     }
   }

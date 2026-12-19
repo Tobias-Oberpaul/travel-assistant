@@ -29,6 +29,7 @@ npm run dev
 
 - Timetable: [Transitous](https://transitous.org) (MOTIS 2 on open GTFS data). Usage requires an open-source, non-commercial project, light traffic (below about 720 routing requests per day) and visible attribution, see the [usage policy](https://transitous.org/api/) and [sources](https://transitous.org/sources/). The app credits its sources in the "Open Source" popup in the bottom-right corner. Requests send start, destination, day, time and options; not the device position.
 - Stations: [Trainline station database](https://github.com/trainline-eu/stations), ODbL 1.0.
+- Logo: drawn with [three.js](https://threejs.org) (MIT), loaded on demand, in your browser with WebGL.
 - Assistant avatar: the mesh gradient of [Paper Shaders](https://shaders.paper.design) (Apache-2.0), drawn locally with WebGL.
 - Trips: stay in the browser (local storage) and are never sent anywhere; clearing the site data deletes them.
 - Dictation: [Whisper](https://huggingface.co/onnx-community/whisper-base) via transformers.js; the model is downloaded once from Hugging Face, audio stays on the device.

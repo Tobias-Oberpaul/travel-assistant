@@ -1,30 +1,31 @@
 # icon-3d.decision-rendering
 How a turning 3D icon is rendered from an arbitrary SVG.
 
-Status: proposed
+Status: accepted
 
-Scope: [`icon-3d.js`](icon-3d.js). Chosen by the agent when building the tool on the user's request (a small isolated tool; a high-quality icon or logo in the header that also serves as a loading placeholder). Not confirmed by the user yet.
+Scope: [`icon-3d.js`](icon-3d.js) and [`tube-3d.js`](tube-3d.js). The tube part was decided by the user on 2026-12-19 ("a real 3D tube, with three.js if it does not work with HTML/CSS"). The CSS slices for solid shapes (`extrude`) are the agent's choice and not confirmed by the user.
 
 ## Question
 
-How can any SVG become a small 3D icon that turns, stays sharp at small sizes, needs no heavy dependency and works as a logo and as a loading placeholder?
+How can an outline icon become a small 3D icon with round lines that turns, stays sharp at small sizes, is as thin as the plain icon at rest, and works as a logo and as a loading placeholder?
 
 ## Decision
 
-Stack slices of the same SVG in depth with CSS 3D transforms (see [`icon-3d-documentation.md`](icon-3d-documentation.md)). The shape stays vector, the component has no dependency and no WebGL context, and a recolor attribute drives the color. Outline icons become round tubes (profile `tube`): the stroke width of each slice follows the chord of a circle, so a line gets a real round cross-section; this was asked for after a first version with flat slices (the user wanted line icons with tube-like lines, kept very simple, that turn on hover and can be grabbed and turned freely).
+- Profile `tube`: real geometry with three.js. Every stroke is sampled along its center line and becomes a `TubeGeometry` with a circular cross section; open ends get a sphere. The module `tube-3d.js` imports only the parts of three.js it uses and is loaded on demand. Without WebGL the flat icon is shown.
+- Profile `extrude` (solid shapes): stacked slices of the same SVG with CSS 3D transforms (see [`icon-3d-documentation.md`](icon-3d-documentation.md)), no dependency and no WebGL context.
 
 ## Alternatives considered
 
-- three.js with `SVGLoader` and `ExtrudeGeometry`: real lighting, bevels and materials. Hypothesis: it adds several hundred KB and a WebGL context for one 34 px logo, and the edges are rasterized instead of vector. Not tried here.
+- CSS slices for tubes (used first, replaced): every slice had the stroke width of a circle's chord at its depth. It does not give a real tube. Observation (2026-12-19): the antialiased edge pixels of several almost equally wide slices add up in alpha, so at 22 px the line was clearly bolder than the plain icon and the edges were stair-stepped, and fewer slices (3 to 5) only reduced that. Seen edge-on a stack of flat slices has no width and the logo disappeared; a small fan of the slices (`fan`) kept a striped band visible. The user asked for a real tube instead.
+- A custom WebGL shader without three.js: Hypothesis: smaller, but more code to write and maintain for the same result. Not tried; the user named three.js as the fallback.
 - Pre-rendered frames or video: fixed colors and size, large for a crisp result, no recolor. Not tried.
 - A flat `rotateY` of the SVG: no depth, the shape disappears edge-on.
 
 ## Evidence and limits
 
-- Observation (headless Chromium, 160 px icon, depth 0.16): with 24 slices the icon showed stripes when seen edge-on; with 64 slices the side is nearly solid. `layers="auto"` therefore scales with the depth in px.
-- Observation (2026-12-19, headless Chromium): the tube profile shows round, shaded lines, spherical dots and round ends at 160 px and still reads as a tube at 36 px with 12 slices. A first version darkened the back half of the tube; spinning then flickered between a bright and a dark side, so the shading is symmetric (`|u|`).
-- Observation (2026-12-19): with shading off (`contrast="0"`) the tube profile turns like a flat logo: the line keeps its thickness, the shape narrows, and at rest it is the plain 2D icon. The user preferred this over the shaded look as cleaner (reference: a flat, thin, single-color logo rotating in space).
-- Observation: hover spin, drag with inertia and the return to the pose work with simulated mouse input; 12 of 12 scripted pose changes (with rebuilds and screenshots) reached their target.
-- Limit: the shading is a darkening of back slices plus one highlight, not real lighting; dark colors show little depth shading.
-- Unknown: touch dragging on real devices (only mouse input was simulated).
-- Unknown: rendering in Safari and Firefox (`filter` on slices in a 3D context has browser quirks), and the cost of 64 slices on low-end phones. Only Chromium was tested.
+- Observation (2026-12-19, headless Chromium with software WebGL, 22 px logo, device pixel ratio 4): the flat tube at rest matches the plain SVG in thickness and edges; turned by simulated mouse drag to 45°, 90° and 135° it stays a round line with a visible cross section, and at 90° it is visible from the side instead of vanishing.
+- Observation: the three.js code is a separate chunk of about 544 kB (135 kB gzipped) that loads only when a tube icon is created; the main bundle is not affected.
+- Observation: hover spin, drag with inertia and the return to the pose work with simulated mouse input.
+- Limit: filled shapes without a stroke are not drawn in the tube profile; the center line is a polyline of 0.25-unit steps smoothed by a Catmull-Rom curve, so very sharp corners are slightly rounded.
+- Unknown: touch dragging on real devices (only mouse input was simulated), and rendering on real GPUs and in Safari and Firefox (only Chromium with software WebGL was tested).
+- Unknown: cost of loading three.js on slow connections; until it loads the flat icon is shown.

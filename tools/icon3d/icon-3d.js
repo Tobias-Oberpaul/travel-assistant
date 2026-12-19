@@ -1,16 +1,13 @@
-// <icon-3d>: turns an SVG into a small 3D icon that can turn. No dependencies, no WebGL.
-//
-// The icon is a stack of slices of the SVG, spread out in depth with CSS 3D transforms. Seen from the
-// front the slices overlap and look flat; turned, the stack reads as a solid body. The shape stays
-// vector, so it is sharp at every size.
+// <icon-3d>: turns an SVG into a small 3D icon that can turn.
 //
 // Two profiles:
-//   extrude (default)  Identical slices: a flat shape with thickness. Slices at the back are darkened,
-//                      a highlight on the front slice sweeps over the shape while it turns.
-//   tube               For outline icons. Every stroke becomes a round tube: the slices get the
-//                      stroke width of a circle's cross-section (widest in the middle, narrower
-//                      towards front and back), and the brightness follows the surface, so the
-//                      line is shaded like a tube and round caps become round ends.
+//   extrude (default)  For solid shapes. A stack of identical slices of the SVG, spread out in depth
+//                      with CSS 3D transforms: a flat shape with thickness. Slices at the back are
+//                      darkened, a highlight on the front slice sweeps over the shape while it turns.
+//                      No dependencies, no WebGL.
+//   tube               For outline icons. Real 3D geometry (three.js, loaded on demand, see
+//                      tube-3d.js): every stroke becomes a tube with a round cross section, open ends
+//                      get a sphere. Without WebGL the flat icon is shown.
 //
 //   <icon-3d src="logo.svg" size="40" color="#1455c0" profile="tube" interact="hover drag"></icon-3d>
 //   <icon-3d svg="<svg viewBox=…>…</svg>" loading></icon-3d>
@@ -20,23 +17,17 @@
 //   size     Edge length in px (default 48).
 //   profile  extrude | tube.                thickness  Tube: multiplies every stroke width (default 1).
 //   depth    Extrude: thickness as a share of the size (default 0.16). Tubes are as deep as they are wide.
-//   layers   Number of slices, or "auto" (default): about 2.5 per px of depth, 12 to 64. Fewer slices
-//            show as stripes when the icon is seen edge-on; more are heavier.
+//   layers   Extrude: number of slices, or "auto" (default): about 2.5 per px of depth, 12 to 64. Fewer
+//            slices show as stripes when the icon is seen edge-on; more are heavier.
 //   color    Recolors every fill and stroke (CSS color); without it the original colors are kept.
 //   shine    Extrude only: "off" removes the highlight.
 //   mode     swing (default) | spin | follow | static: what it does on its own.
 //   speed    Seconds per swing or turn (default 6).   tilt   Swing/follow range in degrees (default 30).
 //   angle    Resting angle around the vertical axis in degrees (default -24).
 //   elevation  Resting tilt around the horizontal axis in degrees (default -8); a stronger tilt shows the depth.
-//   contrast Tube only: how strongly the tube is shaded, light in the middle and dark at the edges
+//   contrast Tube only: how strongly the tube is lit, light in the middle and dark at the edges
 //            (default 1). 0 is flat: one color, only the round silhouette stays (a line that keeps its
 //            thickness when it turns).
-//   gloss    Tube only: how far the lit core is shifted towards the upper left, as a share of the tube's
-//            width (default 0.2); 0 centers it.
-//   fan      Tube only: each slice is also turned around the vertical axis by up to this many degrees
-//            (default 0), front slices one way, back slices the other. Seen from the front this is
-//            invisible; seen edge-on the slices no longer collapse to zero width, so a thin flat line
-//            keeps a visible band instead of vanishing at 90 degrees. 6 to 10 works well.
 //   interact Space-separated: `hover` spins while the pointer is over the icon, `drag` lets the user
 //            grab and turn it freely (with a little inertia); afterwards it eases back to its pose.
 //   hover-speed  Seconds per turn while hovered (default 3).
@@ -53,6 +44,9 @@ const STYLE = `
 :host([interact~="drag"]) { cursor: grab; touch-action: none; }
 :host(.dragging) { cursor: grabbing; }
 .scene { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
+.flat, .gl { position: absolute; pointer-events: none; }
+.flat { inset: 0; width: 100%; height: 100%; }
+.gl { left: -15%; top: -15%; width: 130%; height: 130%; }
 .layer, .shine { position: absolute; left: 50%; top: 50%; width: var(--w); height: var(--h); margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2); overflow: visible; }
 .shine { -webkit-mask: var(--mask) center / 100% 100% no-repeat; mask: var(--mask) center / 100% 100% no-repeat;
   background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.75) 50%, transparent 62%) 50% 0 / 300% 100% no-repeat; pointer-events: none; }
@@ -94,42 +88,78 @@ function recolor(svg) {
   }
 }
 
+/** Value of a presentation property of `el` or the nearest ancestor that sets it (attribute or style). */
+function inherited(el, svg, prop) {
+  for (let n = el; n; n = n.parentElement) {
+    const m = (n.getAttribute('style') || '').match(new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`, 'i'));
+    const v = m ? m[1].trim() : n.getAttribute(prop);
+    if (v !== null && v !== '') return v;
+    if (n === svg) break;
+  }
+  return null;
+}
+
 /**
- * Prepares outline icons for the tube profile: every stroke width becomes `calc(var(--k) * width)`,
- * and a slice sets `--k` to its share of the tube's width. Returns the widest stroke in user units
- * (the tube's diameter); an SVG without any stroke width has the default width 1.
+ * Turns the strokes of an outline icon into center lines for the tube profile: every shape with a
+ * stroke is sampled along its outline (the browser measures it), a path with several subpaths becomes
+ * several lines, and a line that ends where it starts is closed. Returns `{ points, closed, width }`
+ * with points in user units and the stroke width in user units (`dot: true` for a zero-length line, which is only a sphere). Filled shapes without a stroke are
+ * not supported (a tube has no area).
  */
-function tubeify(svg, thickness) {
-  let widest = 0;
-  for (const el of [svg, ...svg.querySelectorAll('*')]) {
-    let w = null;
-    if (el.hasAttribute('stroke-width')) {
-      w = parseFloat(el.getAttribute('stroke-width'));
-      el.removeAttribute('stroke-width');
+function sampleStrokes(svg) {
+  const holder = document.createElement('div');
+  holder.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;visibility:hidden';
+  const clone = svg.cloneNode(true);
+  holder.append(clone);
+  document.body.append(holder);
+  const lines = [];
+  try {
+    for (const el of clone.querySelectorAll('path, circle, ellipse, line, polyline, polygon, rect')) {
+      const stroke = inherited(el, clone, 'stroke');
+      if (!stroke || stroke === 'none') continue;
+      const width = parseFloat(inherited(el, clone, 'stroke-width') ?? '1');
+      const length = el.getTotalLength();
+      if (!(length > 0)) continue;
+      if (length < 0.05) {
+        // Dots ("M16.5 29h.01M31.5 29h.01"): no line to follow, just a sphere each. Several dots in one
+        // path are found by their absolute "M x y"; the browser cannot measure them separately.
+        const starts = [...(el.getAttribute('d') || '').matchAll(/M\s*(-?[\d.]+)[\s,]+(-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+        const spots = starts.length ? starts : [[el.getPointAtLength(0).x, el.getPointAtLength(0).y]];
+        for (const spot of spots) lines.push({ points: [spot], closed: false, width, dot: true });
+        continue;
+      }
+      const count = clamp(Math.ceil(length / 0.25), 8, 800);
+      const step = length / count;
+      // The browser skips the jump of a new subpath ("M"): a gap far larger than a step marks it.
+      let run = [];
+      const runs = [run];
+      let last = null;
+      for (let i = 0; i <= count; i++) {
+        const p = el.getPointAtLength(i * step);
+        if (last && Math.hypot(p.x - last.x, p.y - last.y) > 3 * step + 0.01) runs.push((run = []));
+        run.push([p.x, p.y]);
+        last = p;
+      }
+      for (const points of runs) {
+        if (points.length < 2) continue;
+        const a = points[0];
+        const b = points[points.length - 1];
+        const closed = points.length > 3 && Math.hypot(a[0] - b[0], a[1] - b[1]) < step * 0.75;
+        lines.push({ points: closed ? points.slice(0, -1) : points, closed, width });
+      }
     }
-    const style = el.getAttribute('style');
-    const m = style && style.match(/stroke-width\s*:\s*([\d.]+)/i);
-    if (m) {
-      w = parseFloat(m[1]);
-      el.setAttribute('style', style.replace(/stroke-width\s*:[^;]+;?/i, ''));
-    }
-    if (w !== null && !Number.isNaN(w)) {
-      el.style.setProperty('stroke-width', `calc(var(--k) * ${(w * thickness).toFixed(3)}px)`);
-      widest = Math.max(widest, w * thickness);
-    }
+  } finally {
+    holder.remove();
   }
-  if (!widest) {
-    svg.style.setProperty('stroke-width', `calc(var(--k) * ${thickness}px)`);
-    widest = thickness;
-  }
-  return widest;
+  return lines;
 }
 
 export class Icon3D extends HTMLElement {
-  static observedAttributes = ['src', 'svg', 'size', 'depth', 'layers', 'color', 'shine', 'profile', 'thickness', 'gloss', 'contrast', 'fan', 'mode', 'speed', 'tilt', 'angle', 'elevation', 'interact', 'hover-speed', 'hovering', 'loading', 'loading-speed'];
+  static observedAttributes = ['src', 'svg', 'size', 'depth', 'layers', 'color', 'shine', 'profile', 'thickness', 'contrast', 'mode', 'speed', 'tilt', 'angle', 'elevation', 'interact', 'hover-speed', 'hovering', 'loading', 'loading-speed'];
 
   #root = this.attachShadow({ mode: 'open' });
   #scene = null;
+  #gl = null; // tube profile: the three.js view of tube-3d.js
   #shine = null;
   #rx = -8;
   #ry = -24;
@@ -201,11 +231,13 @@ export class Icon3D extends HTMLElement {
     this.#reduced.removeEventListener('change', this.#wake);
     cancelAnimationFrame(this.#raf);
     this.#raf = 0;
+    this.#disposeGl();
+    this.#built = false;
   }
 
   attributeChangedCallback(name) {
     if (!this.isConnected) return;
-    if (['src', 'svg', 'size', 'depth', 'layers', 'color', 'shine', 'profile', 'thickness', 'gloss', 'contrast', 'fan'].includes(name)) this.#build();
+    if (['src', 'svg', 'size', 'depth', 'layers', 'color', 'shine', 'profile', 'thickness', 'contrast'].includes(name)) this.#build();
     else this.#wake();
   }
 
@@ -219,11 +251,12 @@ export class Icon3D extends HTMLElement {
       const color = this.getAttribute('color');
       const tube = this.getAttribute('profile') === 'tube';
       const { box, svg } = parseSvg(markup, color);
+      if (tube) return await this.#buildTube(box, svg, token);
 
       const size = num(this.getAttribute('size'), 48);
       const scale = size / Math.max(box[2], box[3]);
       // Extrude: a share of the size. Tube: as deep as the widest stroke is wide (a round cross-section).
-      const depth = tube ? tubeify(svg, Math.max(0.1, num(this.getAttribute('thickness'), 1))) * scale : size * Math.max(0, num(this.getAttribute('depth'), 0.16));
+      const depth = size * Math.max(0, num(this.getAttribute('depth'), 0.16));
       const wanted = this.getAttribute('layers');
       const layers = !wanted || wanted === 'auto' ? Math.max(12, Math.min(64, Math.ceil(depth * 2.5))) : Math.max(1, Math.min(96, Math.round(num(wanted, 24))));
       this.style.setProperty('--s', `${size}px`);
@@ -257,27 +290,13 @@ export class Icon3D extends HTMLElement {
         const use = document.createElementNS(NS, 'use');
         use.setAttribute('href', '#s');
         layer.append(use);
-        if (tube) {
-          // u runs from -1 (back) to 1 (front); the slice width is the circle's chord at that depth.
-          // The surface seen at a distance s from the line's center is the slice with u = ±sqrt(1 - s²),
-          // so brightness by |u| gives a tube shading: bright along the middle, dark towards the edges.
-          // It is the same from behind, so a spinning tube does not flicker between a lit and a dark side.
-          const u = clamp(t * 2 - 1, -0.985, 0.985);
-          layer.style.setProperty('--k', Math.sqrt(1 - u * u).toFixed(4));
-          // The lit core is shifted towards the upper left (a light from there), more for slices nearer the surface.
-          const shift = -u * num(this.getAttribute('gloss'), 0.2) * depth;
-          layer.style.transform = `translate3d(${shift.toFixed(3)}px, ${shift.toFixed(3)}px, ${((u * depth) / 2).toFixed(3)}px) rotateY(${(u * num(this.getAttribute('fan'), 0)).toFixed(3)}deg)`;
-          const contrast = num(this.getAttribute('contrast'), 1);
-          if (contrast > 0) layer.style.filter = `brightness(${(1 - 0.5 * contrast + 0.95 * contrast * Math.abs(u) ** 1.2).toFixed(3)})`;
-        } else {
-          layer.style.transform = `translateZ(${((t - 0.5) * depth).toFixed(3)}px)`;
-          if (t < 1) layer.style.filter = `brightness(${(0.5 + 0.5 * t).toFixed(3)})`;
-        }
+        layer.style.transform = `translateZ(${((t - 0.5) * depth).toFixed(3)}px)`;
+        if (t < 1) layer.style.filter = `brightness(${(0.5 + 0.5 * t).toFixed(3)})`;
         scene.append(layer);
       }
 
       let shine = null;
-      if (!tube && this.getAttribute('shine') !== 'off') {
+      if (this.getAttribute('shine') !== 'off') {
         shine = document.createElement('div');
         shine.className = 'shine';
         shine.style.setProperty('--mask', `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}")`);
@@ -301,7 +320,63 @@ export class Icon3D extends HTMLElement {
     }
   }
 
+  /**
+   * Tube profile: real geometry, see tube-3d.js. Every stroke becomes a tube along its center line,
+   * open ends get a sphere (round caps), and the whole icon turns as one object. three.js loads on
+   * demand; until then (and without WebGL) the flat icon is shown.
+   */
+  async #buildTube(box, svg, token) {
+    const size = num(this.getAttribute('size'), 48);
+    const thickness = Math.max(0.1, num(this.getAttribute('thickness'), 1));
+    this.style.setProperty('--s', `${size}px`);
+    this.style.color = this.getAttribute('color') || '';
+
+    // The flat icon with the same line thickness, shown until the 3D view is ready.
+    const flat = svg.cloneNode(true);
+    flat.setAttribute('class', 'flat');
+    flat.removeAttribute('width');
+    flat.removeAttribute('height');
+    flat.style.strokeWidth = String((parseFloat(inherited(flat, flat, 'stroke-width') ?? '1') || 1) * thickness);
+    flat.style.overflow = 'visible';
+    const style = document.createElement('style');
+    style.textContent = STYLE;
+    this.#disposeGl();
+    this.#root.replaceChildren(style, flat);
+    this.#scene = null;
+    this.#built = false;
+
+    const lines = sampleStrokes(svg);
+    const { createTubeView } = await import('./tube-3d.js'); // loads three.js on demand
+    if (token !== this.#token) return;
+    let tubeView;
+    try {
+      tubeView = createTubeView({
+        lines,
+        box,
+        size,
+        thickness,
+        contrast: Math.max(0, num(this.getAttribute('contrast'), 1)),
+        color: this.getAttribute('color') || getComputedStyle(this).color || '#000',
+      });
+    } catch {
+      return; // no WebGL: the flat icon stays
+    }
+    tubeView.canvas.setAttribute('class', 'gl');
+    this.#gl = tubeView;
+    this.#root.append(tubeView.canvas);
+    this.#built = true;
+    this.#apply(); // the first frame; then the flat placeholder can go
+    flat.remove();
+    this.#wake();
+  }
+
+  #disposeGl() {
+    this.#gl?.dispose();
+    this.#gl = null;
+  }
+
   #clear() {
+    this.#disposeGl();
     this.#root.replaceChildren();
     this.#scene = null;
     this.#built = false;
@@ -363,7 +438,9 @@ export class Icon3D extends HTMLElement {
 
   #tick = (now) => {
     this.#raf = 0;
-    const dt = Math.min(0.05, (now - this.#last) / 1000);
+    // The frame time can lie before `#last` (taken with performance.now() when the loop was woken, in a
+    // frame that began earlier): a negative step would push the icon away from its pose and stop the loop.
+    const dt = clamp((now - this.#last) / 1000, 0.001, 0.05);
     this.#last = now;
     const reduced = this.#reduced.matches;
     const rest = { rx: num(this.getAttribute('elevation'), -8), ry: num(this.getAttribute('angle'), -24) };
@@ -421,6 +498,7 @@ export class Icon3D extends HTMLElement {
   };
 
   #apply() {
+    if (this.#gl) return this.#gl.render(this.#rx, this.#ry);
     if (!this.#scene) return;
     this.#scene.style.transform = `rotateX(${this.#rx.toFixed(2)}deg) rotateY(${this.#ry.toFixed(2)}deg)`;
     if (this.#shine) {

@@ -19,9 +19,6 @@ export function Logo3D({ loading = false, hovering = false }: { loading?: boolea
     el.setAttribute('profile', 'tube');
     el.setAttribute('thickness', THICKNESS.toFixed(3));
     el.setAttribute('contrast', '0'); // flat: no shading, so it looks like the clean 2D icon
-    el.setAttribute('gloss', '0');
-    el.setAttribute('fan', String(S.fan));
-    el.setAttribute('layers', String(S.layers));
     el.setAttribute('angle', '0');
     el.setAttribute('elevation', '0');
     el.setAttribute('mode', 'static');

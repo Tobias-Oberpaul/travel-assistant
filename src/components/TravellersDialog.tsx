@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { AGE_GROUPS, DEFAULT_TRAVELLERS, DISCOUNTS, travellersSummary, type AgeGroup, type Discount, type TravellerGroup } from '../engine/travellers';
+import { PLATFORMS, cardsOf, platformOf, type Discount, type PlatformId } from '../engine/platforms';
+import { AGE_GROUPS, DEFAULT_TRAVELLERS, cardFor, travellersSummary, type AgeGroup, type TravellerGroup } from '../engine/travellers';
 import { Icon } from './Icons';
 
 interface Props {
@@ -13,7 +14,8 @@ const isChild = (age: AgeGroup) => age === 'baby' || age === 'kid';
 
 /**
  * Modal editor for travellers, modelled on the DB booking dialog: one row per group with
- * count, age group and discount. Applying sends the result as a chat message.
+ * count, age group and one discount card per platform (bahn.de, SBB, ÖBB). Applying sends the result
+ * as a chat message.
  */
 export function TravellersDialog({ initial, onApply, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -36,8 +38,18 @@ export function TravellersDialog({ initial, onApply, onClose }: Props) {
       list.map((g, j) => {
         if (j !== i) return g;
         const next = { ...g, ...patch, who: undefined, speaker: undefined };
-        if (isChild(next.age)) next.discount = 'none';
+        if (isChild(next.age)) next.discounts = [];
         return next;
+      }),
+    );
+
+  /** Sets the card of one platform ("none" removes it); cards of other platforms stay. */
+  const setCard = (i: number, platform: PlatformId, card: Discount) =>
+    setRows((list) =>
+      list.map((g, j) => {
+        if (j !== i) return g;
+        const others = g.discounts.filter((d) => platformOf(d) !== platform);
+        return { ...g, who: undefined, speaker: undefined, discounts: card === 'none' ? others : [...others, card] };
       }),
     );
 
@@ -76,22 +88,30 @@ export function TravellersDialog({ initial, onApply, onClose }: Props) {
                   ))}
                 </select>
               </label>
-              <label className="field">
-                <span className="sr-only">Ermäßigung, Gruppe {i + 1}</span>
+              <div className="trow__cards">
                 {isChild(g.age) ? (
-                  <select disabled value="none">
-                    <option value="none">fährt kostenlos mit</option>
-                  </select>
+                  <label className="field field--wide">
+                    <span className="sr-only">Ermäßigung, Gruppe {i + 1}</span>
+                    <select disabled value="none">
+                      <option value="none">fährt kostenlos mit</option>
+                    </select>
+                  </label>
                 ) : (
-                  <select value={g.discount} onChange={(e) => update(i, { discount: e.target.value as Discount })}>
-                    {DISCOUNTS.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.label}
-                      </option>
-                    ))}
-                  </select>
+                  PLATFORMS.map((p) => (
+                    <label key={p.id} className="field field--card">
+                      <span className="field__label">{p.name}</span>
+                      <select aria-label={`Ermäßigung bei ${p.name}, Gruppe ${i + 1}`} value={cardFor(g, p.id) ?? 'none'} onChange={(e) => setCard(i, p.id, e.target.value as Discount)}>
+                        <option value="none">keine Ermäßigung</option>
+                        {cardsOf(p.id).map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ))
                 )}
-              </label>
+              </div>
               <button
                 type="button"
                 className="icon-button"
@@ -108,7 +128,7 @@ export function TravellersDialog({ initial, onApply, onClose }: Props) {
         <button
           type="button"
           className="add-row"
-          onClick={() => setRows((list) => [...list, { count: 1, age: 'adult', discount: 'none' }])}
+          onClick={() => setRows((list) => [...list, { count: 1, age: 'adult', discounts: [] }])}
           disabled={total >= 9}
         >
           <Icon name="plus" size={18} /> Reisende hinzufügen

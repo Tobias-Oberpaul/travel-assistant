@@ -8,7 +8,7 @@ A train-trip planner that feels like an AI chat but understands German free text
 
 - Free-text input in German ("morgen um 9 von München nach Berlin, zu zweit") with inline completion and recognised values as editable tags.
 - A chat that asks for anything missing (destination, start, day, time, travellers, discount, class) with one-click answers.
-- Real connections from open timetable data; booking is handed over to bahn.de by link. No prices are shown, because open data has no fares.
+- Real connections from open timetable data; booking is handed over by link to bahn.de, SBB or ÖBB, with the discount cards of each (BahnCard, Halbtax/GA, Vorteilscard). No prices are shown, because open data has no fares.
 - Optional dictation: speech is transcribed locally in the browser with Whisper and then handled like typed text.
 
 Intended behaviour is specified in [requirements.md](requirements.md); implementation notes live beside the code, starting at [the project navigation](Reiseplanung%20-%20Exploration-documentation.md).

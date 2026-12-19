@@ -1,6 +1,7 @@
 // Connections from open timetable data (Transitous) and the "best offer" choice. No prices: open
 // data has no fares, the real fare is shown on bahn.de via the booking link.
 import { minutesOn, type Itinerary, type Leg } from '../data/transitous';
+import type { PlatformId } from './platforms';
 import type { TravellerGroup } from './travellers';
 import type { Pace } from './types';
 
@@ -26,6 +27,8 @@ export interface OfferOptions {
   travellers?: TravellerGroup[];
   product?: 'fern' | 'nah' | 'alle';
   pace?: Pace;
+  /** Where the connection is booked; bahn.de when not set. */
+  platform?: PlatformId;
 }
 
 export interface OfferConstraint {

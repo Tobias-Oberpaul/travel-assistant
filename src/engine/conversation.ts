@@ -3,12 +3,13 @@
 import { STATION_BY_ID } from '../data/stations';
 import { formatShort, relativeLabel } from './dates';
 import { formatMinutes, labelFor } from './presentation';
+import { DEFAULT_PLATFORM, PLATFORMS, platformOf, type PlatformId } from './platforms';
 import { recognize, resolveRoles } from './recognize';
 import { discountsSummary, groupsFromEntities, travellersSummary, type TravellerGroup } from './travellers';
 import type { Entity, EntityValue, ResolvedEntity, Segment, StationRole, TimeRole } from './types';
 
-/** Travellers and BahnCards are combined into `travellers`; the rest are simple options. */
-type OptionKind = 'transfers' | 'class' | 'product' | 'pace';
+/** Travellers and discount cards are combined into `travellers`; the rest are simple options. */
+type OptionKind = 'transfers' | 'class' | 'product' | 'pace' | 'platform';
 
 export interface Facts {
   start?: string;
@@ -19,13 +20,25 @@ export interface Facts {
   options: Partial<Record<OptionKind, EntityValue>>;
   /** Said travellers; undefined means not said yet (the assistant asks). */
   travellers?: TravellerGroup[];
-  /** A discount was stated (a BahnCard, "keine Ermäßigung" or the dialog). Otherwise the assistant asks. */
-  discountSaid?: boolean;
+  /**
+   * Platforms for which a discount was stated: a card of the platform, "keine Ermäßigung" or the
+   * dialog (both cover every platform). For a platform missing here the assistant asks.
+   */
+  discountSaid?: PlatformId[];
   /** A group of unknown size was mentioned ("Familie"); the assistant asks who exactly travels. */
   travellersOpen?: string;
 }
 
 export const EMPTY_FACTS: Facts = { via: [], options: {} };
+
+/** The platform the connections are booked on: the said one, otherwise bahn.de. */
+export const platformOfFacts = (facts: Facts): PlatformId => {
+  const v = facts.options.platform;
+  return v?.kind === 'platform' ? v.id : DEFAULT_PLATFORM;
+};
+
+/** A discount (or "keine Ermäßigung") was stated for this platform. */
+export const discountKnown = (facts: Facts, platform: PlatformId) => !!facts.discountSaid?.includes(platform);
 
 /** One understood piece of a message, used to acknowledge it ("Verstanden: nach Hamburg Hbf"). */
 export interface FactChange {
@@ -70,7 +83,7 @@ export function mergeFacts(prev: Facts, entities: ResolvedEntity[]): { facts: Fa
         changed: !!prev.time && prev.time.minutes !== v.minutes,
       });
       facts.time = { minutes: v.minutes, role };
-    } else if (v.kind !== 'passengers' && v.kind !== 'bahncard') {
+    } else if (v.kind !== 'passengers' && v.kind !== 'discount') {
       changes.push({ text: labelFor(v), changed: !!prev.options[v.kind] });
       facts.options[v.kind] = v;
     }
@@ -85,10 +98,15 @@ export function mergeFacts(prev: Facts, entities: ResolvedEntity[]): { facts: Fa
   }
   const travellers = groupsFromEntities(entities, prev.travellers);
   if (travellers) {
-    const saysDiscount = entities.some(
-      (e) => e.value.kind === 'bahncard' || (e.value.kind === 'passengers' && e.value.complete),
-    );
-    if (saysDiscount) facts.discountSaid = true;
+    const saysDiscount = entities.some((e) => e.value.kind === 'discount' || (e.value.kind === 'passengers' && e.value.complete));
+    if (saysDiscount) {
+      // "keine Ermäßigung" and the dialog answer for every platform; a card only for its own.
+      const all = entities.some((e) => (e.value.kind === 'discount' && e.value.type === 'none') || (e.value.kind === 'passengers' && e.value.complete));
+      const said = all
+        ? PLATFORMS.map((p) => p.id)
+        : entities.flatMap((e) => (e.value.kind === 'discount' && platformOf(e.value.type) ? [platformOf(e.value.type)!] : []));
+      facts.discountSaid = [...new Set([...(prev.discountSaid ?? []), ...said])];
+    }
     // Only acknowledge what was actually said: "allein" is not "ohne Ermäßigung".
     const saysPeople = knownPeople;
     const text = [saysPeople && travellersSummary(travellers), saysDiscount && discountsSummary(travellers)].filter(Boolean).join(', ');

@@ -74,7 +74,7 @@ export function TripBar({ trip, facts, sources, openKey, onOpen }: Props) {
     label: 'Reisende',
     // The discount is only shown once it was said; "allein" alone leaves it open.
     text: facts.travellers
-      ? facts.discountSaid
+      ? facts.discountSaid?.length
         ? `${travellersSummary(facts.travellers)} · ${discountsSummary(facts.travellers)}`
         : travellersSummary(facts.travellers)
       : facts.travellersOpen

@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { Chip, MessagePart, Reply } from '../engine/assistant';
 import { formatDuration, transfersLabel } from '../engine/offers';
+import { platformName } from '../engine/platforms';
 import { formatMinutes, labelFor, titleFor, toneFor } from '../engine/presentation';
 import type { ResolvedEntity, Segment } from '../engine/types';
 import type { Leg } from '../data/transitous';
@@ -127,8 +128,11 @@ export function AssistantMessage({ intro, reply: full, typing, active, supersede
             )}
             {reply.offers && (
               <p className="offers__note">
-                Preise und Buchung auf bahn.de
-                {Object.values(reply.offers.links).some((l) => !l.travellersPrefilled) && ', dort bitte Reisende und Ermäßigungen prüfen'}.
+                Preise und Buchung auf {platformName(Object.values(reply.offers.links)[0]?.platform ?? 'db')}
+                {Object.values(reply.offers.links).some((l) => !l.routePrefilled)
+                  ? ', dort bitte Start, Ziel, Zeit, Reisende und Ermäßigungen eingeben'
+                  : Object.values(reply.offers.links).some((l) => !l.travellersPrefilled) && ', dort bitte Reisende und Ermäßigungen prüfen'}
+                .
               </p>
             )}
             {reply.offers?.earlier && active && <MoreButton chip={reply.offers.earlier} dir="up" loading={reply.offers.loading === 'earlier'} onChip={onChip} />}
@@ -164,7 +168,7 @@ export function AssistantMessage({ intro, reply: full, typing, active, supersede
                         href={reply.offers!.links[o.id].url}
                         target="_blank"
                         rel="noreferrer"
-                        aria-label={`Verbindung ${formatMinutes(o.dep)} auf bahn.de buchen (neuer Tab)`}
+                        aria-label={`Verbindung ${formatMinutes(o.dep)} auf ${platformName(reply.offers!.links[o.id].platform)} buchen (neuer Tab)`}
                       >
                         Buchen <Icon name="arrow-right" size={14} />
                       </a>

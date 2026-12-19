@@ -35,7 +35,7 @@ const WORDS = [
   'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag',
   'Januar', 'Februar', 'März', 'April', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
   'Personen', 'Erwachsene', 'Umstieg', 'umsteigen', 'Klasse', 'Direktverbindung',
-  'Fernverkehr', 'Nahverkehr', 'Deutschlandticket', 'BahnCard', 'nachmittags', 'vormittags', 'abends', 'morgens',
+  'Fernverkehr', 'Nahverkehr', 'Deutschlandticket', 'BahnCard', 'Vorteilscard', 'Halbtax', 'Generalabonnement', 'nachmittags', 'vormittags', 'abends', 'morgens',
   'möchte', 'zurück',
 ];
 

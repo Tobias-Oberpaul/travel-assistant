@@ -9,15 +9,16 @@ Start with `recognize.ts` for "a phrase is not recognised", `presentation.ts` fo
 - Parent directory [src/](../src-documentation.md)
 - Group [assistant](assistant-documentation.md) — Builds the assistant's replies: acknowledgement, next question and suggested answers.
 - Group [autocomplete](autocomplete-documentation.md) — Prefix-based completion for stations and travel vocabulary.
-- Group [booking](booking-documentation.md) — Builds the bahn.de link that hands a chosen connection over to the real booking.
+- Group [booking](booking-documentation.md) — Builds the link that hands a chosen connection over to the booking platform (bahn.de, SBB or ÖBB).
 - Group [conversation](conversation-documentation.md) — What the user has said across all chat messages.
 - Group [dates](dates-documentation.md) — Local-date helpers in German.
 - Group [geo](geo-documentation.md) — Distance and nearest-station lookup on the local station catalogue.
 - Group [offers](offers-documentation.md) — Real connections from Transitous and the recommended connection; no prices.
+- Group [platforms](platforms-documentation.md) — Booking platforms (bahn.de, SBB, ÖBB) and the discount cards each one knows.
 - Group [presentation](presentation-documentation.md) — Labels, titles, tones and picker options for every entity kind.
 - Group [recognize](recognize-documentation.md) — Regex rules that turn German phrases into entities, and the role resolver.
 - Group [thread](thread-documentation.md) — Derives the visible chat from the stored messages.
-- Group [travellers](travellers-documentation.md) — Traveller groups with age group and discount, as in the DB booking dialog.
+- Group [travellers](travellers-documentation.md) — Traveller groups with age group and discount cards, as in the DB booking dialog.
 - Group [trip](trip-documentation.md) — The effective trip: conversation facts plus assumptions.
 - Group [types](types-documentation.md) — Shared types for entities and segments.
 <!-- resource-bound:index:end -->

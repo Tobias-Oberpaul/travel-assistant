@@ -977,9 +977,38 @@ button {
 
 .trow {
   display: grid;
-  grid-template-columns: 84px 1fr 1fr 36px;
+  grid-template-columns: 84px 1fr 36px;
   gap: 8px;
   align-items: center;
+}
+
+/* One card select per platform, below count and age. */
+.trow__cards {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.trow > .icon-button {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.field--wide {
+  grid-column: 1 / -1;
+}
+
+.field__label {
+  display: block;
+  margin: 0 0 3px 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.trow + .trow {
+  margin-top: 6px;
 }
 
 .field select {
@@ -1042,8 +1071,8 @@ button {
   .trow {
     grid-template-columns: 72px 1fr 36px;
   }
-  .trow .field:nth-of-type(3) {
-    grid-column: 2;
+  .trow__cards {
+    grid-template-columns: 1fr;
   }
 }
 

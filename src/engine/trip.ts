@@ -37,6 +37,7 @@ export function buildTrip(facts: Facts, position: Position | null, positionSourc
     if (v.kind === 'class') options.travelClass = v.n;
     if (v.kind === 'product') options.product = v.mode;
     if (v.kind === 'pace') options.pace = v.mode;
+    if (v.kind === 'platform') options.platform = v.id;
   }
 
   const nearby = position ? nearestStations(position, 3, new Set(ziel ? [ziel.city] : [])) : [];

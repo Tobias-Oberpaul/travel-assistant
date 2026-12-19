@@ -1,3 +1,4 @@
+import type { Discount, PlatformId } from './platforms';
 import type { AgeGroup } from './travellers';
 
 export type Pace = 'effizient' | 'normal' | 'entspannt';
@@ -28,7 +29,10 @@ export type EntityValue =
   | { kind: 'product'; mode: 'fern' | 'nah' | 'alle' }
   /** How much time to plan for transfers (scales the walking times between platforms). */
   | { kind: 'pace'; mode: Pace }
-  | { kind: 'bahncard'; type: 'bc25' | 'bc50' | 'bc100' | 'none' };
+  /** A discount card (BahnCard, Halbtax, Vorteilscard …) or `none` for "keine Ermäßigung". */
+  | { kind: 'discount'; type: Discount }
+  /** Where the connection is booked ("über ÖBB buchen"). */
+  | { kind: 'platform'; id: PlatformId };
 
 export type EntityKind = EntityValue['kind'];
 

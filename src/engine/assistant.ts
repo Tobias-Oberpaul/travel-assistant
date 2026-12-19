@@ -1,11 +1,12 @@
 // Builds the assistant's reply to a chat message: acknowledge what was understood, then ask
 // for the next missing piece with suggested answers. Deterministic; no model involved.
 import { POPULAR_IDS, STATION_BY_ID } from '../data/stations';
-import { dateText, type FactChange, type Facts } from './conversation';
+import { dateText, discountKnown, platformOfFacts, type FactChange, type Facts } from './conversation';
 import { addDays, formatShort, toIso, today } from './dates';
 import { formatKm } from './geo';
 import { formatDuration, transfersLabel, type Offer } from './offers';
 import { bookingLink, type BookingLink } from './booking';
+import { PLATFORMS, cardsOf, platformName, type PlatformId } from './platforms';
 import { formatMinutes } from './presentation';
 import { discountsSummary, travellersSummary } from './travellers';
 import type { Trip } from './trip';
@@ -64,6 +65,13 @@ export interface Reply {
 }
 
 export type LocationStatus = 'idle' | 'locating' | 'gps' | 'simulated';
+
+/** What the discount question names per platform. */
+const CARD_QUESTION: Record<PlatformId, string> = {
+  db: 'eine BahnCard',
+  sbb: 'ein Halbtax oder GA',
+  oebb: 'eine Vorteilscard',
+};
 
 const send = (key: string, label: string, text = label, extra: Partial<Chip> = {}): Chip => ({
   key,
@@ -229,19 +237,20 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
     };
   }
 
-  if (!facts.discountSaid && trip.pick) {
+  // The discount is asked per booking platform: a BahnCard says nothing about the ÖBB Vorteilscard.
+  const platform = platformOfFacts(facts);
+  if (!discountKnown(facts, platform) && trip.pick) {
     const t = facts.travellers;
     const many = !!t && t.reduce((n, g) => n + g.count, 0) > 1;
+    const forPlatform = platform === 'db' ? '' : `Für die Buchung bei ${platformName(platform)}: `;
     return {
       topic: 'discount',
       paragraphs: [
-        [`${many ? 'Habt ihr' : 'Hast du'} eine BahnCard oder eine andere Ermäßigung?`, ...(t ? [' Für ', { strong: travellersSummary(t) }, '.'] : [])],
+        [`${forPlatform}${many ? 'Habt ihr' : 'Hast du'} ${CARD_QUESTION[platform]} oder eine andere Ermäßigung?`, ...(t ? [' Für ', { strong: travellersSummary(t) }, '.'] : [])],
       ],
       chips: [
         send('none', 'Keine Ermäßigung', 'keine Ermäßigung', { icon: 'check', primary: true }),
-        send('bc25', 'BahnCard 25', 'BahnCard 25'),
-        send('bc50', 'BahnCard 50', 'BahnCard 50'),
-        send('bc100', 'BahnCard 100', 'BahnCard 100'),
+        ...cardsOf(platform).map((c) => send(c.id, c.label, c.label)),
         { key: 'travellers', label: 'Je Person angeben', icon: 'users', action: { type: 'travellers' } },
       ],
     };
@@ -271,6 +280,8 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
     facts.options.pace?.kind === 'pace' && facts.options.pace.mode === 'effizient'
       ? null
       : send('fast', 'Knappere Umstiege', 'knappe Umstiege', { icon: 'plus' }),
+    // Booking platform: offer the other ones.
+    ...PLATFORMS.filter((p) => p.id !== platform).map((p) => send(`platform-${p.id}`, `Buchen bei ${p.name}`, `über ${p.name} buchen`, { icon: 'plus' })),
   ].filter((c): c is Chip => !!c);
 
   if (!best) {
@@ -308,7 +319,7 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
     paragraphs: [
       intro,
       facts.travellers
-        ? ['Für ', { strong: travellersSummary(facts.travellers) }, `, ${discountsSummary(facts.travellers)}.`]
+        ? ['Für ', { strong: travellersSummary(facts.travellers) }, `, ${discountsSummary(facts.travellers, platform)}.`]
         : ['Für ', { strong: '1 Person (27–64)' }, ', ohne Ermäßigung.'],
     ],
     offers: {

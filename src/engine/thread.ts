@@ -72,7 +72,7 @@ function trackSources(sources: FactSources, messageId: string, entities: Resolve
       else next.ziel = ref;
     } else if (kind === 'date') next.date = ref;
     else if (kind === 'time') next.time = ref;
-    else if (kind !== 'passengers' && kind !== 'bahncard') next.options[kind] = ref; // travellers are edited as a whole
+    else if (kind !== 'passengers' && kind !== 'discount') next.options[kind] = ref; // travellers are edited as a whole
   }
   if (via.length) next.via = via;
   return next;

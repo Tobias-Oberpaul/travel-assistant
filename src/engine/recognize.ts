@@ -1,6 +1,7 @@
 // Rule-based recognition of travel information in German free text. No LLM involved.
 import { STATION_SPELLINGS } from '../data/stations';
 import { addDays, dayMonthToIso, monthIndex, nextWeekday, toIso, today, weekdayIndex } from './dates';
+import { type PlatformId } from './platforms';
 import { ageFromYears, type AgeGroup } from './travellers';
 import type { Entity, EntityValue, ResolvedEntity, Segment, StationRole, TimeRole } from './types';
 
@@ -143,6 +144,12 @@ const NEGATION_BEFORE = /(?:^|[^\p{L}])(?:nicht|kein|keine|keinen|keiner|nie|nie
 
 const isGroupValue = (v: EntityValue) => v.kind === 'passengers' && v.style === 'group';
 const isPeopleValue = (v: EntityValue) => v.kind === 'passengers' && v.style !== 'group';
+
+const PLATFORM_WORDS: Record<string, PlatformId> = {
+  'bahn.de': 'db', db: 'db', deutschebahn: 'db',
+  sbb: 'sbb', 'sbb.ch': 'sbb',
+  öbb: 'oebb', oebb: 'oebb', 'oebb.at': 'oebb',
+};
 
 const RULES: Rule[] = [
   // Stations and cities (matched by `scanStations`, the regex is never executed)
@@ -302,10 +309,33 @@ const RULES: Rule[] = [
     regex: r('(?:nur\\s)?(?:Nahverkehr|Regionalverkehr|Regionalbahn)|Deutschlandticket|Deutschland-Ticket|D-Ticket'),
     toValue: () => ({ kind: 'product', mode: 'nah' }),
   },
-  // BahnCard
+  // Discount cards: BahnCard (DB), Halbtax / GA (SBB), Vorteilscard (ÖBB)
   {
-    regex: r('(?:BahnCard|BC)\\s?(25|50|100)|(keine)\\s(?:BahnCard|Ermäßigung)'),
-    toValue: (m) => ({ kind: 'bahncard', type: m[2] ? 'none' : (`bc${m[1]}` as 'bc25' | 'bc50' | 'bc100') }),
+    regex: r('(?:BahnCard|BC)\\s?(25|50|100)|(keine)\\s(?:BahnCard|Ermäßigung|Vorteilscard|Halbtax)'),
+    toValue: (m) => ({ kind: 'discount', type: m[2] ? 'none' : (`bc${m[1]}` as 'bc25' | 'bc50' | 'bc100') }),
+  },
+  {
+    regex: r('Halbtax(?:[-\\s]?Abo)?'),
+    toValue: () => ({ kind: 'discount', type: 'halbtax' }),
+  },
+  {
+    regex: r('Generalabonnement|GA(?:[-\\s]?Abo)?'),
+    toValue: () => ({ kind: 'discount', type: 'ga' }),
+  },
+  // "Vorteilscard" alone is the Classic card; "Vorteilscard Jugend" may still be typed after it.
+  {
+    regex: r('(?:ÖBB[-\\s])?Vorteilscard(?:\\s(Classic|Jugend|Senior|Family|Familie))?'),
+    toValue: (m) => {
+      const variant = m[1]?.toLowerCase();
+      const type = variant === 'jugend' ? 'vcjugend' : variant === 'senior' ? 'vcsenior' : variant === 'family' || variant === 'familie' ? 'vcfamily' : 'vc';
+      return { kind: 'discount', type };
+    },
+    extendable: (m, pending) => !/\s\S+$/.test(m[0].replace(/^ÖBB[-\s]/i, '')) && /^\s?[a-zäöü]{0,7}$/i.test(pending),
+  },
+  // Booking platform: "über ÖBB buchen", "bei der SBB", "mit bahn.de"
+  {
+    regex: r('(?:über|bei|mit|per|auf)\\s(?:der\\s|dem\\s)?(bahn\\.de|DB|Deutsche\\sBahn|SBB|sbb\\.ch|ÖBB|OEBB|oebb\\.at)'),
+    toValue: (m) => ({ kind: 'platform', id: PLATFORM_WORDS[m[1].toLowerCase().replace(/\s/g, '')] }),
   },
 ];
 

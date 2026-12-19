@@ -1,4 +1,5 @@
 import { STATIONS, STATION_BY_ID, stationTypeLabel } from '../data/stations';
+import { CARDS, PLATFORMS, cardLabel, platformCompany, platformName, platformOf } from './platforms';
 import { AGE_GROUPS, groupLabel } from './travellers';
 import { addDays, formatLong, formatShort, parseDateQuery, relativeLabel, toIso, today } from './dates';
 import type { Entity, EntityKind, EntityValue, ResolvedEntity, StationRole, TimeRole } from './types';
@@ -48,8 +49,10 @@ export function labelFor(value: EntityValue): string {
       return value.mode === 'fern' ? 'nur Fernverkehr' : value.mode === 'nah' ? 'nur Nahverkehr' : 'alle Verkehrsmittel';
     case 'pace':
       return value.mode === 'effizient' ? 'knappe Umstiege' : value.mode === 'entspannt' ? 'entspannt umsteigen' : 'normale Umstiege';
-    case 'bahncard':
-      return value.type === 'none' ? 'keine Ermäßigung' : `BahnCard ${value.type.slice(2)}`;
+    case 'discount':
+      return cardLabel(value.type);
+    case 'platform':
+      return `buchen bei ${platformName(value.id)}`;
   }
 }
 
@@ -80,8 +83,10 @@ export function titleFor(entity: ResolvedEntity): string {
       return 'Verkehrsmittel';
     case 'pace':
       return 'Umstiegszeit';
-    case 'bahncard':
+    case 'discount':
       return 'Ermäßigung';
+    case 'platform':
+      return 'Buchen bei';
   }
 }
 
@@ -235,13 +240,19 @@ export function pickerOptions(entity: Entity, query: string): PickerOption[] {
           return { key: mode, label: labelFor(value), meta, value };
         })
         .filter((o) => matches(query, o.label));
-    case 'bahncard':
-      return (['bc25', 'bc50', 'bc100', 'none'] as const)
+    case 'discount':
+      return ([...CARDS.map((c) => c.id), 'none'] as const)
         .map<PickerOption>((type) => {
-          const value: EntityValue = { kind: 'bahncard', type };
-          return { key: type, label: labelFor(value), value };
+          const value: EntityValue = { kind: 'discount', type };
+          const platform = platformOf(type);
+          return { key: type, label: labelFor(value), meta: platform ? platformCompany(platform) : undefined, value };
         })
         .filter((o) => matches(query, o.label));
+    case 'platform':
+      return PLATFORMS.map<PickerOption>((p) => {
+        const value: EntityValue = { kind: 'platform', id: p.id };
+        return { key: p.id, label: labelFor(value), meta: p.company, value };
+      }).filter((o) => matches(query, o.label));
   }
 }
 

@@ -1,11 +1,21 @@
-// Hand-over to the booking on bahn.de: a link that opens the connection search with start,
-// destination, departure time, class and (where the codes are known) travellers prefilled.
-// Only a link; no bahn.de interface is called, real fares are shown on bahn.de.
+// Hand-over to the booking platform (bahn.de, SBB or ÖBB). Only links; no platform interface is
+// called, real fares are shown on the platform.
+//  - bahn.de: opens the connection search with start, destination, departure time, class and
+//    (where the codes are known) travellers prefilled.
+//  - SBB and ÖBB: open the start page of the ticket shop. Unknown: the URL parameters of both shops
+//    are not documented publicly (ÖBB offers partners a parameterised link without publishing it),
+//    so nothing is prefilled; see `booking.decision-platforms.md`.
 import type { Station } from '../data/stations';
 import type { Offer, OfferOptions } from './offers';
-import type { TravellerGroup } from './travellers';
+import { DEFAULT_PLATFORM, type PlatformId } from './platforms';
+import { cardFor, type TravellerGroup } from './travellers';
 
 const BASE = 'https://www.bahn.de/buchung/fahrplan/suche';
+/** Start pages of the other shops, opened without prefilled data. */
+const SHOP_URL: Record<Exclude<PlatformId, 'db'>, string> = {
+  sbb: 'https://www.sbb.ch/de',
+  oebb: 'https://shop.oebbtickets.at/de/ticket',
+};
 
 /**
  * Traveller codes of the bahn.de search URL (`r=<type>:<discount>:<class>:<count>`, groups
@@ -14,7 +24,7 @@ const BASE = 'https://www.bahn.de/buchung/fahrplan/suche';
  * Unknown: codes for 15–26, 65+, BahnCard 50 and 100. Those travellers are not prefilled.
  */
 const AGE_CODE: Partial<Record<TravellerGroup['age'], number>> = { baby: 8, kid: 9, adult: 13 };
-const DISCOUNT_CODE: Partial<Record<TravellerGroup['discount'], [number, string]>> = {
+const DISCOUNT_CODE: Record<string, [number, string]> = {
   none: [16, 'KLASSENLOS'],
   bc25: [17, 'KLASSE_2'],
 };
@@ -30,9 +40,10 @@ function place(s: Station): { name: string; id: string; eva?: string } {
 function travellersParam(groups: TravellerGroup[], firstClass: boolean): string | null {
   const parts: string[] = [];
   for (const g of groups) {
-    if (firstClass && g.discount !== 'none') return null; // only the 2nd-class BahnCard code is known
+    const card = cardFor(g, 'db') ?? 'none';
+    if (firstClass && card !== 'none') return null; // only the 2nd-class BahnCard code is known
     const age = AGE_CODE[g.age];
-    const discount = DISCOUNT_CODE[g.discount];
+    const discount = DISCOUNT_CODE[card];
     if (age === undefined || !discount) return null;
     parts.push(`${age}:${discount[0]}:${discount[1]}:${g.count}`);
   }
@@ -41,11 +52,16 @@ function travellersParam(groups: TravellerGroup[], firstClass: boolean): string 
 
 export interface BookingLink {
   url: string;
-  /** Travellers and discounts were prefilled; otherwise they must be entered on bahn.de. */
+  platform: PlatformId;
+  /** Start, destination and time were prefilled; otherwise they must be entered on the platform. */
+  routePrefilled: boolean;
+  /** Travellers and discounts were prefilled; otherwise they must be entered on the platform. */
   travellersPrefilled: boolean;
 }
 
 export function bookingLink(from: Station, to: Station, iso: string, offer: Offer, opts: OfferOptions): BookingLink {
+  const platform = opts.platform ?? DEFAULT_PLATFORM;
+  if (platform !== 'db') return { url: SHOP_URL[platform], platform, routePrefilled: false, travellersPrefilled: false };
   const s = place(from);
   const z = place(to);
   const dep = Math.max(0, Math.min(offer.dep, 23 * 60 + 59));
@@ -75,5 +91,5 @@ export function bookingLink(from: Station, to: Station, iso: string, offer: Offe
   const hash = params
     .map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%3A/g, ':').replace(/%2C/g, ',')}`)
     .join('&');
-  return { url: `${BASE}#${hash}`, travellersPrefilled: r !== null };
+  return { url: `${BASE}#${hash}`, platform, routePrefilled: true, travellersPrefilled: r !== null };
 }

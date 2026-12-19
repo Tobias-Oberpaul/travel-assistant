@@ -1,13 +1,15 @@
-// Travellers: groups of people with an age group and a discount, as in the DB booking dialog.
+// Travellers: groups of people with an age group and discount cards, as in the DB booking dialog.
+import { cardLabel, platformOf, type Discount, type PlatformId } from './platforms';
 import type { Entity, EntityValue, ResolvedEntity, Segment } from './types';
 
+export type { Discount };
 export type AgeGroup = 'baby' | 'kid' | 'youth' | 'adult' | 'senior';
-export type Discount = 'none' | 'bc25' | 'bc50' | 'bc100';
 
 export interface TravellerGroup {
   count: number;
   age: AgeGroup;
-  discount: Discount;
+  /** Cards held by these people, at most one per platform; empty means no discount. */
+  discounts: Exclude<Discount, 'none'>[];
   /** "Tochter", "Frau" … when the group came from a companion phrase. */
   who?: string;
   /** The person writing ("ich"), added implicitly for "mit meinem Sohn". */
@@ -22,14 +24,7 @@ export const AGE_GROUPS: { id: AgeGroup; label: string; short: string }[] = [
   { id: 'senior', label: 'Person (ab 65 Jahre)', short: '65+' },
 ];
 
-export const DISCOUNTS: { id: Discount; label: string }[] = [
-  { id: 'none', label: 'keine Ermäßigung' },
-  { id: 'bc25', label: 'BahnCard 25' },
-  { id: 'bc50', label: 'BahnCard 50' },
-  { id: 'bc100', label: 'BahnCard 100' },
-];
-
-export const DEFAULT_TRAVELLERS: TravellerGroup[] = [{ count: 1, age: 'adult', discount: 'none', speaker: true }];
+export const DEFAULT_TRAVELLERS: TravellerGroup[] = [{ count: 1, age: 'adult', discounts: [], speaker: true }];
 
 export function ageFromYears(years: number): AgeGroup {
   if (years <= 5) return 'baby';
@@ -49,10 +44,8 @@ export function groupLabel(count: number, age: AgeGroup, who?: string): string {
   return `${count} ${noun} (${ageShort(age)})`;
 }
 
-export const discountLabel = (d: Discount) => DISCOUNTS.find((x) => x.id === d)!.label;
-
 /**
- * The dialog result as a chat message: "[2 Personen (27–64)] mit [BahnCard 50], [1 Kind (6–14)]".
+ * The dialog result as a chat message: "[2 Personen (27–64)] mit [BahnCard 50] und [Vorteilscard Classic], [1 Kind (6–14)]".
  * The entities carry the exact groups, so recognition does not have to guess.
  */
 export function travellersMessage(groups: TravellerGroup[], newId: () => string) {
@@ -66,10 +59,10 @@ export function travellersMessage(groups: TravellerGroup[], newId: () => string)
   groups.forEach((g, i) => {
     if (i > 0) segments.push({ type: 'text', text: i === groups.length - 1 ? ' und ' : ', ' });
     add({ kind: 'passengers', count: g.count, age: g.age, style: 'count', complete: true }, groupLabel(g.count, g.age));
-    if (g.discount !== 'none') {
-      segments.push({ type: 'text', text: ' mit ' });
-      add({ kind: 'bahncard', type: g.discount }, discountLabel(g.discount));
-    }
+    g.discounts.forEach((d, j) => {
+      segments.push({ type: 'text', text: j === 0 ? ' mit ' : ' und ' });
+      add({ kind: 'discount', type: d }, cardLabel(d));
+    });
   });
   return { segments, entities };
 }
@@ -88,37 +81,51 @@ export function travellersSummary(groups: TravellerGroup[]): string {
     .join(', ');
 }
 
-export function discountsSummary(groups: TravellerGroup[]): string {
-  const used = [...new Set(groups.filter((g) => !isChild(g.age)).map((g) => g.discount))];
-  if (!used.length || (used.length === 1 && used[0] === 'none')) return 'ohne Ermäßigung';
-  return used.filter((d) => d !== 'none').map(discountLabel).join(' und ');
+/** The cards in use ("BahnCard 50 und Halbtax"); with `platform` only that platform's cards count. */
+export function discountsSummary(groups: TravellerGroup[], platform?: PlatformId): string {
+  const used = [...new Set(groups.filter((g) => !isChild(g.age)).flatMap((g) => g.discounts))].filter(
+    (d) => !platform || platformOf(d) === platform,
+  );
+  return used.length ? used.map(cardLabel).join(' und ') : 'ohne Ermäßigung';
+}
+
+/** The card of `platform` these travellers hold, if any (the first non-child group's card wins). */
+export const cardFor = (g: TravellerGroup, platform: PlatformId) => g.discounts.find((d) => platformOf(d) === platform);
+
+/** Sets a card and replaces another card of the same platform. */
+function addCard(g: TravellerGroup, d: Exclude<Discount, 'none'>) {
+  g.discounts = [...g.discounts.filter((x) => platformOf(x) !== platformOf(d)), d];
 }
 
 /**
  * Builds the traveller groups of one message, in the order of its entities.
  * - "mit meiner Tochter" / "mit 2 Kindern" without an adult adds the writer as one adult.
- * - A BahnCard right after a group belongs to it; otherwise it applies to every non-child group.
+ * - A card right after a group belongs to it (several cards of different platforms may follow);
+ *   otherwise it applies to every non-child group that has no card of that platform yet.
  * Returns null when the message says nothing about travellers.
  */
 export function groupsFromEntities(entities: ResolvedEntity[], prev: TravellerGroup[] | undefined): TravellerGroup[] | null {
   // Groups of unknown size ("Familie") are asked for separately and do not form traveller groups.
   const known = entities.filter((e) => !(e.value.kind === 'passengers' && e.value.style === 'group'));
-  const relevant = known.filter((e) => e.value.kind === 'passengers' || e.value.kind === 'bahncard');
+  const relevant = known.filter((e) => e.value.kind === 'passengers' || e.value.kind === 'discount');
   if (!relevant.length) return null;
 
   const groups: TravellerGroup[] = [];
-  const general: Discount[] = [];
+  const general: Exclude<Discount, 'none'>[] = [];
   let last: TravellerGroup | undefined;
   for (const e of relevant) {
-    const v = e.value as Extract<EntityValue, { kind: 'passengers' | 'bahncard' }>;
+    const v = e.value as Extract<EntityValue, { kind: 'passengers' | 'discount' }>;
     if (v.kind === 'passengers') {
-      last = { count: v.count, age: v.age, discount: 'none', who: v.who };
+      last = { count: v.count, age: v.age, discounts: [], who: v.who };
       groups.push(last);
     } else {
-      const d: Discount = v.type;
-      if (last && !isChild(last.age) && last.discount === 'none') last.discount = d;
-      else general.push(d);
-      last = undefined;
+      const d = v.type;
+      if (d === 'none') last = undefined; // "keine Ermäßigung" adds no card
+      else if (last && !isChild(last.age)) addCard(last, d);
+      else {
+        general.push(d);
+        last = undefined;
+      }
     }
   }
 
@@ -126,13 +133,13 @@ export function groupsFromEntities(entities: ResolvedEntity[], prev: TravellerGr
   let result: TravellerGroup[];
   if (!passengers.length) {
     // Only a discount: keep the people that were said before.
-    result = (prev ?? DEFAULT_TRAVELLERS).map((g) => ({ ...g }));
+    result = (prev ?? DEFAULT_TRAVELLERS).map((g) => ({ ...g, discounts: [...g.discounts] }));
   } else {
     const explicitAdults = passengers.some((p) => p.style !== 'companion' && !isChild(p.age));
     const needsWriter = !explicitAdults && !passengers.some((p) => p.style === 'zu' || p.complete);
-    result = needsWriter ? [{ count: 1, age: 'adult', discount: 'none', speaker: true }, ...groups] : groups;
+    result = needsWriter ? [{ count: 1, age: 'adult', discounts: [], speaker: true }, ...groups] : groups;
   }
-  for (const d of general) for (const g of result) if (!isChild(g.age) && g.discount === 'none') g.discount = d;
+  for (const d of general) for (const g of result) if (!isChild(g.age) && !cardFor(g, platformOf(d)!)) g.discounts = [...g.discounts, d];
   return result;
 }
 

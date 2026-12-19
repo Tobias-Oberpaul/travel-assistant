@@ -9,6 +9,6 @@ React UI components: the tag editor used as chat composer, its searchable picker
 - Group [Editor](Editor-documentation.md) — The chat composer: free text with inline tags, ghost-text completion and the station suggestion list.
 - Group [Icons](Icons-documentation.md) — Inline SVG icon set in a Lucide-like stroke style.
 - Group [TagPicker](TagPicker-documentation.md) — Popover select with search that changes the value or role of one tag.
-- Group [TravellersDialog](TravellersDialog-documentation.md) — Modal editor for travellers: one row per group with count, age group and discount.
+- Group [TravellersDialog](TravellersDialog-documentation.md) — Modal editor for travellers: one row per group with count, age group and one discount card per platform.
 - Group [TripBar](TripBar-documentation.md) — Always-visible trip state: only what was said, mirroring the tags in the chat; centered, also when wrapped.
 <!-- resource-bound:index:end -->

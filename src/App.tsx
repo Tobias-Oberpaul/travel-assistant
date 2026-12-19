@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AssistantMessage, UserMessage } from './components/ChatMessage';
 import { Editor, type DocState, type EditorHandle } from './components/Editor';
+import { AgentAvatar } from './components/AgentAvatar';
 import { ExampleStack } from './components/ExampleStack';
 import { Logo3D } from './components/Logo3D';
 import { Icon } from './components/Icons';
@@ -127,6 +128,7 @@ export function App() {
   // Keep the newest message in view, but not when connections were added to a list in place.
   const count = messages.length;
   const keepScroll = useRef(false);
+  const chatInner = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -471,7 +473,7 @@ export function App() {
       </header>
 
       <main className="chat" ref={scrollRef} aria-label="Unterhaltung">
-        <div className="chat__inner" role="log" aria-live="polite" aria-relevant="additions">
+        <div className="chat__inner" ref={chatInner} role="log" aria-live="polite" aria-relevant="additions">
           {thread.items.map((m) =>
             // The greeting belongs to the centered start screen, not to the history.
             m.role === 'assistant' && m.reply.topic === 'welcome' ? null : m.role === 'user' ? (
@@ -495,6 +497,9 @@ export function App() {
                 onFocusComposer={() => editor.current?.focus()}
               />
             ),
+          )}
+          {lastAssistant && lastAssistant.reply.topic !== 'welcome' && (
+            <AgentAvatar container={chatInner} busy={!!lastAssistant.typing || !!lastAssistant.reply.pending} watch={`${thread.items.length}:${lastAssistant.id}`} />
           )}
         </div>
       </main>

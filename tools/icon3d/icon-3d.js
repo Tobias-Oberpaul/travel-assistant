@@ -33,6 +33,10 @@
 //            thickness when it turns).
 //   gloss    Tube only: how far the lit core is shifted towards the upper left, as a share of the tube's
 //            width (default 0.2); 0 centers it.
+//   fan      Tube only: each slice is also turned around the vertical axis by up to this many degrees
+//            (default 0), front slices one way, back slices the other. Seen from the front this is
+//            invisible; seen edge-on the slices no longer collapse to zero width, so a thin flat line
+//            keeps a visible band instead of vanishing at 90 degrees. 6 to 10 works well.
 //   interact Space-separated: `hover` spins while the pointer is over the icon, `drag` lets the user
 //            grab and turn it freely (with a little inertia); afterwards it eases back to its pose.
 //   hover-speed  Seconds per turn while hovered (default 3).
@@ -120,7 +124,7 @@ function tubeify(svg, thickness) {
 }
 
 export class Icon3D extends HTMLElement {
-  static observedAttributes = ['src', 'svg', 'size', 'depth', 'layers', 'color', 'shine', 'profile', 'thickness', 'gloss', 'contrast', 'mode', 'speed', 'tilt', 'angle', 'elevation', 'interact', 'hover-speed', 'loading', 'loading-speed'];
+  static observedAttributes = ['src', 'svg', 'size', 'depth', 'layers', 'color', 'shine', 'profile', 'thickness', 'gloss', 'contrast', 'fan', 'mode', 'speed', 'tilt', 'angle', 'elevation', 'interact', 'hover-speed', 'loading', 'loading-speed'];
 
   #root = this.attachShadow({ mode: 'open' });
   #scene = null;
@@ -193,7 +197,7 @@ export class Icon3D extends HTMLElement {
 
   attributeChangedCallback(name) {
     if (!this.isConnected) return;
-    if (['src', 'svg', 'size', 'depth', 'layers', 'color', 'shine', 'profile', 'thickness', 'gloss', 'contrast'].includes(name)) this.#build();
+    if (['src', 'svg', 'size', 'depth', 'layers', 'color', 'shine', 'profile', 'thickness', 'gloss', 'contrast', 'fan'].includes(name)) this.#build();
     else this.#wake();
   }
 
@@ -254,7 +258,7 @@ export class Icon3D extends HTMLElement {
           layer.style.setProperty('--k', Math.sqrt(1 - u * u).toFixed(4));
           // The lit core is shifted towards the upper left (a light from there), more for slices nearer the surface.
           const shift = -u * num(this.getAttribute('gloss'), 0.2) * depth;
-          layer.style.transform = `translate3d(${shift.toFixed(3)}px, ${shift.toFixed(3)}px, ${((u * depth) / 2).toFixed(3)}px)`;
+          layer.style.transform = `translate3d(${shift.toFixed(3)}px, ${shift.toFixed(3)}px, ${((u * depth) / 2).toFixed(3)}px) rotateY(${(u * num(this.getAttribute('fan'), 0)).toFixed(3)}deg)`;
           const contrast = num(this.getAttribute('contrast'), 1);
           if (contrast > 0) layer.style.filter = `brightness(${(1 - 0.5 * contrast + 0.95 * contrast * Math.abs(u) ** 1.2).toFixed(3)})`;
         } else {

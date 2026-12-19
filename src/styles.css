@@ -165,8 +165,7 @@ button {
 }
 .logo3d {
   display: inline-flex;
-  width: 36px;
-  height: 36px;
+  /* Size comes from Logo3D.settings.ts. */
 }
 
 /* ------------------------------------------------------------------ trip bar */
@@ -243,6 +242,7 @@ button {
 }
 
 .chat__inner {
+  position: relative;
   max-width: var(--column);
   margin: 0 auto;
   display: grid;
@@ -280,15 +280,24 @@ button {
   align-items: flex-start;
 }
 
+/* Empty slot that keeps the text aligned; the orb (AgentAvatar.tsx) glides onto the latest one. */
 .msg__avatar {
   flex: none;
-  position: relative;
+  width: 28px;
+  height: 28px;
+}
+
+.agent-orb {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 28px;
   height: 28px;
   border-radius: 50%;
   overflow: hidden;
-  /* Static look of the avatar: the colors of the mesh gradient in AgentAvatar.tsx. The shader runs
-     on top of it for the latest message only. */
+  pointer-events: none;
+  will-change: transform;
+  /* Static look of the orb: the colors of the mesh gradient in AgentAvatar.tsx, shown if WebGL is unavailable. */
   background:
     radial-gradient(circle at 25% 30%, #7fb2ff 0, transparent 58%),
     radial-gradient(circle at 78% 22%, #8b5cf6 0, transparent 52%),
@@ -296,7 +305,12 @@ button {
     #1455c0;
 }
 
-.msg__avatar-canvas {
+.agent-orb--glide {
+  /* A little overshoot makes the orb land like a hop. */
+  transition: transform 0.55s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.agent-orb__canvas {
   position: absolute;
   inset: 0;
   width: 100%;

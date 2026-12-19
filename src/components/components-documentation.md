@@ -5,7 +5,7 @@ React UI components: the tag editor used as chat composer, its searchable picker
 ## Navigation
 
 - Parent directory [src/](../src-documentation.md)
-- Group [AgentAvatar](AgentAvatar-documentation.md) — The assistant's round avatar: a slowly moving mesh gradient.
+- Group [AgentAvatar](AgentAvatar-documentation.md) — The assistant's avatar: one endlessly moving mesh-gradient orb that glides from message to message.
 - Group [ChatMessage](ChatMessage-documentation.md) — User and assistant messages of the chat history.
 - Group [Editor](Editor-documentation.md) — The chat composer: free text with inline tags, ghost-text completion and the station suggestion list.
 - Group [ExampleStack](ExampleStack-documentation.md) — Example sentences as stacked cards under the input on the start screen.

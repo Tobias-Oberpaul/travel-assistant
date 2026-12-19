@@ -18,6 +18,8 @@ export interface Station {
   minor?: boolean;
   /** DB station number (EVA), used for bahn.de booking links. */
   eva?: string;
+  /** UIC station number, used for SBB booking links (differs from the EVA for German stations). */
+  uic?: string;
   /** Name is also a common noun ("Essen", "Halle", "Hof"): needs "von/nach/…" right before it. */
   ambiguous?: boolean;
   /** Additional spellings that should be recognised in free text. */
@@ -37,6 +39,8 @@ interface CitySeed {
   extra?: Extra[];
   /** Missing means Germany. */
   country?: string;
+  /** UIC number of the main station (SBB links). */
+  uic?: string;
 }
 
 // Large cities: recognised anywhere in the text, with an "Alle Bahnhöfe" entry.
@@ -74,22 +78,22 @@ const CITY_SEEDS: CitySeed[] = [
   { city: 'Bielefeld', lat: 52.029, lon: 8.533 },
   { city: 'Göttingen', lat: 51.537, lon: 9.927, aliases: ['Goettingen'] },
   { city: 'Halle', lat: 51.478, lon: 11.987, hbfName: 'Halle (Saale) Hbf' },
-  { city: 'Wien', lat: 48.185, lon: 16.376, hbfName: 'Wien Hbf', country: 'AT' },
-  { city: 'Zürich', lat: 47.378, lon: 8.540, aliases: ['Zuerich'], hbfName: 'Zürich HB', country: 'CH' },
-  { city: 'Salzburg', lat: 47.813, lon: 13.046, country: 'AT' },
-  { city: 'Basel', lat: 47.547, lon: 7.590, hbfName: 'Basel SBB', country: 'CH' },
+  { city: 'Wien', lat: 48.185, lon: 16.376, hbfName: 'Wien Hbf', country: 'AT', uic: '8103000' },
+  { city: 'Zürich', lat: 47.378, lon: 8.540, aliases: ['Zuerich'], hbfName: 'Zürich HB', country: 'CH', uic: '8503000' },
+  { city: 'Salzburg', lat: 47.813, lon: 13.046, country: 'AT', uic: '8100002' },
+  { city: 'Basel', lat: 47.547, lon: 7.590, hbfName: 'Basel SBB', country: 'CH', uic: '8500010' },
   { city: 'Amsterdam', lat: 52.379, lon: 4.900, hbfName: 'Amsterdam Centraal', country: 'NL' },
   { city: 'Paris', lat: 48.877, lon: 2.359, hbfName: 'Paris Est', country: 'FR' },
 ];
 
 // All German stations come from open data (stations-de.json, generated once from the Trainline
-// station database, ODbL 1.0): [name, lat, lon, EVA]. Foreign destinations are listed here as
-// name|lat|lon|city (optional)|country.
+// station database, ODbL 1.0): [name, lat, lon, EVA, UIC]. Foreign destinations are listed here as
+// name|lat|lon|city (optional)|country|UIC number (optional).
 const FOREIGN = `
-Innsbruck Hbf|47.263|11.401||AT
+Innsbruck Hbf|47.263|11.401||AT|8100108
 Linz (Donau) Hbf|48.290|14.292|Linz|AT
-Graz Hbf|47.072|15.418||AT
-Bregenz|47.503|9.739||AT
+Graz Hbf|47.072|15.418||AT|8100173
+Bregenz|47.503|9.739||AT|8100090
 Praha hl.n.|50.083|14.435|Prag|CZ
 København H|55.673|12.565|Kopenhagen|DK
 Bruxelles-Midi|50.836|4.336|Brüssel|BE
@@ -150,20 +154,21 @@ function buildMajor(seed: CitySeed): Station[] {
       lon: seed.lon,
       aliases: [`${seed.city} Hauptbahnhof`, `${seed.city} Hbf`],
       country: seed.country,
+      uic: seed.uic,
     },
     ...(seed.extra ?? []).map<Station>(([name, lat, lon]) => ({ id: slug(name), name, city: seed.city, type: 'station', lat, lon, country: seed.country })),
     { id: `city-${slug(seed.city)}`, name: seed.city, city: seed.city, type: 'city', lat: seed.lat, lon: seed.lon, aliases: seed.aliases, country: seed.country },
   ];
 }
 
-const DE_STATIONS = DE_DATA as [name: string, lat: number, lon: number, eva: string][];
+const DE_STATIONS = DE_DATA as [name: string, lat: number, lon: number, eva: string, uic: string][];
 
 const isHbf = (name: string) => /\bHbf\b|Hauptbahnhof/.test(name);
 const km = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) =>
   Math.hypot((a.lat - b.lat) * 111, (a.lon - b.lon) * 111 * Math.cos((a.lat * Math.PI) / 180));
 
 /** Smaller place from the open data or the foreign list: needs a direction word in free text. */
-function buildMinor(name: string, lat: number, lon: number, eva: string | undefined, majorCities: string[], explicitCity?: string, country?: string): Station {
+function buildMinor(name: string, lat: number, lon: number, eva: string | undefined, majorCities: string[], explicitCity?: string, country?: string, uic?: string): Station {
   // "München-Pasing", "Frankfurt(Main)Süd" belong to the large city; others get their own city.
   const major = majorCities.find((c) => name === c || name.startsWith(`${c} `) || name.startsWith(`${c}-`) || name.startsWith(`${c}(`));
   const city = explicitCity ?? ALIASES[name] ?? major ?? cityOf(name);
@@ -171,7 +176,7 @@ function buildMinor(name: string, lat: number, lon: number, eva: string | undefi
   if (/ Hbf$/.test(name)) aliases.add(`${city} Hauptbahnhof`);
   aliases.delete(name);
   aliases.delete('');
-  return { id: slug(name), name, city, type: isHbf(name) ? 'hbf' : 'station', lat, lon, eva, minor: true, aliases: [...aliases], country };
+  return { id: slug(name), name, city, type: isHbf(name) ? 'hbf' : 'station', lat, lon, eva, minor: true, aliases: [...aliases], country, uic };
 }
 
 /** Town names that are also ordinary words need "von/nach/…" right before them. */
@@ -195,16 +200,16 @@ export const STATIONS: Station[] = (() => {
     }
     if (d && !used.has(d[3])) {
       used.add(d[3]);
-      Object.assign(s, { lat: d[1], lon: d[2], eva: d[3] });
+      Object.assign(s, { lat: d[1], lon: d[2], eva: d[3], uic: d[4] || undefined });
     }
   }
   const foreign = FOREIGN.trim()
     .split('\n')
     .map((line) => {
-      const [name, lat, lon, city, country] = line.split('|');
-      return buildMinor(name, Number(lat), Number(lon), undefined, majorCities, city || undefined, country);
+      const [name, lat, lon, city, country, uic] = line.split('|');
+      return buildMinor(name, Number(lat), Number(lon), undefined, majorCities, city || undefined, country, uic || undefined);
     });
-  const german = DE_STATIONS.filter((d) => !used.has(d[3])).map(([name, lat, lon, eva]) => buildMinor(name, lat, lon, eva, majorCities));
+  const german = DE_STATIONS.filter((d) => !used.has(d[3])).map(([name, lat, lon, eva, uic]) => buildMinor(name, lat, lon, eva, majorCities, undefined, undefined, uic || undefined));
 
   const seen = new Set<string>();
   return [...majors, ...german, ...foreign]

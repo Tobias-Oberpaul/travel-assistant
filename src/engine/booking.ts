@@ -2,20 +2,19 @@
 // called, real fares are shown on the platform.
 //  - bahn.de: opens the connection search with start, destination, departure time, class and
 //    (where the codes are known) travellers prefilled.
-//  - SBB and ÖBB: open the start page of the ticket shop. Unknown: the URL parameters of both shops
-//    are not documented publicly (ÖBB offers partners a parameterised link without publishing it),
-//    so nothing is prefilled; see `booking.decision-platforms.md`.
+//  - SBB: opens the connection search with start, destination, day and time prefilled (stations by
+//    UIC number); without a UIC number it opens the start page.
+//  - ÖBB: the ticket shop keeps its search internally, so there is no link into it. The link opens the
+//    ÖBB timetable (Scotty) with start, destination, day and time; its connections lead to the shop.
+//  See `booking.decision-platforms.md`.
 import type { Station } from '../data/stations';
 import type { Offer, OfferOptions } from './offers';
 import { DEFAULT_PLATFORM, PLATFORMS, type PlatformId } from './platforms';
 import { cardFor, type TravellerGroup } from './travellers';
 
 const BASE = 'https://www.bahn.de/buchung/fahrplan/suche';
-/** Start pages of the other shops, opened without prefilled data. */
-const SHOP_URL: Record<Exclude<PlatformId, 'db'>, string> = {
-  sbb: 'https://www.sbb.ch/de',
-  oebb: 'https://shop.oebbtickets.at/de/ticket',
-};
+const SBB_BASE = 'https://www.sbb.ch/de';
+const OEBB_TIMETABLE = 'https://fahrplan.oebb.at/bin/query.exe/dn';
 
 /**
  * Traveller codes of the bahn.de search URL (`r=<type>:<discount>:<class>:<count>`, groups
@@ -57,6 +56,49 @@ export interface BookingLink {
   routePrefilled: boolean;
   /** Travellers and discounts were prefilled; otherwise they must be entered on the platform. */
   travellersPrefilled: boolean;
+  /** What the user should know about this hand-over, shown in the note next to the connections. */
+  note?: string;
+}
+
+const hhmm = (minutes: number, sep: string) => {
+  const m = Math.max(0, Math.min(minutes, 23 * 60 + 59));
+  return `${pad(Math.floor(m / 60))}${sep}${pad(m % 60)}`;
+};
+
+/** SBB form encoding: spaces as "+", e.g. "Zürich+HB". */
+const sbbText = (s: string) => encodeURIComponent(s).replace(/%20/g, '+');
+
+/**
+ * Observation (SBB search URL copied from sbb.ch, 2026-12-19):
+ * `?stops=Zürich+HB_I8503000~München+Hbf_I8020347&day=2026-12-19&time=13_44&moment=dep&reduction=none`.
+ * Unknown: the `reduction` values for Halbtax and GA, `moment` for arrival, travellers, via stops.
+ * Without a UIC number for both stations the start page is opened.
+ */
+function sbbLink(from: Station, to: Station, iso: string, offer: Offer, opts: OfferOptions): BookingLink {
+  const travellers = opts.travellers ?? [{ count: 1, age: 'adult' as const, discounts: [] }];
+  const single = travellers.length === 1 && travellers[0].count === 1 && travellers[0].age !== 'baby' && travellers[0].age !== 'kid' && !cardFor(travellers[0], 'sbb');
+  if (!from.uic || !to.uic) return { url: SBB_BASE, platform: 'sbb', routePrefilled: false, travellersPrefilled: false };
+  const stops = `${sbbText(from.name)}_I${from.uic}~${sbbText(to.name)}_I${to.uic}`;
+  const url = `${SBB_BASE}?stops=${stops}&day=${iso}&time=${hhmm(offer.dep, '_')}&moment=dep&reduction=none`;
+  return { url, platform: 'sbb', routePrefilled: true, travellersPrefilled: single };
+}
+
+/**
+ * Observation (tested with a request on 2026-12-19): `query.exe/dn?S=<from>&Z=<to>&date=dd.mm.yyyy&time=hh:mm&timesel=depart&start=1`
+ * answers with the connections of that day and a "Ticket und Preise" link per connection.
+ * The ÖBB ticket shop itself (`shop.oebbtickets.at`) shows no search parameters in its address.
+ * Unknown: whether the ticket link keeps travellers or cards; they are not passed.
+ */
+function oebbLink(from: Station, to: Station, iso: string, offer: Offer): BookingLink {
+  const [y, m, d] = iso.split('-');
+  const url = `${OEBB_TIMETABLE}?S=${encodeURIComponent(from.name)}&Z=${encodeURIComponent(to.name)}&date=${d}.${m}.${y}&time=${hhmm(offer.dep, ':')}&timesel=depart&start=1`;
+  return {
+    url,
+    platform: 'oebb',
+    routePrefilled: true,
+    travellersPrefilled: false,
+    note: 'ÖBB-Fahrplanauskunft, dort bei der Verbindung „Ticket und Preise“ wählen',
+  };
 }
 
 /** Links of one offer for every platform, for the split button's menu; `opts.platform` is the preselected one. */
@@ -79,7 +121,8 @@ export function bookingLinks(
  */
 export function bookingLink(from: Station, to: Station, iso: string, offer: Offer, opts: OfferOptions, discountKnown = true): BookingLink {
   const platform = opts.platform ?? DEFAULT_PLATFORM;
-  if (platform !== 'db') return { url: SHOP_URL[platform], platform, routePrefilled: false, travellersPrefilled: false };
+  if (platform === 'sbb') return sbbLink(from, to, iso, offer, opts);
+  if (platform === 'oebb') return oebbLink(from, to, iso, offer);
   const s = place(from);
   const z = place(to);
   const dep = Math.max(0, Math.min(offer.dep, 23 * 60 + 59));

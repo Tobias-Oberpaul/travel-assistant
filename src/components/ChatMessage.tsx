@@ -130,6 +130,7 @@ export function AssistantMessage({ intro, reply: full, typing, active, supersede
             {reply.offers && (
               <p className="offers__note">
                 Preise und Buchung auf {platformName(reply.offers.platform)}
+                {Object.values(reply.offers.links)[0]?.[reply.offers.platform].note && ` (${Object.values(reply.offers.links)[0][reply.offers.platform].note})`}
                 {Object.values(reply.offers.links).some((l) => !l[reply.offers!.platform].routePrefilled)
                   ? ', dort bitte Start, Ziel, Zeit, Reisende und Ermäßigungen eingeben'
                   : Object.values(reply.offers.links).some((l) => !l[reply.offers!.platform].travellersPrefilled) && ', dort bitte Reisende und Ermäßigungen prüfen'}

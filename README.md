@@ -2,7 +2,7 @@
 
 A train-trip planner that feels like an AI chat but understands German and English free text with rules, not a language model.
 
-> Status: exploration, open source under the MIT license. Live at https://tobias-oberpaul.github.io/travel-assistant/ (GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main`).
+> Status: exploration, open source under the MIT license. Live at https://tobias-oberpaul.github.io/travel-assistant/en/ (English) and https://tobias-oberpaul.github.io/travel-assistant/de/ (German) (GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main`).
 
 ## What it does
 

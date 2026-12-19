@@ -5,44 +5,35 @@ import { useSyncExternalStore } from 'react';
 
 export type Lang = 'de' | 'en';
 
-export const LANG_KEY = 'reiseplanung.lang.v1';
-
 const isLang = (v: unknown): v is Lang => v === 'de' || v === 'en';
 
-/** The language named in the address (`?lang=en`), so a link can open the tool in a language. */
-function fromUrl(): Lang | null {
-  const v = new URLSearchParams(location.search).get('lang')?.toLowerCase();
-  return isLang(v) ? v : null;
+// Each language has its own page: …/en/ and …/de/ (see vite.config.ts). The folder decides.
+const LANG_DIR = /\/(en|de)\/(index\.html)?$/;
+
+/** The language folder of the address, or null outside one (tests). */
+function fromPath(): Lang | null {
+  const m = LANG_DIR.exec(location.pathname);
+  return m ? (m[1] as Lang) : null;
 }
 
-/** Writes the language into the address without a reload or a history entry, so it can be copied. */
-function toUrl(lang: Lang) {
+/**
+ * Moves the address to the page of `lang` without a reload or a history entry, so it can be copied.
+ * Reloading it opens that page, which exists as a file. `?lang=` of an old link is dropped.
+ */
+function toPath(lang: Lang) {
+  if (!fromPath()) return;
   const url = new URL(location.href);
-  if (url.searchParams.get('lang') === lang) return;
-  url.searchParams.set('lang', lang);
+  url.pathname = url.pathname.replace(LANG_DIR, `/${lang}/`);
+  url.searchParams.delete('lang');
   history.replaceState(history.state, '', url);
 }
 
 function initial(): Lang {
-  const linked = fromUrl();
-  if (linked) {
-    // A link that names a language counts as the visitor's choice.
-    try {
-      localStorage.setItem(LANG_KEY, linked);
-    } catch {
-      /* the choice lasts for this visit */
-    }
-    return linked;
-  }
-  try {
-    const v = localStorage.getItem(LANG_KEY);
-    if (isLang(v)) return v;
-  } catch {
-    /* no storage (tests, blocked): fall through */
-  }
-  // Without a choice: German for German-speaking browsers, English for everyone else.
-  const nav = typeof navigator === 'undefined' ? 'de' : (navigator.languages?.[0] ?? navigator.language ?? 'de');
-  return /^de\b/i.test(nav) ? 'de' : 'en';
+  const lang = fromPath() ?? 'en';
+  // An old link (…/?lang=de, before the folders) that names the other language opens that page.
+  const linked = new URLSearchParams(location.search).get('lang')?.toLowerCase();
+  if (isLang(linked) && fromPath()) toPath(linked);
+  return isLang(linked) ? linked : lang;
 }
 
 let current: Lang = typeof window === 'undefined' ? 'de' : initial();
@@ -50,18 +41,11 @@ const listeners = new Set<() => void>();
 
 export const getLang = (): Lang => current;
 
-/** Changes the language (and saves it unless `persist` is false, e.g. in tests). */
+/** Changes the language and, unless `persist` is false (tests), the address to its page. */
 export function setLang(lang: Lang, persist = false) {
   if (lang === current) return;
   current = lang;
-  if (persist) {
-    try {
-      localStorage.setItem(LANG_KEY, lang);
-    } catch {
-      /* the choice lasts for this visit */
-    }
-    toUrl(lang);
-  }
+  if (persist) toPath(lang);
   if (typeof document !== 'undefined') document.documentElement.lang = lang;
   for (const l of listeners) l();
 }

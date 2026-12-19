@@ -53,14 +53,37 @@ const csp = (): Plugin => ({
  * the Content Security Policy allows no inline scripts; inline in the dev server, which has no CSP.
  */
 const THEME_BOOT = "(function(){try{var t=localStorage.getItem('reiseplanung.theme.v1');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}})();\n";
+
+/** "./" for a page at the root of the site, "../" for one in a folder such as `en/index.html`. */
+const toRoot = (pagePath: string) => '../'.repeat(Math.max(0, pagePath.split('/').length - 2)) || './';
+
 const themeBoot = (): Plugin => ({
   name: 'theme-boot',
   transformIndexHtml(_html, ctx) {
+    if (ctx.path === '/index.html') return []; // the root only redirects
     if (ctx.server) return [{ tag: 'script', children: THEME_BOOT, injectTo: 'head-prepend' }];
-    return [{ tag: 'script', attrs: { src: './theme-boot.js' }, injectTo: 'head' }];
+    return [{ tag: 'script', attrs: { src: `${toRoot(ctx.path)}theme-boot.js` }, injectTo: 'head' }];
   },
   generateBundle() {
     this.emitFile({ type: 'asset', fileName: 'theme-boot.js', source: THEME_BOOT });
+  },
+});
+
+/**
+ * The root of the site has no app: it sends visitors to the English page (the main language), or to
+ * the German one for an old `?lang=de` link, and keeps the hash. A script file like theme-boot.js
+ * because of the Content Security Policy; the page's meta refresh covers browsers without JavaScript.
+ */
+const ROOT_REDIRECT = "(function(){var l=new URLSearchParams(location.search).get('lang');location.replace((l&&l.toLowerCase()==='de'?'de/':'en/')+location.hash)})();\n";
+const rootRedirect = (): Plugin => ({
+  name: 'root-redirect',
+  transformIndexHtml(_html, ctx) {
+    if (ctx.path !== '/index.html') return [];
+    if (ctx.server) return [{ tag: 'script', children: ROOT_REDIRECT, injectTo: 'head-prepend' }];
+    return [{ tag: 'script', attrs: { src: './root-redirect.js' }, injectTo: 'head' }];
+  },
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'root-redirect.js', source: ROOT_REDIRECT });
   },
 });
 
@@ -122,12 +145,19 @@ const licenses = (): Plugin => {
 };
 
 export default defineConfig({
-  plugins: [react(), robots(), csp(), themeBoot(), collect(), licenses()],
+  plugins: [react(), robots(), csp(), themeBoot(), rootRedirect(), collect(), licenses()],
   worker: { plugins: () => [collect()] },
-  // The app plus the two legal pages (static HTML, no app code).
+  // The app once per language (en/, de/), the redirecting root and the two legal pages (static HTML,
+  // no app code). Both app pages share the same JavaScript and CSS files.
   build: {
     rollupOptions: {
-      input: { main: 'index.html', impressum: 'impressum.html', datenschutz: 'datenschutz.html' },
+      input: {
+        root: 'index.html',
+        en: 'en/index.html',
+        de: 'de/index.html',
+        impressum: 'impressum.html',
+        datenschutz: 'datenschutz.html',
+      },
     },
   },
   base: './',

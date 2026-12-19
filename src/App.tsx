@@ -619,7 +619,7 @@ export function App() {
                 (Unsplash)
               </li>
               <li>
-                <a href="./third-party-licenses.txt" target="_blank" rel="noreferrer">
+                <a href="../third-party-licenses.txt" target="_blank" rel="noreferrer">
                   {L('Lizenzen', 'Licenses')}
                 </a>{' '}
                 {L('der verwendeten Software', 'of the software used')}
@@ -629,10 +629,10 @@ export function App() {
           </div>
         )}
         <div className="info__row">
-          <a className="info__button" href="./impressum.html">
+          <a className="info__button" href="../impressum.html">
             {L('Impressum', 'Imprint')}
           </a>
-          <a className="info__button" href="./datenschutz.html">
+          <a className="info__button" href="../datenschutz.html">
             {L('Datenschutz', 'Privacy')}
           </a>
           <button

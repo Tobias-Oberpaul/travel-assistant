@@ -28,8 +28,11 @@
 //   speed    Seconds per swing or turn (default 6).   tilt   Swing/follow range in degrees (default 30).
 //   angle    Resting angle around the vertical axis in degrees (default -24).
 //   elevation  Resting tilt around the horizontal axis in degrees (default -8); a stronger tilt shows the depth.
+//   contrast Tube only: how strongly the tube is shaded, light in the middle and dark at the edges
+//            (default 1). 0 is flat: one color, only the round silhouette stays (a line that keeps its
+//            thickness when it turns).
 //   gloss    Tube only: how far the lit core is shifted towards the upper left, as a share of the tube's
-//            width (default 0.2); 0 centers it. Contrast: `contrast` (default 1) scales the light/dark range.
+//            width (default 0.2); 0 centers it.
 //   interact Space-separated: `hover` spins while the pointer is over the icon, `drag` lets the user
 //            grab and turn it freely (with a little inertia); afterwards it eases back to its pose.
 //   hover-speed  Seconds per turn while hovered (default 3).
@@ -253,7 +256,7 @@ export class Icon3D extends HTMLElement {
           const shift = -u * num(this.getAttribute('gloss'), 0.2) * depth;
           layer.style.transform = `translate3d(${shift.toFixed(3)}px, ${shift.toFixed(3)}px, ${((u * depth) / 2).toFixed(3)}px)`;
           const contrast = num(this.getAttribute('contrast'), 1);
-          layer.style.filter = `brightness(${(0.5 + 0.95 * contrast * Math.abs(u) ** 1.2).toFixed(3)})`;
+          if (contrast > 0) layer.style.filter = `brightness(${(1 - 0.5 * contrast + 0.95 * contrast * Math.abs(u) ** 1.2).toFixed(3)})`;
         } else {
           layer.style.transform = `translateZ(${((t - 0.5) * depth).toFixed(3)}px)`;
           if (t < 1) layer.style.filter = `brightness(${(0.5 + 0.5 * t).toFixed(3)})`;

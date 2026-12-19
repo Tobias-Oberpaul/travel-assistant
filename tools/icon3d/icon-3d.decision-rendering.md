@@ -23,6 +23,7 @@ Stack slices of the same SVG in depth with CSS 3D transforms (see [`icon-3d-docu
 
 - Observation (headless Chromium, 160 px icon, depth 0.16): with 24 slices the icon showed stripes when seen edge-on; with 64 slices the side is nearly solid. `layers="auto"` therefore scales with the depth in px.
 - Observation (2026-12-19, headless Chromium): the tube profile shows round, shaded lines, spherical dots and round ends at 160 px and still reads as a tube at 36 px with 12 slices. A first version darkened the back half of the tube; spinning then flickered between a bright and a dark side, so the shading is symmetric (`|u|`).
+- Observation (2026-12-19): with shading off (`contrast="0"`) the tube profile turns like a flat logo: the line keeps its thickness, the shape narrows, and at rest it is the plain 2D icon. The user preferred this over the shaded look as cleaner (reference: a flat, thin, single-color logo rotating in space).
 - Observation: hover spin, drag with inertia and the return to the pose work with simulated mouse input; 12 of 12 scripted pose changes (with rebuilds and screenshots) reached their target.
 - Limit: the shading is a darkening of back slices plus one highlight, not real lighting; dark colors show little depth shading.
 - Unknown: touch dragging on real devices (only mouse input was simulated).

@@ -71,7 +71,7 @@ Every control shows the same focus ring (colour, width and distance), the one of
 Only floating elements (popups, suggestion list, tooltips, dialogs) have a shadow, and all of them the same: a few pixels, soft and even on all sides. Cards, fields, buttons and other fixed elements are flat.
 
 ### REQ-TRIP-20 Logo as activity indicator
-The top left of the header, in front of the title, shows the app's logo as a small 3D icon. The logo is a simple line icon whose lines are round tubes. It spins while the pointer is over it, can be grabbed and turned freely (afterwards it eases back to its pose), and spins fast while the app waits for data (timetable request, dictation model or transcription), so it doubles as a loading indicator. It is decorative; with reduced motion preference it does not move by itself, but can still be turned by hand. (Added on the user's request.)
+The top left of the header, in front of the title, shows the app's logo as a small 3D icon. The logo is a simple, thin line icon in one flat color; at rest it looks like a plain 2D icon, and its lines are round, so they keep their thickness when it turns in space. It spins while the pointer is over it, can be grabbed and turned freely (afterwards it eases back to its pose), and spins fast while the app waits for data (timetable request, dictation model or transcription), so it doubles as a loading indicator. It is decorative; with reduced motion preference it does not move by itself, but can still be turned by hand. (Added on the user's request.)
 
 ## Constraints
 

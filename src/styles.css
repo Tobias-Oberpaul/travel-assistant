@@ -444,12 +444,13 @@ button {
 
 .chat {
   overflow-y: auto;
-  /* The bottom padding is as tall as the fade, so the end of the chat is fully visible. */
-  padding: 24px 20px var(--chat-fade);
-  /* Content fades out towards the composer instead of being cut off. */
+  /* Top and bottom padding are as tall as the fade, so the start and the end of the chat are fully
+     visible when scrolled there. */
+  padding: var(--chat-fade) 20px;
+  /* Content fades out towards the header and the composer instead of being cut off. */
   --chat-fade: 40px;
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--chat-fade)), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--chat-fade)), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--chat-fade), #000 calc(100% - var(--chat-fade)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--chat-fade), #000 calc(100% - var(--chat-fade)), transparent);
 }
 
 .chat__inner {

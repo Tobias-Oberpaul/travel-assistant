@@ -65,6 +65,18 @@ const hhmm = (minutes: number, sep: string) => {
   return `${pad(Math.floor(m / 60))}${sep}${pad(m % 60)}`;
 };
 
+/**
+ * Experiment (2026-12-19, on the user's request): a text fragment (`:~:text=`) asks the browser to
+ * scroll to and mark the chosen connection on the platform page, here from its departure to its
+ * arrival time ("09:54 … 14:05"). The browser removes it from the address before the page reads it,
+ * so the platform's own parameters stay unchanged. Unknown: whether it finds the times on pages that
+ * load their connections after the page itself (bahn.de); if not, the page opens as before.
+ */
+export function highlightDirective(offer: Offer): string {
+  const time = (m: number) => encodeURIComponent(hhmm(((m % 1440) + 1440) % 1440, ':'));
+  return `:~:text=${time(offer.dep)},${time(offer.arr)}`;
+}
+
 /** SBB form encoding: spaces as "+", e.g. "Zürich+HB". */
 const sbbText = (s: string) => encodeURIComponent(s).replace(/%20/g, '+');
 
@@ -79,7 +91,7 @@ function sbbLink(from: Station, to: Station, iso: string, offer: Offer, opts: Of
   const single = travellers.length === 1 && travellers[0].count === 1 && travellers[0].age !== 'baby' && travellers[0].age !== 'kid' && !cardFor(travellers[0], 'sbb');
   if (!from.uic || !to.uic) return { url: SBB_BASE, platform: 'sbb', routePrefilled: false, travellersPrefilled: false };
   const stops = `${sbbText(from.name)}_I${from.uic}~${sbbText(to.name)}_I${to.uic}`;
-  const url = `${SBB_BASE}?stops=${stops}&day=${iso}&time=${hhmm(offer.dep, '_')}&moment=dep&reduction=none`;
+  const url = `${SBB_BASE}?stops=${stops}&day=${iso}&time=${hhmm(offer.dep, '_')}&moment=dep&reduction=none#${highlightDirective(offer)}`;
   return { url, platform: 'sbb', routePrefilled: true, travellersPrefilled: single };
 }
 
@@ -91,7 +103,7 @@ function sbbLink(from: Station, to: Station, iso: string, offer: Offer, opts: Of
  */
 function oebbLink(from: Station, to: Station, iso: string, offer: Offer): BookingLink {
   const [y, m, d] = iso.split('-');
-  const url = `${OEBB_TIMETABLE}?S=${encodeURIComponent(from.name)}&Z=${encodeURIComponent(to.name)}&date=${d}.${m}.${y}&time=${hhmm(offer.dep, ':')}&timesel=depart&start=1`;
+  const url = `${OEBB_TIMETABLE}?S=${encodeURIComponent(from.name)}&Z=${encodeURIComponent(to.name)}&date=${d}.${m}.${y}&time=${hhmm(offer.dep, ':')}&timesel=depart&start=1#${highlightDirective(offer)}`;
   return {
     url,
     platform: 'oebb',
@@ -152,5 +164,5 @@ export function bookingLink(from: Station, to: Station, iso: string, offer: Offe
   const hash = params
     .map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%3A/g, ':').replace(/%2C/g, ',')}`)
     .join('&');
-  return { url: `${BASE}#${hash}`, platform, routePrefilled: true, travellersPrefilled: r !== null };
+  return { url: `${BASE}#${hash}${highlightDirective(offer)}`, platform, routePrefilled: true, travellersPrefilled: r !== null };
 }

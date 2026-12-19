@@ -98,7 +98,7 @@ const AGE_PENDING = /^,?\s?$|^\s(a|al)$|^\s?\(\d{0,2}(\s?J?a?h?r?e?\.?)?$|^,?\s\
 const groupAge = (noun: string): AgeGroup => GROUP_NOUN_AGES.find(([re]) => re.test(noun))?.[1] ?? 'adult';
 
 const COMPANIONS: Record<string, { who: string; age: AgeGroup; count?: number }> = {
-  frau: { who: 'Frau', age: 'adult' }, mann: { who: 'Mann', age: 'adult' },
+  frau: { who: 'Frau', age: 'adult' }, frauen: { who: 'Frau', age: 'adult' }, mann: { who: 'Mann', age: 'adult' },
   partnerin: { who: 'Partnerin', age: 'adult' }, partner: { who: 'Partner', age: 'adult' },
   freundin: { who: 'Freundin', age: 'adult' }, freund: { who: 'Freund', age: 'adult' },
   mutter: { who: 'Mutter', age: 'adult' }, vater: { who: 'Vater', age: 'adult' },
@@ -119,6 +119,14 @@ const GROUP_WORDS = Object.keys(GROUPS)
   .map((k) => k[0].toUpperCase() + k.slice(1))
   .join('|');
 
+/**
+ * "mit dem Kind" / "mit der Frau" / "beim Kind" mean my child or wife only when they join a
+ * travelling party: after "mit"/"und", after another traveller word ("meiner Frauen beim Kind") or
+ * right after a tag. "Ich übernachte beim Opa" stays text.
+ */
+const definiteArticleOk = (before: string) =>
+  /^\s*$/.test(before) || /(?:^|[^\p{L}])(?:mit|und|sowie)\s+$/iu.test(before) || /(?:^|[^\p{L}])(?:frau|frauen|mann|kind|kinder|sohn|tochter|partner|partnerin|freund|freundin)\s+$/iu.test(before);
+
 const COMPANION_NOUNS = Object.keys(COMPANIONS)
   .sort((a, b) => b.length - a.length)
   .map((k) => k[0].toUpperCase() + k.slice(1))
@@ -133,9 +141,9 @@ const STRICT_DIRECTION_BEFORE = /(?:^|[^\p{L}])(von|nach|ab|aus|bis|über|via|ri
 
 /** Words that mark a time as arrival or departure. Exported for completion vocabulary. */
 const ARRIVAL_WORDS =
-  'ankommen|ankunftszeit|ankunft|ankomme|ankommt|eintreffen|da sein|dort sein|an sein|spätestens|bis(?!\\s*•)';
+  'ankommen|ankunftszeit|ankunft|ankomme|ankommt|eintreffen|da sein|dort sein|an sein|spätestens|bis(?!\\s*[•◇])';
 const DEPARTURE_WORDS =
-  'losfahren|losfahre|abfahren|abfahrtszeit|abfahrt|abfahre|abreisen|abreisezeit|abreise|reise ab|wegfahren|fahre los|fahren los|aufbrechen|losgehen|starten|los|ab(?!\\s*•)';
+  'losfahren|losfahre|abfahren|abfahrtszeit|abfahrt|abfahre|abreisen|abreisezeit|abreise|reise ab|wegfahren|fahre los|fahren los|aufbrechen|losgehen|starten|los|ab(?!\\s*[•◇])';
 const ARRIVAL_RE = new RegExp(`(?<![\\p{L}])(${ARRIVAL_WORDS})(?![\\p{L}])`, 'iu');
 const DEPARTURE_RE = new RegExp(`(?<![\\p{L}])(${DEPARTURE_WORDS})(?![\\p{L}])`, 'iu');
 
@@ -249,15 +257,17 @@ const RULES: Rule[] = [
     },
     extendable: (_m, pending) => AGE_PENDING.test(pending),
   },
-  // Companions: "meine Tochter", "meiner 7-jährigen Tochter", "meinem Sohn (12)", "meinen Kindern"
+  // Companions: "meine Tochter", "meiner 7-jährigen Tochter", "meinem Sohn (12)", "meinen Kindern".
+  // Also "mit der Frau", "mit dem Kind" and "beim Kind" (see `definiteArticleOk`).
   {
     regex: r(
-      `(?:meine[nmr]?|unsere[nmr]?)\\s(?:(\\d{1,2})-?jährige[nmr]?\\s)?(${COMPANION_NOUNS})(?:\\s?\\((\\d{1,2})\\)|,?\\s(\\d{1,2})\\sJahre(?:\\salt)?)?`,
+      `(?:(?:meine[nmr]?|unsere[nmr]?)|(dem|der|beim))\\s(?:(\\d{1,2})-?jährige[nmr]?\\s)?(${COMPANION_NOUNS})(?:\\s?\\((\\d{1,2})\\)|,?\\s(\\d{1,2})\\sJahre(?:\\salt)?)?`,
     ),
     toValue: (m) => {
-      const c = companion(m[2]);
+      if (m[1] && !definiteArticleOk(m.input.slice(0, m.index))) return null;
+      const c = companion(m[3]);
       if (!c) return null;
-      const years = m[1] ?? m[3] ?? m[4];
+      const years = m[2] ?? m[4] ?? m[5];
       return { kind: 'passengers', count: c.count, age: years ? ageFromYears(Number(years)) : c.age, style: 'companion', who: c.who };
     },
     extendable: (_m, pending) => AGE_PENDING.test(pending),
@@ -497,7 +507,10 @@ export function mergeText(segments: Segment[]): Segment[] {
 // ---------------------------------------------------------------------------
 
 const PLACEHOLDER = '\u2022';
+/** Marks the time being resolved. */
 const SELF = '\u25C6';
+/** Marks another time of the same text: a hint word next to it belongs to that time. */
+const OTHER_TIME = '\u25C7';
 
 /**
  * @param hint role for a single station without any direction word, e.g. "start" when the
@@ -512,7 +525,7 @@ export function resolveRoles(segments: Segment[], entities: Map<string, Entity>,
     if (s.type === 'text') flat += s.text;
     else {
       positions.set(s.id, flat.length);
-      flat += PLACEHOLDER;
+      flat += entities.get(s.id)?.value.kind === 'time' ? OTHER_TIME : PLACEHOLDER;
     }
   }
 
@@ -559,23 +572,30 @@ export function resolveRoles(segments: Segment[], entities: Map<string, Entity>,
         const clauseBefore = before.split(/[.,;!?]|\sund\s|\saber\s|\sdann\s/iu).pop() ?? '';
         const clauseAfter = after.split(/[.,;!?]|\sund\s|\saber\s|\sdann\s/iu)[0] ?? '';
         // ◆ marks the time itself, • marks other entities: "bis •" (a station) is not an arrival hint.
-        const clause = `${clauseBefore}${SELF}${clauseAfter}`;
-        const arrival = clause.match(ARRIVAL_RE);
-        const departure = clause.match(DEPARTURE_RE);
-        let role: TimeRole = 'abfahrt';
-        let reason = 'Standardannahme: Abfahrt';
-        // Both kinds in one clause ("Abfahrt um 9, Ankunft spätestens …" without a comma):
-        // the word closer to the time wins.
-        const self = clauseBefore.length;
-        const distance = (m: RegExpMatchArray) => Math.abs((m.index ?? 0) + m[1].length / 2 - self);
-        if (arrival && (!departure || distance(arrival) < distance(departure))) {
-          role = 'ankunft';
-          reason = `Erkannt an „${arrival[1]}“`;
-        } else if (departure) {
-          reason = `Erkannt an „${departure[1]}“`;
+        // Both kinds in one text ("Abfahrt um 9 Ankunft spätestens …" without a comma): the word closer
+        // to the time wins.
+        const hint = (before: string, after: string) => {
+          const text = `${before}${SELF}${after}`;
+          const arrival = text.match(ARRIVAL_RE);
+          const departure = text.match(DEPARTURE_RE);
+          const distance = (m: RegExpMatchArray) => Math.abs((m.index ?? 0) + m[1].length / 2 - before.length);
+          if (arrival && (!departure || distance(arrival) < distance(departure))) return { role: 'ankunft' as TimeRole, word: arrival[1] };
+          if (departure) return { role: 'abfahrt' as TimeRole, word: departure[1] };
+          return null;
+        };
+        // The own clause first. Without a hint word there, the nearest other clause of the sentence
+        // counts, unless it has a time of its own: in "gegen 14:00, soll ich dort ankommen" the word
+        // follows after the comma, in "um 9 losfahren, um 14:00 …" "losfahren" belongs to 9.
+        const sentence = `${before.split(/[.!?;]/).pop() ?? ''}${SELF}${after.split(/[.!?;]/)[0] ?? ''}`;
+        const clauses = sentence.split(/,|\sund\s|\saber\s|\sdann\s/iu);
+        const own = clauses.findIndex((c) => c.includes(SELF));
+        const near = (d: number) => [clauses[own + d], clauses[own - d]].filter((c): c is string => !!c && !c.includes(OTHER_TIME));
+        let found = hint(clauseBefore, clauseAfter);
+        for (let d = 1; !found && d < clauses.length; d++) {
+          for (const c of near(d)) found = found ?? hint('', c);
         }
-        r.role = role;
-        r.reason = reason;
+        r.role = found?.role ?? 'abfahrt';
+        r.reason = found ? `Erkannt an „${found.word}“` : 'Standardannahme: Abfahrt';
       }
     }
 

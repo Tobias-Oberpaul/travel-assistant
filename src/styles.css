@@ -266,6 +266,7 @@ button {
   margin: 0;
   padding: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* entries never grow wider than the panel; long names end with … */
   gap: 2px;
 }
 .sidebar__item {
@@ -298,25 +299,17 @@ button {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-/* Rename and delete sit on the item itself, over the end of the name, and show on hover or focus. */
+/* Rename and delete follow the name on hover or keyboard focus; they take room from the name, which
+   then ends with "…", instead of covering it with a background of their own. */
 .sidebar__actions {
-  position: absolute;
-  right: 4px;
-  display: flex;
+  display: none;
+  flex: none;
   gap: 2px;
-  padding-left: 18px;
-  border-radius: 10px;
-  background: linear-gradient(to right, transparent, var(--sidebar-hover, #ececed) 14px);
-  opacity: 0;
-  pointer-events: none;
+  padding-right: 4px;
 }
 .sidebar__item:hover .sidebar__actions,
 .sidebar__item:focus-within .sidebar__actions {
-  opacity: 1;
-  pointer-events: auto;
-}
-.sidebar__item--active .sidebar__actions {
-  --sidebar-hover: #e4e4e6;
+  display: flex;
 }
 .sidebar__action {
   display: inline-flex;
@@ -331,7 +324,6 @@ button {
   cursor: pointer;
 }
 .sidebar__action:hover {
-  background: rgb(0 0 0 / 0.07);
   color: var(--text);
 }
 .sidebar__action--danger:hover,
@@ -341,6 +333,20 @@ button {
 .sidebar__action--confirm {
   padding-right: 8px;
   font-weight: 500;
+}
+/* Names and buttons share one tooltip, fixed on the page (the list is clipped), in the look of .tip. */
+.tip.sidebar__tip {
+  position: fixed;
+  display: inline-flex;
+  right: auto;
+  bottom: auto;
+  transform: none;
+  width: max-content;
+  max-width: 280px;
+  white-space: normal;
+  padding: 6px 10px;
+  pointer-events: none;
+  z-index: 30;
 }
 /* Renaming turns the item itself into the field: same box, radius, font and text position as
    .sidebar__open (1 px border + 7/9 px padding = its 8/10 px padding), so only the surface changes. */
@@ -369,8 +375,7 @@ button {
 }
 @media (hover: none) {
   .sidebar__actions {
-    opacity: 1;
-    pointer-events: auto;
+    display: flex;
   }
 }
 @media (max-width: 720px) {

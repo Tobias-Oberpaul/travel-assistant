@@ -47,6 +47,32 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, onSele
     setRenaming(id);
   };
 
+  // One tooltip for names and buttons, fixed on the page: inside the list it would be cut off by the
+  // clip that hides the list while the panel slides. It waits a little so moving through the list
+  // does not flash; once one is shown, the next one follows at once.
+  const [tip, setTip] = useState<{ text: string; left: number; top: number } | null>(null);
+  const tipTimer = useRef(0);
+  const tipShown = useRef(false);
+  tipShown.current = !!tip;
+  const showTip = (el: HTMLElement, text: string) => {
+    window.clearTimeout(tipTimer.current);
+    const r = el.getBoundingClientRect();
+    const place = () => setTip({ text, left: Math.round(r.left), top: Math.round(r.bottom + 6) });
+    if (tipShown.current) place();
+    else tipTimer.current = window.setTimeout(place, 350);
+  };
+  const hideTip = () => {
+    window.clearTimeout(tipTimer.current);
+    setTip(null);
+  };
+  useEffect(() => () => window.clearTimeout(tipTimer.current), []);
+  /** Hover, and keyboard focus (not a mouse click), show the tooltip. */
+  const tipFor = (text: string) => ({
+    onMouseEnter: (e: React.MouseEvent<HTMLElement>) => showTip(e.currentTarget, text),
+    onMouseLeave: hideTip,
+    onFocus: (e: React.FocusEvent<HTMLElement>) => e.currentTarget.matches(':focus-visible') && showTip(e.currentTarget, text),
+  });
+
   const finishRename = (id: string, value: string | null) => {
     if (renamingRef.current !== id) return;
     renamingRef.current = null;
@@ -72,7 +98,7 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, onSele
       </button>
       {/* Clips the list while the panel slides; the toggle's tooltip stays outside the clip. */}
       <div className="sidebar__clip" inert={collapsed}>
-      <nav className="sidebar__inner" id="trip-list">
+      <nav className="sidebar__inner" id="trip-list" onScroll={hideTip}>
         <h2 className="sidebar__title">Reisen</h2>
         <ul className="sidebar__list">
           {trips.map((t) => (
@@ -97,12 +123,36 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, onSele
                 />
               ) : (
                 <>
-                  <button type="button" className="sidebar__open" aria-current={t.id === activeId ? 'true' : undefined} onClick={() => onSelect(t.id)} onDoubleClick={() => startRename(t.id)}>
+                  <button
+                    type="button"
+                    className="sidebar__open"
+                    aria-current={t.id === activeId ? 'true' : undefined}
+                    onClick={() => {
+                      hideTip();
+                      onSelect(t.id);
+                    }}
+                    onDoubleClick={() => {
+                      hideTip();
+                      startRename(t.id);
+                    }}
+                    onBlur={hideTip}
+                    {...tipFor(t.title)}
+                  >
                     <span className="sidebar__name">{t.title}</span>
                   </button>
                   <span className={`sidebar__actions${confirming === t.id ? ' sidebar__actions--confirm' : ''}`}>
                     {confirming !== t.id && (
-                      <button type="button" className="sidebar__action" aria-label={`${t.title} umbenennen`} title="Umbenennen" onClick={() => startRename(t.id)}>
+                      <button
+                        type="button"
+                        className="sidebar__action"
+                        aria-label={`${t.title} umbenennen`}
+                        onClick={() => {
+                          hideTip();
+                          startRename(t.id);
+                        }}
+                        onBlur={hideTip}
+                        {...tipFor('Umbenennen')}
+                      >
                         <Icon name="pencil" size={15} />
                       </button>
                     )}
@@ -110,9 +160,20 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, onSele
                       type="button"
                       className={`sidebar__action sidebar__action--danger${confirming === t.id ? ' sidebar__action--confirm' : ''}`}
                       aria-label={confirming === t.id ? `${t.title} endgültig löschen` : `${t.title} löschen`}
-                      title={confirming === t.id ? 'Endgültig löschen' : 'Löschen'}
-                      onClick={() => (confirming === t.id ? onDelete(t.id) : setConfirming(t.id))}
-                      onBlur={() => setConfirming((c) => (c === t.id ? null : c))}
+                      onClick={(e) => {
+                        if (confirming === t.id) {
+                          hideTip();
+                          onDelete(t.id);
+                        } else {
+                          setConfirming(t.id);
+                          showTip(e.currentTarget, 'Zum Löschen noch einmal klicken');
+                        }
+                      }}
+                      onBlur={() => {
+                        hideTip();
+                        setConfirming((c) => (c === t.id ? null : c));
+                      }}
+                      {...tipFor(confirming === t.id ? 'Endgültig löschen' : 'Löschen')}
                     >
                       <Icon name="trash" size={15} />
                       {confirming === t.id && <span>Löschen?</span>}
@@ -125,6 +186,11 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, onSele
         </ul>
       </nav>
       </div>
+      {tip && (
+        <span className="tip sidebar__tip" style={{ left: tip.left, top: tip.top }} aria-hidden="true">
+          {tip.text}
+        </span>
+      )}
     </aside>
   );
 }

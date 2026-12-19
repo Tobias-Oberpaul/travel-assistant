@@ -3,7 +3,7 @@ How a turning 3D icon is rendered from an arbitrary SVG.
 
 Status: proposed
 
-Scope: [`icon-3d.js`](icon-3d.js). Chosen by the agent when building the tool on the user's request (a small isolated tool; a high-quality icon or logo at the top right that also serves as a loading placeholder). Not confirmed by the user yet.
+Scope: [`icon-3d.js`](icon-3d.js). Chosen by the agent when building the tool on the user's request (a small isolated tool; a high-quality icon or logo in the header that also serves as a loading placeholder). Not confirmed by the user yet.
 
 ## Question
 

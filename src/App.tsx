@@ -393,7 +393,7 @@ export function App() {
       const gap = 6;
       const needed = items.reduce((w, li) => w + li.offsetWidth, 0) + gap * (items.length - 1);
       const title = header.querySelector('h1')!.offsetWidth;
-      const action = header.querySelector<HTMLElement>('.app__actions')!.offsetWidth;
+      const action = header.querySelector<HTMLElement>('.app__new')!.offsetWidth;
       const style = getComputedStyle(header);
       const free = header.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - title - action - 2 * 24;
       setHeaderStacked(needed > free);
@@ -459,17 +459,15 @@ export function App() {
       </div>
       <header ref={headerRef} className={`app__header${hasConversation ? ' app__header--trip' : ''}${headerStacked ? ' app__header--stacked' : ''}`}>
         <h1>
+          <Logo3D loading={trip.offersStatus === 'loading' || dictation.status === 'loading-model' || dictation.status === 'transcribing'} />
           Bahnreise planen
         </h1>
         {hasConversation && (
           <TripBar trip={trip} facts={facts} sources={thread.sources} openKey={picker?.barKey} onOpen={openBarTag} />
         )}
-        <div className="app__actions">
-          <button type="button" className="link-button app__new" onClick={reset} disabled={!hasConversation}>
-            <Icon name="plus" size={16} /> Neue Reise
-          </button>
-          <Logo3D loading={trip.offersStatus === 'loading' || dictation.status === 'loading-model' || dictation.status === 'transcribing'} />
-        </div>
+        <button type="button" className="link-button app__new" onClick={reset} disabled={!hasConversation}>
+          <Icon name="plus" size={16} /> Neue Reise
+        </button>
       </header>
 
       <main className="chat" ref={scrollRef} aria-label="Unterhaltung">

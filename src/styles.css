@@ -158,14 +158,9 @@ button {
   white-space: nowrap;
 }
 
-.app__actions {
+.app__new {
   grid-area: action;
   justify-self: end;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.app__new {
   white-space: nowrap;
 }
 .logo3d {

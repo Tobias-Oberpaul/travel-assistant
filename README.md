@@ -2,7 +2,7 @@
 
 A train-trip planner that feels like an AI chat but understands German and English free text with rules, not a language model.
 
-> Status: exploration, published as a website on GitHub Pages (built and deployed by `.github/workflows/pages.yml` on every push to `main`).
+> Status: exploration, prepared for GitHub Pages (`.github/workflows/pages.yml`, started by hand until Pages is enabled for the repository).
 
 ## What it does
 

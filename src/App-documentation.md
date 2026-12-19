@@ -1,7 +1,7 @@
 # App
 Chat shell: message history, trip bar, composer, tag picker and tooltip.
 
-`App.tsx` stores the messages and derives everything else on render: the thread with all replies and the final facts ([`thread.ts`](engine/thread.ts)), the `Trip` ([`trip.ts`](engine/trip.ts)) for the trip bar and completion.
+`App.tsx` holds all trips in one store ([chats](store/chats-documentation.md): `chats`, `activeId`, saved to local storage on every change) and derives everything else from the messages of the open trip on render: the thread with all replies and the final facts ([`thread.ts`](engine/thread.ts)), the `Trip` ([`trip.ts`](engine/trip.ts)) for the trip bar and completion.
 
 - Message ids (and entity ids in [`recognize.ts`](engine/recognize.ts)) are random UUIDs. Observation: module-level counters restarted on hot reload while the chat state survived, which created duplicate ids, doubled messages and a stuck typing indicator.
 - Adjustments are sent as messages; `lastResult` marks the newest result, older results render `superseded` (text only, no connection list).
@@ -18,9 +18,11 @@ Chat shell: message history, trip bar, composer, tag picker and tooltip.
 - Only the latest assistant message shows answer chips; older ones remain as history.
 - The start screen shows example cards under the input ([ExampleStack](components/ExampleStack-documentation.md)) as long as the chat is empty. A card types its example through `EditorHandle.play` (`tryExample`) and does not send it.
 
+- Trips: `newTrip` (header "Neue Reise", the title button and the `reset` chip) adds a start screen unless the open trip is one already; `openTrip` removes a start screen that was left; `renameTrip` and `deleteTrip` come from the [TripSidebar](components/TripSidebar-documentation.md), which slides in while `chats.length > 1`. Entering a trip resets the composer, the picker and the tooltip and jumps to the end without smooth scrolling (`enterTrip`). The reply timer of a sent message updates the trip it was sent in (`chatId`), not the one that is open when it fires. The automatic name (`autoTitle`) comes from the start and destination facts of the open trip.
+- The title is a button next to the logo: click starts a new trip, hover sets `hovering` on the logo.
 ## Relevant product requirements
 
-- [REQ-TRIP-04](../requirements.md#req-trip-04-change-a-tag-through-a-searchable-select), [REQ-TRIP-08](../requirements.md#req-trip-08-summary-of-the-trip), [REQ-TRIP-07](../requirements.md#req-trip-07-real-timetable-from-open-data-only) (attribution), [REQ-TRIP-09](../requirements.md#req-trip-09-real-chat-with-visible-history) (also the start screen).
+- [REQ-TRIP-04](../requirements.md#req-trip-04-change-a-tag-through-a-searchable-select), [REQ-TRIP-08](../requirements.md#req-trip-08-summary-of-the-trip), [REQ-TRIP-07](../requirements.md#req-trip-07-real-timetable-from-open-data-only) (attribution), [REQ-TRIP-09](../requirements.md#req-trip-09-real-chat-with-visible-history) (also the start screen), [REQ-TRIP-22](../requirements.md#req-trip-22-several-trips-saved-in-the-browser), [REQ-TRIP-23](../requirements.md#req-trip-23-trips-panel).
 
 `App.decision-sources-popup.md` records where the required data attribution and the repository link are shown.
 

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { MeshGradient } from '@paper-design/shaders-react';
 
 /** The palette of the orb; the static fallback in `styles.css` (`.agent-orb`) uses the same colors. */
@@ -18,20 +18,31 @@ export function AgentAvatar({ container, busy, watch }: { container: RefObject<H
   const [spot, setSpot] = useState<Spot | null>(null);
   const placed = useRef(false);
 
-  useLayoutEffect(() => {
+  // Not a layout effect: when the orb mounts together with its container (page load, opening a trip),
+  // the container's ref is only set after the layout effects of its children have run.
+  useEffect(() => {
     const box = container.current;
     if (!box) return;
     const measure = () => {
       const slots = box.querySelectorAll<HTMLElement>('.msg--assistant .msg__avatar');
       const slot = slots[slots.length - 1];
-      // offsetLeft/offsetTop ignore the entry animation (a transform) of the message.
-      const next = slot && slot.offsetParent === box ? { x: slot.offsetLeft, y: slot.offsetTop } : null;
-      setSpot((prev) => (prev && next && prev.x === next.x && prev.y === next.y ? prev : next));
+      // Rects, not offsetLeft/offsetParent: while a message flies in (a transform animation) the browser
+      // reports the message as the offset parent and the measurement would fail, hiding the orb.
+      const base = box.getBoundingClientRect();
+      const r = slot?.getBoundingClientRect();
+      const next = r ? { x: Math.round(r.left - base.left), y: Math.round(r.top - base.top) } : null;
+      // A missing slot keeps the last spot: the orb never vanishes between two measurements.
+      setSpot((prev) => (!next || (prev && prev.x === next.x && prev.y === next.y) ? prev : next));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(box);
-    return () => observer.disconnect();
+    // The entry animation of a message moves it by a few px; measure again when it has settled.
+    box.addEventListener('animationend', measure);
+    return () => {
+      observer.disconnect();
+      box.removeEventListener('animationend', measure);
+    };
   }, [container, watch]);
 
   // The first placement must not slide in from the corner.

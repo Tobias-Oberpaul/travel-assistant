@@ -2,6 +2,8 @@
 export function parseSvg(markup: string, color?: string | null): { box: number[]; svg: SVGSVGElement };
 
 export class Icon3D extends HTMLElement {
+  /** Counts as hovered (needs `interact` with `hover`), e.g. while a label next to the icon is hovered. */
+  hovering: boolean;
   /** Spins fast, for use as a loading placeholder. */
   loading: boolean;
   mode: 'swing' | 'spin' | 'follow' | 'static';

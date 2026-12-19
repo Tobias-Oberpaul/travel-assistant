@@ -6,8 +6,10 @@ import { ExampleStack } from './components/ExampleStack';
 import { Logo3D } from './components/Logo3D';
 import { Icon } from './components/Icons';
 import { TagPicker } from './components/TagPicker';
+import { TripSidebar } from './components/TripSidebar';
 import { TravellersDialog } from './components/TravellersDialog';
 import { TripBar, type EmptySlot, type TripBarTarget } from './components/TripBar';
+import { STATION_BY_ID } from './data/stations';
 import { ATTRIBUTION_URL, getVersion, retryFailed, subscribe } from './data/transitous';
 import { type Chip, type LocationStatus } from './engine/assistant';
 import { parseMessage } from './engine/conversation';
@@ -21,17 +23,12 @@ import type { Entity, EntityValue, ResolvedEntity, Segment, StationRole, TimeRol
 import { correctStations } from './dictation/correct';
 import { useDictation } from './dictation/useDictation';
 import { useLocation } from './hooks/useLocation';
+import { byRecent, chatTitle, createChat, hasConversation as chatStarted, loadChats, newMessageId as nextId, saveChats, withoutEmpty, type Chat } from './store/chats';
 
 const REPO_URL = 'https://github.com/Tobias-Oberpaul/travel-assistant';
 
 
 const TYPING_MS = 650;
-
-// Random ids, not a module counter: hot reload re-runs this module and would restart a counter
-// while the chat state survives, which produced duplicate ids (doubled messages, stuck typing).
-const nextId = () => `m-${crypto.randomUUID()}`;
-
-const initialMessages = (): StoredMessage[] => [{ id: nextId(), role: 'assistant', typing: false }];
 
 /**
  * Which tag the picker edits: one in the composer, one in a sent message (also when opened from
@@ -47,7 +44,32 @@ export function App() {
   const editor = useRef<EditorHandle>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
-  const [messages, setMessages] = useState<StoredMessage[]>(initialMessages);
+  // All trips live in one store (saved in localStorage); the open one provides `messages`.
+  const [store, setStore] = useState(loadChats);
+  const { chats, activeId } = store;
+  const activeRef = useRef(activeId);
+  activeRef.current = activeId;
+  const messages = (chats.find((c) => c.id === activeId) ?? chats[0]).messages;
+  const updateChat = useCallback(
+    (chatId: string, fn: (c: Chat) => Chat) =>
+      setStore((s) => {
+        let changed = false;
+        const next = s.chats.map((c) => {
+          if (c.id !== chatId) return c;
+          const n = fn(c);
+          changed ||= n !== c;
+          return n;
+        });
+        return changed ? { ...s, chats: next } : s;
+      }),
+    [],
+  );
+  /** Changes the messages of the open trip. */
+  const setMessages = useCallback(
+    (fn: (list: StoredMessage[]) => StoredMessage[]) => updateChat(activeRef.current, (c) => ({ ...c, messages: fn(c.messages), updatedAt: Date.now() })),
+    [updateChat],
+  );
+  useEffect(() => saveChats(store), [store]);
   const [doc, setDoc] = useState<DocState>({ segments: [], resolved: new Map(), created: [] });
   const docRef = useRef(doc);
   docRef.current = doc;
@@ -57,6 +79,7 @@ export function App() {
   const [playing, setPlaying] = useState(false);
   const [travellersOpen, setTravellersOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [titleHover, setTitleHover] = useState(false); // the title next to the logo makes it spin too
   const infoRef = useRef<HTMLDivElement>(null);
   // Click outside closes the sources popup.
   useEffect(() => {
@@ -137,7 +160,8 @@ export function App() {
       return;
     }
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollTo({ top: el.scrollHeight, behavior: reduced ? 'auto' : 'smooth' });
+    el.scrollTo({ top: el.scrollHeight, behavior: reduced || jumpToEnd.current ? 'auto' : 'smooth' });
+    jumpToEnd.current = false;
   }, [count, messages]);
 
   /** Adds the user message and, after a short typing phase, the (derived) reply. */
@@ -146,14 +170,15 @@ export function App() {
       if (!segments.some((s) => s.type === 'entity' || s.text.trim())) return;
       const user: StoredUserMessage = { id: nextId(), role: 'user', segments, entities: new Map(entities.map((e) => [e.id, e])), hint: roleHint };
       const botId = nextId();
+      const chatId = activeRef.current; // the user may open another trip while the reply is typing
       setMessages((list) => [...list, user, { id: botId, role: 'assistant', typing: true }]);
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       window.setTimeout(
-        () => setMessages((list) => list.map((m) => (m.id === botId && m.role === 'assistant' ? { ...m, typing: false } : m))),
+        () => updateChat(chatId, (c) => ({ ...c, messages: c.messages.map((m) => (m.id === botId && m.role === 'assistant' ? { ...m, typing: false } : m)) })),
         reduced ? 0 : TYPING_MS,
       );
     },
-    [roleHint],
+    [roleHint, setMessages, updateChat],
   );
 
   const onSubmit = useCallback(
@@ -172,13 +197,53 @@ export function App() {
     [send],
   );
 
-  const reset = () => {
+  // ------------------------------------------------------------ trips
+
+  const jumpToEnd = useRef(false);
+  /** Whatever belongs to the trip that was open is dropped when another one opens. */
+  const enterTrip = () => {
     editor.current?.reset();
     setPicker(null);
-    setMessages(initialMessages());
+    setTooltip(null);
     setPlaying(false);
+    jumpToEnd.current = true;
     editor.current?.focus();
   };
+
+  /** A new trip (the start screen). An open trip that was never started is already that. */
+  const newTrip = () => {
+    const open = chats.find((c) => c.id === activeId);
+    if (open && !chatStarted(open)) return editor.current?.focus();
+    const fresh = createChat();
+    setStore((s) => ({ chats: [fresh, ...s.chats], activeId: fresh.id }));
+    enterTrip();
+  };
+
+  const openTrip = (id: string) => {
+    if (id === activeId) return;
+    setStore((s) => ({ chats: withoutEmpty(s.chats, id), activeId: id }));
+    enterTrip();
+  };
+
+  const renameTrip = (id: string, title: string) => updateChat(id, (c) => (c.title === (title.trim() || undefined) ? c : { ...c, title: title.trim() || undefined }));
+
+  const deleteTrip = (id: string) => {
+    setStore((s) => {
+      const rest = s.chats.filter((c) => c.id !== id);
+      if (id !== s.activeId) return { ...s, chats: rest };
+      const next = byRecent(rest)[0] ?? createChat();
+      return { chats: rest.length ? rest : [next], activeId: next.id };
+    });
+    if (id === activeId) enterTrip();
+  };
+
+  // The trip's automatic name: its stations.
+  const nameOf = (id?: string) => (id ? STATION_BY_ID.get(id)?.name : undefined);
+  const autoTitle =
+    facts.start && facts.ziel ? `${nameOf(facts.start)} → ${nameOf(facts.ziel)}` : facts.ziel ? `Nach ${nameOf(facts.ziel)}` : facts.start ? `Ab ${nameOf(facts.start)}` : undefined;
+  useEffect(() => {
+    if (autoTitle) updateChat(activeId, (c) => (c.autoTitle === autoTitle ? c : { ...c, autoTitle }));
+  }, [autoTitle, activeId, updateChat]);
 
   /** Starting point of an empty picker: nearby station, current day, best-offer time. */
   const suggestFor = (slot: EmptySlot): EntityValue =>
@@ -217,7 +282,7 @@ export function App() {
         );
       });
     }
-    else if (a.type === 'reset') reset();
+    else if (a.type === 'reset') newTrip();
   };
 
   /** Types an example into the composer so the tags appear; the user sends it with Enter. */
@@ -421,6 +486,15 @@ export function App() {
         : null;
 
   return (
+    <div className="shell">
+      <TripSidebar
+        trips={byRecent(chats).map((c) => ({ id: c.id, title: chatTitle(c) }))}
+        activeId={activeId}
+        open={chats.length > 1}
+        onSelect={openTrip}
+        onRename={renameTrip}
+        onDelete={deleteTrip}
+      />
     <div className={`app${hasConversation ? '' : ' app--start'}`}>
       <div className="info" ref={infoRef} onKeyDown={(e) => e.key === 'Escape' && infoOpen && (e.stopPropagation(), setInfoOpen(false))}>
         {infoOpen && (
@@ -461,13 +535,21 @@ export function App() {
       </div>
       <header ref={headerRef} className={`app__header${hasConversation ? ' app__header--trip' : ''}${headerStacked ? ' app__header--stacked' : ''}`}>
         <h1>
-          <Logo3D loading={trip.offersStatus === 'loading' || dictation.status === 'loading-model' || dictation.status === 'transcribing'} />
-          Bahnreise planen
+          <Logo3D hovering={titleHover} loading={trip.offersStatus === 'loading' || dictation.status === 'loading-model' || dictation.status === 'transcribing'} />
+          <button
+            type="button"
+            className="app__home"
+            onClick={newTrip}
+            onPointerEnter={() => setTitleHover(true)}
+            onPointerLeave={() => setTitleHover(false)}
+          >
+            Bahnreise planen
+          </button>
         </h1>
         {hasConversation && (
           <TripBar trip={trip} facts={facts} sources={thread.sources} openKey={picker?.barKey} onOpen={openBarTag} />
         )}
-        <button type="button" className="link-button app__new" onClick={reset} disabled={!hasConversation}>
+        <button type="button" className="link-button app__new" onClick={newTrip} disabled={!hasConversation}>
           <Icon name="plus" size={16} /> Neue Reise
         </button>
       </header>
@@ -499,7 +581,7 @@ export function App() {
             ),
           )}
           {lastAssistant && lastAssistant.reply.topic !== 'welcome' && (
-            <AgentAvatar container={chatInner} busy={!!lastAssistant.typing || !!lastAssistant.reply.pending} watch={`${thread.items.length}:${lastAssistant.id}`} />
+            <AgentAvatar key={activeId} container={chatInner} busy={!!lastAssistant.typing || !!lastAssistant.reply.pending} watch={`${activeId}:${thread.items.length}:${lastAssistant.id}`} />
           )}
         </div>
       </main>
@@ -620,6 +702,7 @@ export function App() {
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
       </div>
+    </div>
     </div>
   );
 }

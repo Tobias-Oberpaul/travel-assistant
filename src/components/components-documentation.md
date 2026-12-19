@@ -14,4 +14,5 @@ React UI components: the tag editor used as chat composer, its searchable picker
 - Group [TagPicker](TagPicker-documentation.md) — Popover select with search that changes the value or role of one tag.
 - Group [TravellersDialog](TravellersDialog-documentation.md) — Modal editor for travellers: one row per group with count, age group and one discount card per platform.
 - Group [TripBar](TripBar-documentation.md) — Always-visible trip state: only what was said, mirroring the tags in the chat; centered, also when wrapped.
+- Group [TripSidebar](TripSidebar-documentation.md) — The panel at the left that lists the trips.
 <!-- resource-bound:index:end -->

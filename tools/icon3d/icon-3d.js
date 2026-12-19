@@ -40,6 +40,8 @@
 //   interact Space-separated: `hover` spins while the pointer is over the icon, `drag` lets the user
 //            grab and turn it freely (with a little inertia); afterwards it eases back to its pose.
 //   hover-speed  Seconds per turn while hovered (default 3).
+//   hovering Boolean: counts as hovered although the pointer is elsewhere (for a label next to the icon
+//            that should make it spin too). Needs `interact` to contain `hover`.
 //   loading  Boolean: spins fast whatever the mode, for use as a loading placeholder.
 //   loading-speed  Seconds per turn while loading (default 1.4).
 //
@@ -124,7 +126,7 @@ function tubeify(svg, thickness) {
 }
 
 export class Icon3D extends HTMLElement {
-  static observedAttributes = ['src', 'svg', 'size', 'depth', 'layers', 'color', 'shine', 'profile', 'thickness', 'gloss', 'contrast', 'fan', 'mode', 'speed', 'tilt', 'angle', 'elevation', 'interact', 'hover-speed', 'loading', 'loading-speed'];
+  static observedAttributes = ['src', 'svg', 'size', 'depth', 'layers', 'color', 'shine', 'profile', 'thickness', 'gloss', 'contrast', 'fan', 'mode', 'speed', 'tilt', 'angle', 'elevation', 'interact', 'hover-speed', 'hovering', 'loading', 'loading-speed'];
 
   #root = this.attachShadow({ mode: 'open' });
   #scene = null;
@@ -151,6 +153,12 @@ export class Icon3D extends HTMLElement {
   }
   set loading(v) {
     this.toggleAttribute('loading', !!v);
+  }
+  get hovering() {
+    return this.hasAttribute('hovering');
+  }
+  set hovering(v) {
+    this.toggleAttribute('hovering', !!v);
   }
   get mode() {
     return this.getAttribute('mode') || 'swing';
@@ -379,7 +387,7 @@ export class Icon3D extends HTMLElement {
       let period = 0; // > 0: turning continuously
       if (!reduced) {
         if (this.loading) period = num(this.getAttribute('loading-speed'), 1.4);
-        else if (this.#hover && this.#can('hover')) period = num(this.getAttribute('hover-speed'), 3);
+        else if ((this.#hover || this.hasAttribute('hovering')) && this.#can('hover')) period = num(this.getAttribute('hover-speed'), 3);
         else if (this.mode === 'spin') period = speed;
         else if (this.mode === 'swing') {
           target = { rx: rest.rx + 3 * Math.sin((now / 1000 / speed) * 2 * Math.PI * 1.4), ry: tilt * Math.sin((now / 1000 / speed) * 2 * Math.PI) };

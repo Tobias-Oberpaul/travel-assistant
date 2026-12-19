@@ -7,7 +7,7 @@ import { LOGO_SETTINGS as S } from './Logo3D.settings';
 const THICKNESS = S.strokeWidth / (2 * (S.size / 24));
 
 /** The app logo as a flat, single-color icon of round lines that turns in space: it spins while hovered, can be grabbed and turned, and spins fast while something loads. */
-export function Logo3D({ loading = false }: { loading?: boolean }) {
+export function Logo3D({ loading = false, hovering = false }: { loading?: boolean; hovering?: boolean }) {
   const host = useRef<HTMLSpanElement>(null);
   const icon = useRef<HTMLElement | null>(null);
 
@@ -34,6 +34,7 @@ export function Logo3D({ loading = false }: { loading?: boolean }) {
 
   useEffect(() => {
     icon.current?.toggleAttribute('loading', loading);
+    icon.current?.toggleAttribute('hovering', hovering);
   });
 
   return <span ref={host} className="logo3d" style={{ width: S.size, height: S.size }} aria-hidden="true" />;

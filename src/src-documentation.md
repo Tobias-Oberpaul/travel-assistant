@@ -17,4 +17,5 @@ Data flows one way: [data](data/data-documentation.md) → [engine](engine/engin
 - Directory [editor/](editor/editor-documentation.md) — Bridge between the contentEditable DOM and the segment model used by the engine.
 - Directory [engine/](engine/engine-documentation.md) — Rule-based language layer: recognition, role resolution, completion, dates and display labels. No DOM, no network, no model.
 - Directory [hooks/](hooks/hooks-documentation.md) — React hooks for browser capabilities.
+- Directory [store/](store/store-documentation.md) — Browser-side state that outlives a page load.
 <!-- resource-bound:index:end -->

@@ -22,9 +22,11 @@ Commands: `npm run dev` (local server), `npm run build` (type check + bundle), `
 - Group [README](README-documentation.md) — Entry point for people opening the repository.
 - Group [datenschutz](datenschutz-documentation.md) — Privacy policy of the website (German "Datenschutzerklärung").
 - Group [impressum](impressum-documentation.md) — Legal notice of the website (German "Impressum").
-- Group [index](index-documentation.md) — Vite HTML entry that mounts the React app.
+- Group [index](index-documentation.md) — Site root: sends visitors to the English page.
 - Group [package-lock](package-lock-documentation.md) — npm lockfile pinning the exact dependency tree.
 - Group [requirements](requirements-documentation.md) — Central product requirements with stable REQ-TRIP- IDs.
+- Directory [de/](de/de-documentation.md) — German app page, served under …/de/.
+- Directory [en/](en/en-documentation.md) — English app page, served under …/en/.
 - Directory [scripts/](scripts/scripts-documentation.md) — Local documentation tooling copied from the Product Assistant resource-bound-documentation skill.
 - Directory [src/](src/src-documentation.md) — Application source: React shell, UI components, editor bridge, recognition engine, the open-data station catalogue and the timetable client.
 - Directory [tools/](tools/tools-documentation.md) — Stand-alone helper tools of the project; nothing here is part of the app bundle unless the app imports it.

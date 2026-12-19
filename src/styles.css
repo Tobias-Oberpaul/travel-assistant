@@ -478,6 +478,10 @@ button {
 .msg {
   animation: msg-in 0.22s ease-out;
 }
+/* Opening a trip shows its history at once; only new messages fly in. */
+.chat__inner--quiet .msg {
+  animation: none;
+}
 
 @keyframes msg-in {
   from {

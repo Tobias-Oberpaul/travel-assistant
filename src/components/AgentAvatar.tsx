@@ -33,11 +33,21 @@ export function AgentAvatar({ container, busy, watch }: { container: RefObject<H
     const measure = () => {
       const slots = box.querySelectorAll<HTMLElement>('.msg--assistant .msg__avatar');
       const slot = slots[slots.length - 1];
-      // Rects, not offsetLeft/offsetParent: while a message flies in (a transform animation) the browser
-      // reports the message as the offset parent and the measurement would fail, hiding the orb.
-      const base = box.getBoundingClientRect();
-      const r = slot?.getBoundingClientRect();
-      const next = r ? { x: Math.round(r.left - base.left), y: Math.round(r.top - base.top) } : null;
+      // Layout offsets summed up to the container: they ignore transforms, so a message that is still
+      // flying in (msg-in) does not move the target and the orb lands once, without a correction hop.
+      // The chain is walked because a transformed message can itself be reported as offset parent.
+      let next: Spot | null = null;
+      if (slot) {
+        let x = 0;
+        let y = 0;
+        let el: HTMLElement | null = slot;
+        while (el && el !== box) {
+          x += el.offsetLeft;
+          y += el.offsetTop;
+          el = el.offsetParent as HTMLElement | null;
+        }
+        if (el === box) next = { x, y };
+      }
       // A missing slot keeps the last spot: the orb never vanishes between two measurements.
       setSpot((prev) => (!next || (prev && prev.x === next.x && prev.y === next.y) ? prev : next));
     };

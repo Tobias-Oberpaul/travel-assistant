@@ -8,6 +8,22 @@ import { complete } from '../src/engine/autocomplete';
 import { correctStations } from '../src/dictation/correct';
 import { setLang, type Lang } from '../src/i18n/lang';
 
+// "Today" is fixed to the day the expectations were recorded (Saturday, 2026-12-19, noon local
+// time), so "morgen", "Freitag" and "24.12." give the same dates on every day and in every time
+// zone. Observation (2026-12-20, 00:07 CET): with the real clock, 12 date cases differed after
+// midnight. The engine reads the clock only when called, so replacing Date here is early enough.
+const FIXED_NOW = new Date(2026, 11, 19, 12, 0).getTime();
+const RealDate = Date;
+globalThis.Date = class extends RealDate {
+  constructor(...args: ConstructorParameters<typeof Date> | []) {
+    if (args.length === 0) super(FIXED_NOW);
+    else super(...(args as ConstructorParameters<typeof Date>));
+  }
+  static now() {
+    return FIXED_NOW;
+  }
+} as DateConstructor;
+
 const DE = [
   'Morgen um 9 von Berlin nach München',
   'Am Freitag von Hamburg nach Wien, ankommen bis 18 Uhr',

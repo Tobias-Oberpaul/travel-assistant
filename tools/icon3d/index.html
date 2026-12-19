@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>icon-3d · SVG to turning 3D icon</title>
+    <style>
+      :root { color-scheme: light dark; --bg: #f4f4f5; --panel: #fff; --text: #141416; --muted: #5b5d63; --line: #dcdde0; --accent: #1455c0; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #151517; --panel: #1e1e21; --text: #f2f2f3; --muted: #a0a2a8; --line: #333338; } }
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 14px/1.45 ui-sans-serif, -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); }
+      main { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 16px; padding: 16px; min-height: 100vh; }
+      @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+      section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 12px; align-content: start; }
+      h1 { margin: 0; font-size: 16px; } h2 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+      p { margin: 0; color: var(--muted); }
+      textarea { width: 100%; min-height: 150px; resize: vertical; font: 12px/1.4 ui-monospace, Menlo, monospace; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: inherit; }
+      label { display: grid; grid-template-columns: 90px 1fr 48px; align-items: center; gap: 8px; }
+      label.plain { grid-template-columns: 90px 1fr; }
+      input[type='checkbox'] { justify-self: start; }
+      input[type='range'] { width: 100%; }
+      output { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+      select, input[type='color'], button { font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+      input[type='color'] { padding: 0; height: 30px; width: 54px; }
+      button { cursor: pointer; } button:hover { background: var(--bg); }
+      .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+      .stage { display: grid; place-items: center; min-height: 340px; border-radius: 12px; border: 1px solid var(--line); background: var(--stage, #fff); }
+      .sizes { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; padding: 4px 2px; }
+      .sizes figure { margin: 0; display: grid; gap: 6px; justify-items: center; color: var(--muted); font-size: 12px; }
+      pre { margin: 0; padding: 10px; border-radius: 10px; border: 1px solid var(--line); overflow: auto; font: 12px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
+      .error { color: #c62828; min-height: 1.4em; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section>
+        <h1>icon-3d</h1>
+        <p>Paste an SVG or open a file. It becomes a small 3D icon that can turn. Start with <code>npm run tool:icon3d</code>.</p>
+        <div class="row" id="examples"></div>
+        <textarea id="source" spellcheck="false" aria-label="SVG source"></textarea>
+        <div class="row">
+          <input id="file" type="file" accept=".svg,image/svg+xml" hidden />
+          <button id="open" type="button">Open SVG file …</button>
+        </div>
+        <div class="error" id="error" role="status"></div>
+
+        <h2>Shape</h2>
+        <label>Size <input id="size" type="range" min="16" max="240" step="1" value="160" /><output></output></label>
+        <label>Depth <input id="depth" type="range" min="0" max="0.5" step="0.01" value="0.16" /><output></output></label>
+        <label>Slices <input id="layers" type="range" min="0" max="64" step="1" value="0" /><output></output></label>
+        <label class="plain">Recolor <span class="row"><input id="recolor" type="checkbox" checked /><input id="color" type="color" value="#1455c0" /></span></label>
+        <label class="plain">Highlight <input id="shine" type="checkbox" checked /></label>
+
+        <h2>Motion</h2>
+        <label class="plain">Mode
+          <select id="mode"><option>swing</option><option>spin</option><option>follow</option><option>static</option></select>
+        </label>
+        <label>Speed <input id="speed" type="range" min="0.5" max="12" step="0.1" value="6" /><output></output></label>
+        <label>Tilt <input id="tilt" type="range" min="5" max="80" step="1" value="30" /><output></output></label>
+        <label>Angle <input id="angle" type="range" min="-180" max="180" step="1" value="-24" /><output></output></label>
+        <label class="plain">Background
+          <select id="bg"><option value="#ffffff">light</option><option value="#16161a">dark</option><option value="#fbfbfb">app</option></select>
+        </label>
+      </section>
+
+      <section>
+        <h2>Preview</h2>
+        <div class="stage" id="stage"><icon-3d id="big"></icon-3d></div>
+        <h2>Small sizes and loading placeholder</h2>
+        <div class="sizes" id="sizes">
+          <figure><icon-3d data-small="24"></icon-3d>24</figure>
+          <figure><icon-3d data-small="32"></icon-3d>32</figure>
+          <figure><icon-3d data-small="48"></icon-3d>48</figure>
+          <figure><icon-3d data-small="48" loading></icon-3d>loading</figure>
+        </div>
+        <h2>Use it</h2>
+        <pre id="snippet"></pre>
+        <div class="row"><button id="copy" type="button">Copy HTML</button><button id="download" type="button">Download SVG</button><span id="copied" class="error" style="color: var(--muted)"></span></div>
+      </section>
+    </main>
+
+    <script type="module">
+      import './icon-3d.js';
+
+      const $ = (id) => document.getElementById(id);
+      // Original example shapes; each is a plain SVG you could paste yourself.
+      const EXAMPLES = {
+        Train: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="currentColor" fill-rule="evenodd">
+  <path d="M18 3h12a10 10 0 0 1 10 10v16a10 10 0 0 1-10 10H18A10 10 0 0 1 8 29V13A10 10 0 0 1 18 3Z M17 9h14a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4Z M17 27a2.8 2.8 0 1 0 0 5.6A2.8 2.8 0 0 0 17 27Z M31 27a2.8 2.8 0 1 0 0 5.6A2.8 2.8 0 0 0 31 27Z"/>
+  <path d="M10 42h10a2 2 0 0 1 0 4H10a2 2 0 0 1 0-4Z M28 42h10a2 2 0 0 1 0 4H28a2 2 0 0 1 0-4Z"/>
+</svg>`,
+        'Route (stroke)': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 38c-5 0-8-3-8-7s3-7 8-7h13c4 0 7-2 7-6s-3-6-7-6H16"/><circle cx="12" cy="38" r="3.5"/><circle cx="16" cy="12" r="3.5"/>
+</svg>`,
+        Pin: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="currentColor" fill-rule="evenodd">
+  <path d="M24 3C14.6 3 7 10.4 7 19.6 7 31.5 24 45 24 45s17-13.5 17-25.4C41 10.4 33.4 3 24 3Zm0 12a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z"/>
+</svg>`,
+      };
+
+      const source = $('source');
+      const big = $('big');
+      const smalls = [...document.querySelectorAll('[data-small]')];
+
+      const examples = $('examples');
+      for (const name of Object.keys(EXAMPLES)) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = name;
+        b.onclick = () => { source.value = EXAMPLES[name]; update(); };
+        examples.append(b);
+      }
+
+      const outputs = { size: 'px', depth: '', layers: '', speed: 's', tilt: '°', angle: '°' };
+      const value = (id) => $(id).value;
+
+      function update() {
+        for (const [id, unit] of Object.entries(outputs)) $(id).parentElement.querySelector('output').textContent = id === 'layers' && value(id) === '0' ? 'auto' : value(id) + unit;
+        $('stage').style.setProperty('--stage', value('bg'));
+        const recolor = $('recolor').checked;
+        const set = (el, size) => {
+          el.setAttribute('svg', source.value);
+          el.setAttribute('size', size);
+          el.setAttribute('depth', value('depth'));
+          el.setAttribute('layers', value('layers') === '0' ? 'auto' : value('layers'));
+          if (recolor) el.setAttribute('color', value('color')); else el.removeAttribute('color');
+          el.setAttribute('shine', $('shine').checked ? 'on' : 'off');
+          el.setAttribute('mode', value('mode'));
+          el.setAttribute('speed', value('speed'));
+          el.setAttribute('tilt', value('tilt'));
+          el.setAttribute('angle', value('angle'));
+        };
+        set(big, value('size'));
+        for (const s of smalls) set(s, s.dataset.small);
+        $('error').textContent = '';
+        try {
+          const doc = new DOMParser().parseFromString(source.value, 'image/svg+xml');
+          if (doc.querySelector('parsererror') || doc.documentElement.localName !== 'svg') throw new Error('This is not a valid SVG.');
+        } catch (e) { $('error').textContent = e.message; }
+
+        const attrs = [`src="icon.svg"`, `size="${value('size')}"`, `depth="${value('depth')}"`];
+        if (value('layers') !== '0') attrs.push(`layers="${value('layers')}"`);
+        if (recolor) attrs.push(`color="${value('color')}"`);
+        attrs.push(`mode="${value('mode')}"`, `speed="${value('speed')}"`, `tilt="${value('tilt')}"`);
+        if (value('mode') === 'static') attrs.push(`angle="${value('angle')}"`);
+        if (!$('shine').checked) attrs.push('shine="off"');
+        $('snippet').textContent =
+          `<script type="module" src="icon-3d.js"><\/script>\n<icon-3d ${attrs.join(' ')}></icon-3d>\n\n` +
+          `<!-- Loading placeholder: add the attribute "loading" (spins fast); remove it to go back. -->`;
+      }
+
+      document.querySelectorAll('input, select, textarea').forEach((el) => el.addEventListener('input', update));
+      $('open').onclick = () => $('file').click();
+      $('file').onchange = async (e) => {
+        const f = e.target.files[0];
+        if (f) { source.value = await f.text(); update(); }
+      };
+      $('copy').onclick = async () => {
+        await navigator.clipboard.writeText($('snippet').textContent);
+        $('copied').textContent = 'copied';
+        setTimeout(() => ($('copied').textContent = ''), 1500);
+      };
+      $('download').onclick = () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([source.value], { type: 'image/svg+xml' }));
+        a.download = 'icon.svg';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      };
+      source.value = EXAMPLES.Train;
+      update();
+    </script>
+  </body>
+</html>

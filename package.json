@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "tool:icon3d": "vite tools/icon3d --port 5180",
     "docs:index": "node scripts/resource-bound-docs.mjs index",
     "docs:check": "node scripts/resource-bound-docs.mjs check",
     "docs:finish": "node scripts/resource-bound-finish.mjs"

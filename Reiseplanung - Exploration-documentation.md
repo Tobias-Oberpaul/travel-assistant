@@ -25,4 +25,5 @@ Commands: `npm run dev` (local server), `npm run build` (type check + bundle), `
 - Group [requirements](requirements-documentation.md) — Central product requirements with stable REQ-TRIP- IDs.
 - Directory [scripts/](scripts/scripts-documentation.md) — Local documentation tooling copied from the Product Assistant resource-bound-documentation skill.
 - Directory [src/](src/src-documentation.md) — Application source: React shell, UI components, editor bridge, recognition engine, the open-data station catalogue and the timetable client.
+- Directory [tools/](tools/tools-documentation.md) — Stand-alone helper tools of the project; nothing here is part of the app bundle unless the app imports it.
 <!-- resource-bound:index:end -->

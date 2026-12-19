@@ -10,6 +10,7 @@ Data flows one way: [data](data/data-documentation.md) → [engine](engine/engin
 - Group [App](App-documentation.md) — Chat shell: message history, trip bar, composer, tag picker and tooltip.
 - Group [main](main-documentation.md) — React entry point.
 - Group [styles](styles-documentation.md) — Global stylesheet with design tokens and all component styles.
+- Directory [assets/](assets/assets-documentation.md) — Static assets bundled into the app.
 - Directory [components/](components/components-documentation.md) — React UI components: the tag editor used as chat composer, its searchable picker, chat messages, the trip bar and icons.
 - Directory [data/](data/data-documentation.md) — Station catalogue (all German stations from open data) and the open-data timetable client.
 - Directory [dictation/](dictation/dictation-documentation.md) — Speech input for the composer: recording, local Whisper transcription and station-name correction.

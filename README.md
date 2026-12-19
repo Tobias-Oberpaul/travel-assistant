@@ -22,7 +22,7 @@ npm install
 npm run dev
 ```
 
-`npm run build` type-checks and bundles; `npm run --silent docs:finish` checks the documentation structure.
+`npm run tool:icon3d` opens the icon tool (SVG to turning 3D icon) in [tools/icon3d](tools/icon3d/icon3d-documentation.md). `npm run build` type-checks and bundles; `npm run --silent docs:finish` checks the documentation structure.
 
 ## Data sources and privacy
 

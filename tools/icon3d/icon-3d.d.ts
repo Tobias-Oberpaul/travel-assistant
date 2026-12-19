@@ -1,0 +1,14 @@
+// Types for icon-3d.js (a plain JavaScript module, so the app can import it under strict TypeScript).
+export function parseSvg(markup: string, color?: string | null): { box: number[]; svg: SVGSVGElement };
+
+export class Icon3D extends HTMLElement {
+  /** Spins fast, for use as a loading placeholder. */
+  loading: boolean;
+  mode: 'swing' | 'spin' | 'follow' | 'static';
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'icon-3d': Icon3D;
+  }
+}

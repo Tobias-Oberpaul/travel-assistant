@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { AssistantMessage, UserMessage } from './components/ChatMessage';
 import { Editor, type DocState, type EditorHandle } from './components/Editor';
 import { ExampleStack } from './components/ExampleStack';
+import { Logo3D } from './components/Logo3D';
 import { Icon } from './components/Icons';
 import { TagPicker } from './components/TagPicker';
 import { TravellersDialog } from './components/TravellersDialog';
@@ -392,7 +393,7 @@ export function App() {
       const gap = 6;
       const needed = items.reduce((w, li) => w + li.offsetWidth, 0) + gap * (items.length - 1);
       const title = header.querySelector('h1')!.offsetWidth;
-      const action = header.querySelector<HTMLElement>('.app__new')!.offsetWidth;
+      const action = header.querySelector<HTMLElement>('.app__actions')!.offsetWidth;
       const style = getComputedStyle(header);
       const free = header.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - title - action - 2 * 24;
       setHeaderStacked(needed > free);
@@ -463,9 +464,12 @@ export function App() {
         {hasConversation && (
           <TripBar trip={trip} facts={facts} sources={thread.sources} openKey={picker?.barKey} onOpen={openBarTag} />
         )}
-        <button type="button" className="link-button app__new" onClick={reset} disabled={!hasConversation}>
-          <Icon name="plus" size={16} /> Neue Reise
-        </button>
+        <div className="app__actions">
+          <button type="button" className="link-button app__new" onClick={reset} disabled={!hasConversation}>
+            <Icon name="plus" size={16} /> Neue Reise
+          </button>
+          <Logo3D loading={trip.offersStatus === 'loading' || dictation.status === 'loading-model' || dictation.status === 'transcribing'} />
+        </div>
       </header>
 
       <main className="chat" ref={scrollRef} aria-label="Unterhaltung">

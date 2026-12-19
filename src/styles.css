@@ -12,6 +12,9 @@
   /* Floating elements only: a few pixels, soft, even on all sides. */
   --shadow-float: 0 0 8px rgb(0 0 0 / 0.14);
   --ok: #0f7a35;
+  /* Destructive actions (delete). White on it has a contrast of about 6:1. */
+  --critical: #b3261e;
+  --critical-strong: #8e1d17;
   --ok-bg: #e3f5e8;
   --user-bubble: #e8f0fd;
   --radius: 14px;
@@ -110,7 +113,7 @@ button {
 }
 
 .link-button--danger:hover {
-  color: #b3261e;
+  color: var(--critical);
 }
 
 /* ------------------------------------------------------------------ app layout */
@@ -332,13 +335,19 @@ button {
 .sidebar__action:hover {
   color: var(--text);
 }
-.sidebar__action--danger:hover,
-.sidebar__action--confirm {
-  color: #b3261e;
+.sidebar__action--danger:hover {
+  color: var(--critical);
 }
-.sidebar__action--confirm {
-  padding-right: 8px;
-  font-weight: 500;
+/* The second click deletes for good: a solid critical button, clearly not the first click. */
+.sidebar__action--confirm,
+.sidebar__action--confirm:hover {
+  padding: 4px 9px 4px 7px;
+  background: var(--critical);
+  color: #fff;
+  font-weight: 600;
+}
+.sidebar__action--confirm:hover {
+  background: var(--critical-strong);
 }
 /* Names and buttons share one tooltip, fixed on the page (the list is clipped), in the look of .tip. */
 .tip.sidebar__tip {
@@ -1696,7 +1705,7 @@ button {
 }
 
 .dictation--error {
-  color: #b3261e;
+  color: var(--critical);
 }
 
 .dictation__dot {

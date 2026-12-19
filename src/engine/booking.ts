@@ -77,6 +77,15 @@ export function highlightDirective(offer: Offer): string {
   return `:~:text=${time(offer.dep)},${time(offer.arr)}`;
 }
 
+/**
+ * Search time for platforms that repeat it as text above the list (SBB, ÖBB): one minute before the
+ * departure. Observation (ÖBB timetable, 2026-12-19): with the departure itself, the first "10:16" on
+ * the page was the request summary ("Zeit: 10:16"), so the highlight ran from there to the arrival
+ * and marked a large block; one minute earlier, only the connection was marked, and it was still the
+ * first in the list.
+ */
+const searchTime = (offer: Offer) => Math.max(0, offer.dep - 1);
+
 /** SBB form encoding: spaces as "+", e.g. "Zürich+HB". */
 const sbbText = (s: string) => encodeURIComponent(s).replace(/%20/g, '+');
 
@@ -91,19 +100,22 @@ function sbbLink(from: Station, to: Station, iso: string, offer: Offer, opts: Of
   const single = travellers.length === 1 && travellers[0].count === 1 && travellers[0].age !== 'baby' && travellers[0].age !== 'kid' && !cardFor(travellers[0], 'sbb');
   if (!from.uic || !to.uic) return { url: SBB_BASE, platform: 'sbb', routePrefilled: false, travellersPrefilled: false };
   const stops = `${sbbText(from.name)}_I${from.uic}~${sbbText(to.name)}_I${to.uic}`;
-  const url = `${SBB_BASE}?stops=${stops}&day=${iso}&time=${hhmm(offer.dep, '_')}&moment=dep&reduction=none#${highlightDirective(offer)}`;
+  const url = `${SBB_BASE}?stops=${stops}&day=${iso}&time=${hhmm(searchTime(offer), '_')}&moment=dep&reduction=none#${highlightDirective(offer)}`;
   return { url, platform: 'sbb', routePrefilled: true, travellersPrefilled: single };
 }
 
 /**
- * Observation (tested with a request on 2026-12-19): `query.exe/dn?S=<from>&Z=<to>&date=dd.mm.yyyy&time=hh:mm&timesel=depart&start=1`
+ * Observation (tested with a request on 2026-12-19): `query.exe/dn?S=<from>!&Z=<to>!&date=dd.mm.yyyy&time=hh:mm&timesel=depart&start=1`
  * answers with the connections of that day and a "Ticket und Preise" link per connection.
  * The ÖBB ticket shop itself (`shop.oebbtickets.at`) shows no search parameters in its address.
  * Unknown: whether the ticket link keeps travellers or cards; they are not passed.
  */
 function oebbLink(from: Station, to: Station, iso: string, offer: Offer): BookingLink {
   const [y, m, d] = iso.split('-');
-  const url = `${OEBB_TIMETABLE}?S=${encodeURIComponent(from.name)}&Z=${encodeURIComponent(to.name)}&date=${d}.${m}.${y}&time=${hhmm(offer.dep, ':')}&timesel=depart&start=1#${highlightDirective(offer)}`;
+  // "!" asks for exactly this station. Observation (2026-12-19): without it, German names such as
+  // "München Hbf" stopped at "Ihre Eingabe ist nicht eindeutig" and no connections were shown.
+  const exact = (s: Station) => encodeURIComponent(`${s.name}!`);
+  const url = `${OEBB_TIMETABLE}?S=${exact(from)}&Z=${exact(to)}&date=${d}.${m}.${y}&time=${hhmm(searchTime(offer), ':')}&timesel=depart&start=1#${highlightDirective(offer)}`;
   return {
     url,
     platform: 'oebb',

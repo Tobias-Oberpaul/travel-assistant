@@ -27,5 +27,11 @@
     "esbuild": "0.28.2",
     "typescript": "5.9.3",
     "vite": "8.4.2"
-  }
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Tobias-Oberpaul/travel-assistant"
+  },
+  "homepage": "https://tobias-oberpaul.github.io/travel-assistant/"
 }

@@ -21,5 +21,5 @@ A ghost text button "Open Source" sits in the footer row below the composer, nex
 ## Consequences
 
 - Unknown: whether Transitous accepts a popup behind one click as "visible attribution". Revisit this before the repository or the app becomes public, and see the usage terms linked in [`transitous-documentation.md`](data/transitous-documentation.md).
-- Observation: the repository is private, so the link shows a 404 page to everyone without access until the first release.
+- The repository is public (MIT) since the release on 2026-12-19, so the link works for everyone.
 - New data sources need an entry in the popup.

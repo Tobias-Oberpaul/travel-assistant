@@ -1,9 +1,9 @@
 # Builds the site and publishes it on GitHub Pages on every push to main.
 name: Deploy to GitHub Pages
 
-# Manual until GitHub Pages is enabled for the repository (it needs a public repo or a paid plan);
-# then add `push: branches: [main]` so every push deploys.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

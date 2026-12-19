@@ -14,7 +14,7 @@ Start with `recognize.ts` for "a phrase is not recognised", `presentation.ts` fo
 - Group [dates](dates-documentation.md) — Local-date helpers and date formats in German and English.
 - Group [geo](geo-documentation.md) — Distance and nearest-station lookup on the local station catalogue.
 - Group [offers](offers-documentation.md) — Real connections from Transitous and the recommended connection; no prices.
-- Group [platforms](platforms-documentation.md) — Booking platforms (bahn.de, SBB, ÖBB) and the discount cards each one knows.
+- Group [platforms](platforms-documentation.md) — Booking platforms (DB, SBB, ÖBB) and the discount cards each one knows.
 - Group [presentation](presentation-documentation.md) — Labels, titles, tones and picker options for every entity kind.
 - Group [recognize](recognize-documentation.md) — Recognition engine for German and English free text, and the role resolver.
 - Group [rules-de](rules-de-documentation.md) — German recognition rules and the words that decide roles.

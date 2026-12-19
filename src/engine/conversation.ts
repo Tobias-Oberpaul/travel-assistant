@@ -28,6 +28,11 @@ export interface Facts {
   discountSaid?: PlatformId[];
   /** A group of unknown size was mentioned ("Familie"); the assistant asks who exactly travels. */
   travellersOpen?: string;
+  /**
+   * Only a count was said ("zu zweit", "two of us"): how many travel is known, their ages are not
+   * (two adults, or one adult with a child?). The assistant asks before the discount.
+   */
+  travellersAgesOpen?: number;
 }
 
 export const EMPTY_FACTS: Facts = { via: [], options: {} };
@@ -86,7 +91,12 @@ export function mergeFacts(prev: Facts, entities: ResolvedEntity[]): { facts: Fa
   // Travellers of this message replace the earlier ones; a lone BahnCard updates them.
   const group = entities.find((e) => e.value.kind === 'passengers' && e.value.style === 'group')?.value;
   const knownPeople = entities.some((e) => e.value.kind === 'passengers' && e.value.style !== 'group');
-  if (knownPeople) facts.travellersOpen = undefined;
+  if (knownPeople) {
+    facts.travellersOpen = undefined;
+    const people = entities.flatMap((e) => (e.value.kind === 'passengers' && e.value.style !== 'group' ? [e.value] : []));
+    const onlyCount = people.every((p) => p.style === 'zu' && !p.complete) && people[0].count >= 2;
+    facts.travellersAgesOpen = onlyCount ? people[0].count : undefined;
+  }
   else if (group?.kind === 'passengers') {
     facts.travellersOpen = group.who;
     changes.push({ text: `${L('mit', 'with')} ${whoLabel(group.who ?? '')}`, changed: false });
@@ -104,8 +114,13 @@ export function mergeFacts(prev: Facts, entities: ResolvedEntity[]): { facts: Fa
     }
     // Only acknowledge what was actually said: "allein" is not "ohne Ermäßigung".
     const saysPeople = knownPeople;
-    const text = [saysPeople && travellersSummary(travellers), saysDiscount && discountsSummary(travellers)].filter(Boolean).join(', ');
-    changes.push({ text, changed: !!prev.travellers && saysPeople });
+    // "zu zweit" is acknowledged as said, not as "2 Personen (27–64)": the ages are still open.
+    const people = facts.travellersAgesOpen
+      ? labelFor({ kind: 'passengers', count: facts.travellersAgesOpen, age: 'adult', style: 'zu' })
+      : travellersSummary(travellers);
+    const text = [saysPeople && people, saysDiscount && discountsSummary(travellers)].filter(Boolean).join(', ');
+    // Answering the open ages of "zu zweit" completes the earlier statement, it does not change it.
+    changes.push({ text, changed: !!prev.travellers && saysPeople && !prev.travellersAgesOpen });
     facts.travellers = travellers;
   }
   if (newVia.length) facts.via = newVia; // a new route replaces earlier stops

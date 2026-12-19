@@ -194,7 +194,7 @@ export function AssistantMessage({ enter, intro, reply: full, typing, active, su
             )}
             {reply.offers && (
               <p className="offers__note">
-                {L('Preise und Buchung auf', 'Prices and booking on')} {platformName(reply.offers.platform)}
+                {L('Preise und Buchung bei', 'Prices and booking with')} {platformName(reply.offers.platform)}
                 {Object.values(reply.offers.links)[0]?.[reply.offers.platform].note && ` (${Object.values(reply.offers.links)[0][reply.offers.platform].note})`}
                 {Object.values(reply.offers.links).some((l) => !l[reply.offers!.platform].routePrefilled)
                   ? L(', dort bitte Start, Ziel, Zeit, Reisende und Ermäßigungen eingeben', '; please enter start, destination, time, travellers and discounts there')
@@ -334,7 +334,7 @@ function BookButton({ links, platform, time }: { links: Record<PlatformId, Booki
                 <span className="split__check">{p.id === platform && <Icon name="check" size={14} />}</span>
                 <span>
                   {L('Buchen bei', 'Book with')} {p.name}
-                  <span className="split__meta">{p.company}</span>
+                  <span className="split__meta">{p.country}</span>
                 </span>
               </a>
             </li>

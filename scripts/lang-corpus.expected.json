@@ -55,9 +55,10 @@
    "ziel": "koln-hbf",
    "travellers": [
     {
-     "count": 2,
+     "count": 1,
      "age": "adult",
-     "discounts": []
+     "discounts": [],
+     "speaker": true
     },
     {
      "count": 1,
@@ -86,6 +87,7 @@
    },
    "start": "munchen-hbf",
    "ziel": "berlin-hbf",
+   "travellersAgesOpen": 2,
    "travellers": [
     {
      "count": 2,
@@ -549,6 +551,76 @@
    }
   }
  },
+ "de: zu zweit": {
+  "tags": [
+   "zu zweit → {\"kind\":\"passengers\",\"count\":2,\"age\":\"adult\",\"style\":\"zu\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "travellersAgesOpen": 2,
+   "travellers": [
+    {
+     "count": 2,
+     "age": "adult",
+     "discounts": []
+    }
+   ]
+  }
+ },
+ "de: zu dritt mit meiner Frau und meinem Sohn (10)": {
+  "tags": [
+   "zu dritt → {\"kind\":\"passengers\",\"count\":3,\"age\":\"adult\",\"style\":\"zu\"}",
+   "meiner Frau → {\"kind\":\"passengers\",\"count\":1,\"age\":\"adult\",\"style\":\"companion\",\"who\":\"Frau\"}",
+   "meinem Sohn (10) → {\"kind\":\"passengers\",\"count\":1,\"age\":\"kid\",\"style\":\"companion\",\"who\":\"Sohn\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "travellers": [
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": [],
+     "speaker": true
+    },
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": [],
+     "who": "Frau"
+    },
+    {
+     "count": 1,
+     "age": "kid",
+     "discounts": [],
+     "who": "Sohn"
+    }
+   ]
+  }
+ },
+ "de: 1 Erwachsener und 1 Kind": {
+  "tags": [
+   "1 Erwachsener → {\"kind\":\"passengers\",\"count\":1,\"age\":\"adult\",\"style\":\"count\"}",
+   "1 Kind → {\"kind\":\"passengers\",\"count\":1,\"age\":\"kid\",\"style\":\"count\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "travellers": [
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": []
+    },
+    {
+     "count": 1,
+     "age": "kid",
+     "discounts": []
+    }
+   ]
+  }
+ },
  "de complete: von ": [
   "Berlin Hbf",
   "Hamburg Hbf",
@@ -633,9 +705,10 @@
    "ziel": "koln-hbf",
    "travellers": [
     {
-     "count": 2,
+     "count": 1,
      "age": "adult",
-     "discounts": []
+     "discounts": [],
+     "speaker": true
     },
     {
      "count": 1,
@@ -664,6 +737,7 @@
    },
    "start": "munchen-hbf",
    "ziel": "berlin-hbf",
+   "travellersAgesOpen": 2,
    "travellers": [
     {
      "count": 2,
@@ -1465,6 +1539,45 @@
    "via": [],
    "options": {},
    "start": "hamburg-hbf"
+  }
+ },
+ "en: two of us": {
+  "tags": [
+   "two of us → {\"kind\":\"passengers\",\"count\":2,\"age\":\"adult\",\"style\":\"zu\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "travellersAgesOpen": 2,
+   "travellers": [
+    {
+     "count": 2,
+     "age": "adult",
+     "discounts": []
+    }
+   ]
+  }
+ },
+ "en: 1 adult and 1 child": {
+  "tags": [
+   "1 adult → {\"kind\":\"passengers\",\"count\":1,\"age\":\"adult\",\"style\":\"count\"}",
+   "1 child → {\"kind\":\"passengers\",\"count\":1,\"age\":\"kid\",\"style\":\"count\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "travellers": [
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": []
+    },
+    {
+     "count": 1,
+     "age": "kid",
+     "discounts": []
+    }
+   ]
   }
  },
  "en complete: from ": [

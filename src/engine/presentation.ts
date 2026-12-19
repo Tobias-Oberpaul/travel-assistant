@@ -1,6 +1,6 @@
 import { getLang, L } from '../i18n/lang';
 import { STATIONS, STATION_BY_ID, stationTypeLabel } from '../data/stations';
-import { CARDS, PLATFORMS, cardLabel, platformCompany, platformName, platformOf } from './platforms';
+import { CARDS, PLATFORMS, cardLabel, platformName, platformOf } from './platforms';
 import { AGE_GROUPS, groupLabel, whoLabel } from './travellers';
 import { addDays, formatLong, formatShort, parseDateQuery, relativeLabel, toIso, today } from './dates';
 import type { Entity, EntityKind, EntityValue, ResolvedEntity, StationRole, TimeRole } from './types';
@@ -252,7 +252,7 @@ export function pickerOptions(entity: Entity, query: string): PickerOption[] {
               ? L('schneller, mehr Risiko', 'faster, more risk')
               : mode === 'entspannt'
                 ? L('mehr Luft beim Umsteigen', 'more time to change')
-                : L('wie bahn.de', 'as on bahn.de');
+                : L('wie bei DB', 'as at DB');
           return { key: mode, label: labelFor(value), meta, value };
         })
         .filter((o) => matches(query, o.label));
@@ -261,13 +261,13 @@ export function pickerOptions(entity: Entity, query: string): PickerOption[] {
         .map<PickerOption>((type) => {
           const value: EntityValue = { kind: 'discount', type };
           const platform = platformOf(type);
-          return { key: type, label: labelFor(value), meta: platform ? platformCompany(platform) : undefined, value };
+          return { key: type, label: labelFor(value), meta: platform ? platformName(platform) : undefined, value };
         })
         .filter((o) => matches(query, o.label));
     case 'platform':
       return PLATFORMS.map<PickerOption>((p) => {
         const value: EntityValue = { kind: 'platform', id: p.id };
-        return { key: p.id, label: labelFor(value), meta: p.company, value };
+        return { key: p.id, label: labelFor(value), meta: p.country, value };
       }).filter((o) => matches(query, o.label));
   }
 }

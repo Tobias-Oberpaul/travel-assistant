@@ -164,6 +164,18 @@ export function groupsFromEntities(entities: ResolvedEntity[], prev: TravellerGr
     const needsWriter = !explicitAdults && !passengers.some((p) => p.style === 'zu' || p.complete);
     result = needsWriter ? [{ count: 1, age: 'adult', discounts: [], speaker: true }, ...groups] : groups;
   }
+  // "zu zweit mit meiner Tochter" is the writer and the daughter: the count includes the people named
+  // with it, it does not add to them. Observation (user, 2026-12-19): it gave three travellers.
+  const zuIndex = passengers.findIndex((p) => p.style === 'zu' && !p.complete);
+  if (zuIndex >= 0 && passengers.length > 1) {
+    const zu = passengers[zuIndex];
+    const others = passengers.reduce((n, p, i) => (i === zuIndex ? n : n + p.count), 0);
+    const g = result.find((x) => x.count === zu.count && x.age === 'adult' && !x.who && !x.speaker);
+    if (g) {
+      g.count = Math.max(1, zu.count - others);
+      g.speaker = true;
+    }
+  }
   for (const d of general) for (const g of result) if (!isChild(g.age) && !cardFor(g, platformOf(d)!)) g.discounts = [...g.discounts, d];
   return result;
 }

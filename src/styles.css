@@ -327,7 +327,7 @@ button {
   z-index: 5; /* the toggle's tooltip lies over the content */
   flex: none;
   width: 0;
-  background: var(--surface);
+  background: var(--bg); /* same as the content; the border separates them */
   border-right: 0 solid var(--border);
   transition: width 0.28s cubic-bezier(0.32, 0.72, 0, 1), border-width 0.28s;
 }
@@ -1097,8 +1097,8 @@ button {
 /* ------------------------------------------------------------------ composer */
 
 .composer {
-  /* Room below the field for the links row (.info). */
-  padding: 8px 20px 38px;
+  /* Room below the field for the links row (.info): its 32 px, 6 px gap, --corner at the bottom. */
+  padding: 8px 20px calc(38px + var(--corner));
   background: linear-gradient(to bottom, transparent, var(--bg) 30%);
 }
 
@@ -1708,7 +1708,8 @@ button {
 .info {
   position: absolute;
   left: 50%;
-  bottom: 4px;
+  /* As far from the bottom as the corner controls are from the top. */
+  bottom: var(--corner);
   transform: translateX(-50%);
   z-index: 15;
   display: flex;

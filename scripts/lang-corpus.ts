@@ -39,6 +39,10 @@ const DE = [
   'drei Senioren und ein Kind (4)',
   'mit dem ICE nach Bremen',
   'Ankunft um 12:00',
+  'zu zweit',
+  'zu dritt mit meiner Frau und meinem Sohn (10)',
+  '1 Erwachsener und 1 Kind',
+  '2 Erwachsene und 1 Kind',
 ];
 
 const EN = [
@@ -94,6 +98,8 @@ const EN = [
   'to Berlin Hbf',
   'the day after tomorrow',
   'from Hamburg Hbf',
+  'two of us',
+  '1 adult and 1 child',
   // The travellers dialog's message ("[2 people (27–64)] with [BahnCard 50]") carries its own tags.
 ];
 

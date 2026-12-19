@@ -11,31 +11,25 @@ export type Card = Exclude<Discount, 'none'>;
 
 export interface Platform {
   id: PlatformId;
-  /** Name as shown to users ("bahn.de", "ÖBB"). */
+  /** Name as shown to users: the operator's short name ("DB", "SBB", "ÖBB"). */
   name: string;
-  /** Operator, shown next to a card in selects. */
-  company: string;
+  /** Country of the operator, shown under the name in menus ("Deutschland"). */
+  country: string;
 }
-
+const platform = (id: PlatformId, name: string, de: string, en: string): Platform => ({
+  id,
+  name,
+  get country() {
+    return L(de, en);
+  },
+});
 export const PLATFORMS: Platform[] = [
-  { id: 'db', name: 'bahn.de', company: 'Deutsche Bahn' },
-  {
-    id: 'sbb',
-    name: 'SBB',
-    get company() {
-      return L('SBB (Schweiz)', 'SBB (Switzerland)');
-    },
-  },
-  {
-    id: 'oebb',
-    name: 'ÖBB',
-    get company() {
-      return L('ÖBB (Österreich)', 'ÖBB (Austria)');
-    },
-  },
+  platform('db', 'DB', 'Deutschland', 'Germany'),
+  platform('sbb', 'SBB', 'Schweiz', 'Switzerland'),
+  platform('oebb', 'ÖBB', 'Österreich', 'Austria'),
 ];
 
-/** Bookings go to bahn.de unless the user chooses another platform. */
+/** Bookings go to DB (bahn.de) unless the user chooses another platform. */
 export const DEFAULT_PLATFORM: PlatformId = 'db';
 
 export const CARDS: { id: Card; label: string; platform: PlatformId }[] = [
@@ -59,7 +53,7 @@ export const CARDS: { id: Card; label: string; platform: PlatformId }[] = [
 export const noDiscountLabel = () => L('keine Ermäßigung', 'no discount');
 
 export const platformName = (id: PlatformId) => PLATFORMS.find((p) => p.id === id)!.name;
-export const platformCompany = (id: PlatformId) => PLATFORMS.find((p) => p.id === id)!.company;
+export const platformCountry = (id: PlatformId) => PLATFORMS.find((p) => p.id === id)!.country;
 export const cardLabel = (d: Discount) => (d === 'none' ? noDiscountLabel() : CARDS.find((c) => c.id === d)!.label);
 export const platformOf = (d: Discount): PlatformId | undefined => CARDS.find((c) => c.id === d)?.platform;
 export const cardsOf = (id: PlatformId) => CARDS.filter((c) => c.platform === id);

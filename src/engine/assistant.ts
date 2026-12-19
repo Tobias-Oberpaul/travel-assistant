@@ -260,7 +260,8 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
       paragraphs: [[L('Wer reist mit?', "Who's travelling?")]],
       chips: [
         send('alone', L('Nur ich', 'Just me'), L('allein', 'just me'), { icon: 'check', primary: true }),
-        send('two', L('Zu zweit', 'Two of us'), L('zu zweit', 'two of us')),
+        // Explicit ages: "zu zweit" alone could be an adult with a child, which would be asked again.
+        send('two', L('2 Erwachsene', '2 adults'), L('2 Erwachsene', '2 adults')),
         send('2a1k', L('2 Erwachsene, 1 Kind', '2 adults, 1 child'), L('2 Erwachsene und 1 Kind', '2 adults and 1 child')),
         send('2a2k', L('2 Erwachsene, 2 Kinder', '2 adults, 2 children'), L('2 Erwachsene und 2 Kinder', '2 adults and 2 children')),
         { key: 'dialog', label: L('Andere Reisende', 'Other travellers'), icon: 'users', action: { type: 'travellers' } },
@@ -286,6 +287,24 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
         send('2a2k', L('2 Erwachsene, 2 Kinder', '2 adults, 2 children'), L('2 Erwachsene und 2 Kinder', '2 adults and 2 children')),
         send('2a3k', L('2 Erwachsene, 3 Kinder', '2 adults, 3 children'), L('2 Erwachsene und 3 Kinder', '2 adults and 3 children')),
         send('2a', L('2 Erwachsene', '2 adults'), L('2 Erwachsene', '2 adults')),
+      ],
+    };
+  }
+
+  // "zu zweit" said how many, not who: two adults, or one with a child? Ages change the fare.
+  if (facts.travellersAgesOpen && trip.pick) {
+    const n = facts.travellersAgesOpen;
+    const adults = (k: number) => (k === 1 ? L('1 Erwachsener', '1 adult') : L(`${k} Erwachsene`, `${k} adults`));
+    const kids = (k: number) => (k === 1 ? L('1 Kind', '1 child') : L(`${k} Kinder`, `${k} children`));
+    const mix = (a: number) => send(`${a}a${n - a}k`, `${adults(a)}, ${kids(n - a)}`, `${adults(a)} ${L('und', 'and')} ${kids(n - a)}`);
+    const mixes = [n - 1, ...(n >= 3 ? [n >= 4 ? 2 : 1] : [])].filter((a, i, all) => a >= 1 && all.indexOf(a) === i);
+    return {
+      topic: 'travellers',
+      paragraphs: [[L(`Seid ihr ${n} Erwachsene, oder reisen Kinder mit? Das Alter ändert den Preis.`, `Are you ${n} adults, or are children travelling too? Age changes the fare.`)]],
+      chips: [
+        send(`${n}a`, adults(n), adults(n), { icon: 'check', primary: true }),
+        ...mixes.map(mix),
+        { key: 'dialog', label: L('Alter angeben', 'Set ages'), icon: 'users', action: { type: 'travellers' } },
       ],
     };
   }

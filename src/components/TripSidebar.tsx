@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icons';
+import { SIDEBAR_SHORTCUT } from '../store/sidebar';
 
 export interface SidebarTrip {
   id: string;
@@ -12,6 +13,9 @@ interface Props {
   activeId: string;
   /** The panel slides in while there is more than one started trip. */
   open: boolean;
+  /** Folded in by the user: only a narrow rail with the toggle stays. */
+  collapsed: boolean;
+  onToggle(): void;
   onSelect(id: string): void;
   onRename(id: string, title: string): void;
   onDelete(id: string): void;
@@ -21,7 +25,7 @@ interface Props {
  * The list of trips at the left. "Umbenennen" and "Löschen" appear on hover or keyboard focus,
  * directly on the list item (no menu). Deleting needs a second click on the same button.
  */
-export function TripSidebar({ trips, activeId, open, onSelect, onRename, onDelete }: Props) {
+export function TripSidebar({ trips, activeId, open, collapsed, onToggle, onSelect, onRename, onDelete }: Props) {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -51,8 +55,24 @@ export function TripSidebar({ trips, activeId, open, onSelect, onRename, onDelet
   };
 
   return (
-    <aside className={`sidebar${open ? ' sidebar--open' : ''}`} aria-label="Reisen" inert={!open}>
-      <nav className="sidebar__inner">
+    <aside className={`sidebar${open ? ' sidebar--open' : ''}${collapsed ? ' sidebar--collapsed' : ''}`} aria-label="Reisen" inert={!open}>
+      <button
+        type="button"
+        className="sidebar__toggle"
+        onClick={onToggle}
+        aria-expanded={!collapsed}
+        aria-controls="trip-list"
+        aria-label={collapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
+        aria-keyshortcuts={SIDEBAR_SHORTCUT().startsWith('⇧⌘') ? 'Shift+Meta+S' : 'Control+Shift+S'}
+      >
+        <Icon name="panel-left" size={18} />
+        <span className="tip tip--below" aria-hidden="true">
+          Seitenleiste ein/aus <kbd>{SIDEBAR_SHORTCUT()}</kbd>
+        </span>
+      </button>
+      {/* Clips the list while the panel slides; the toggle's tooltip stays outside the clip. */}
+      <div className="sidebar__clip" inert={collapsed}>
+      <nav className="sidebar__inner" id="trip-list">
         <h2 className="sidebar__title">Reisen</h2>
         <ul className="sidebar__list">
           {trips.map((t) => (
@@ -104,6 +124,7 @@ export function TripSidebar({ trips, activeId, open, onSelect, onRename, onDelet
           ))}
         </ul>
       </nav>
+      </div>
     </aside>
   );
 }

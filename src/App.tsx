@@ -23,6 +23,7 @@ import type { Entity, EntityValue, ResolvedEntity, Segment, StationRole, TimeRol
 import { correctStations } from './dictation/correct';
 import { useDictation } from './dictation/useDictation';
 import { useLocation } from './hooks/useLocation';
+import { loadSidebarCollapsed, saveSidebarCollapsed } from './store/sidebar';
 import { byRecent, chatTitle, createChat, hasConversation as chatStarted, loadChats, newMessageId as nextId, saveChats, withoutEmpty, type Chat } from './store/chats';
 
 const REPO_URL = 'https://github.com/Tobias-Oberpaul/travel-assistant';
@@ -83,6 +84,9 @@ export function App() {
   const [playing, setPlaying] = useState(false);
   const [travellersOpen, setTravellersOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(loadSidebarCollapsed);
+  useEffect(() => saveSidebarCollapsed(sidebarCollapsed), [sidebarCollapsed]);
+  const sidebarShown = useRef(false); // the shortcut only works while the panel is there
   const [titleHover, setTitleHover] = useState(false); // the title next to the logo makes it spin too
   const infoRef = useRef<HTMLDivElement>(null);
   // Click outside closes the sources popup.
@@ -113,7 +117,11 @@ export function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd') {
+      // ⇧⌘S / Ctrl+Shift+S folds the trips panel in and out (like ChatGPT).
+      if (sidebarShown.current && (e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        setSidebarCollapsed((c) => !c);
+      } else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd') {
         e.preventDefault();
         dictation.toggle();
       } else if (e.key === 'Escape' && dictation.status === 'recording') dictation.cancel();
@@ -491,6 +499,7 @@ export function App() {
 
   // A new trip that was not started yet (the start screen) is not listed and does not open the panel.
   const startedTrips = byRecent(chats.filter(chatStarted));
+  sidebarShown.current = startedTrips.length > 1;
 
   return (
     <div className="shell">
@@ -498,6 +507,8 @@ export function App() {
         trips={startedTrips.map((c) => ({ id: c.id, title: chatTitle(c) }))}
         activeId={activeId}
         open={startedTrips.length > 1}
+        collapsed={sidebarCollapsed}
+        onToggle={() => setSidebarCollapsed((c) => !c)}
         onSelect={openTrip}
         onRename={renameTrip}
         onDelete={deleteTrip}

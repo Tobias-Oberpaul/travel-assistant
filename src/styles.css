@@ -142,6 +142,13 @@ button {
 
 /* Header: title | trip tags | "Neue Reise" in one row while the tags fit (measured in App.tsx);
    otherwise the tags move below both and wrap. */
+/* Controls in the corners (menu, "Neue Reise", the panel toggle) are 36 px high and sit 10 px from
+   the edges, on top and at the side alike (--corner). Text without a box (the title) starts 10 px
+   further in, where the text inside those boxes starts. */
+:root {
+  --corner: 10px;
+  --corner-control: 36px;
+}
 .app__header {
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -149,7 +156,7 @@ button {
   align-items: center;
   column-gap: 24px;
   row-gap: 8px;
-  padding: 10px 20px;
+  padding: var(--corner);
 }
 
 .app__header--trip {
@@ -168,11 +175,19 @@ button {
   align-items: center;
   gap: 6px;
 }
+/* The title starts where the text inside the corner boxes starts; after the menu button it follows
+   with the usual gap. */
+.app__brand > h1:first-child {
+  margin-left: 10px;
+}
 /* Narrow screens only (rendered there): opens the trips drawer. */
 .app__menu {
   display: inline-flex;
-  margin-left: -8px;
-  padding: 8px;
+  align-items: center;
+  justify-content: center;
+  width: var(--corner-control);
+  height: var(--corner-control);
+  padding: 0;
   border: 0;
   border-radius: 10px;
   background: none;
@@ -195,6 +210,8 @@ button {
   grid-area: action;
   justify-self: end;
   white-space: nowrap;
+  height: var(--corner-control);
+  padding: 0 10px;
 }
 /* The title is a button that starts a new trip; the logo next to it reacts to its hover. */
 .app__home {
@@ -227,7 +244,8 @@ button {
 /* Folded in: a narrow rail with the toggle, like ChatGPT. The panel starts closing once the list has
    faded out (80 ms), so its edge never cuts through the names. */
 .sidebar--open.sidebar--collapsed {
-  width: 52px;
+  /* The toggle with --corner on both sides, plus the 1 px border at the right. */
+  width: calc(2 * var(--corner) + var(--corner-control) + 1px);
   transition-delay: 0.08s;
 }
 .sidebar__clip {
@@ -247,14 +265,18 @@ button {
   width: 264px; /* fixed, so the list does not reflow while the panel slides */
   height: 100dvh;
   overflow-y: auto;
-  padding: 14px 10px;
+  padding: var(--corner) 10px 14px;
 }
 .sidebar__toggle {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: var(--corner);
+  right: var(--corner);
   display: inline-flex;
-  padding: 8px;
+  align-items: center;
+  justify-content: center;
+  width: var(--corner-control);
+  height: var(--corner-control);
+  padding: 0;
   border: 0;
   border-radius: 10px;
   background: none;
@@ -284,7 +306,11 @@ button {
   transform: none;
 }
 .sidebar__title {
-  margin: 10px 10px 14px; /* level with the toggle */
+  /* As high as the toggle and level with it. */
+  display: flex;
+  align-items: center;
+  height: var(--corner-control);
+  margin: 0 10px 8px;
   font-size: 12px;
   font-weight: 500;
   color: var(--text-muted);

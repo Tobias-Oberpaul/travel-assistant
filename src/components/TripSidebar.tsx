@@ -16,6 +16,10 @@ interface Props {
   /** Folded in by the user: only a narrow rail with the toggle stays. */
   collapsed: boolean;
   onToggle(): void;
+  /** Narrow screens: no panel beside the content, but a drawer over it, opened by a menu button. */
+  drawer?: boolean;
+  drawerOpen?: boolean;
+  onCloseDrawer?(): void;
   onSelect(id: string): void;
   onRename(id: string, title: string): void;
   onDelete(id: string): void;
@@ -25,7 +29,7 @@ interface Props {
  * The list of trips at the left. "Umbenennen" and "Löschen" appear on hover or keyboard focus,
  * directly on the list item (no menu). Deleting needs a second click on the same button.
  */
-export function TripSidebar({ trips, activeId, open, collapsed, onToggle, onSelect, onRename, onDelete }: Props) {
+export function TripSidebar({ trips, activeId, open, collapsed, onToggle, drawer = false, drawerOpen = false, onCloseDrawer, onSelect, onRename, onDelete }: Props) {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -73,6 +77,14 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, onSele
     onFocus: (e: React.FocusEvent<HTMLElement>) => e.currentTarget.matches(':focus-visible') && showTip(e.currentTarget, text),
   });
 
+  // The drawer takes the focus when it opens (the open trip, else the first), like a dialog.
+  const asideRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!drawer || !drawerOpen) return;
+    const el = asideRef.current;
+    (el?.querySelector<HTMLElement>('.sidebar__item--active .sidebar__open') ?? el?.querySelector<HTMLElement>('.sidebar__open'))?.focus();
+  }, [drawer, drawerOpen]);
+
   const finishRename = (id: string, value: string | null) => {
     if (renamingRef.current !== id) return;
     renamingRef.current = null;
@@ -81,23 +93,45 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, onSele
   };
 
   return (
-    <aside className={`sidebar${open ? ' sidebar--open' : ''}${collapsed ? ' sidebar--collapsed' : ''}`} aria-label="Reisen" inert={!open}>
-      <button
-        type="button"
-        className="sidebar__toggle"
-        onClick={onToggle}
-        aria-expanded={!collapsed}
-        aria-controls="trip-list"
-        aria-label={collapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
-        aria-keyshortcuts="Control+Shift+S"
-      >
-        <Icon name="panel-left" size={18} />
-        <span className="tip tip--below" aria-hidden="true">
-          Seitenleiste ein/aus <kbd>{SIDEBAR_SHORTCUT()}</kbd>
-        </span>
-      </button>
+    <>
+    {drawer && drawerOpen && <div className="sidebar-backdrop" onClick={onCloseDrawer} aria-hidden="true" />}
+    {/* A div, not <aside>: as an open drawer it is a dialog, a role <aside> may not take. */}
+    <div
+      ref={asideRef}
+      className={`sidebar${open ? ' sidebar--open' : ''}${collapsed ? ' sidebar--collapsed' : ''}${drawer ? ' sidebar--drawer' : ''}${drawerOpen ? ' sidebar--drawer-open' : ''}`}
+      aria-label="Reisen"
+      inert={drawer ? !drawerOpen : !open}
+      role={drawer && drawerOpen ? 'dialog' : 'complementary'}
+      aria-modal={drawer && drawerOpen ? true : undefined}
+      onKeyDown={(e) => {
+        if (drawer && e.key === 'Escape' && !renamingRef.current) {
+          e.stopPropagation();
+          onCloseDrawer?.();
+        }
+      }}
+    >
+      {drawer ? (
+        <button type="button" className="sidebar__toggle" onClick={onCloseDrawer} aria-label="Reisen schließen">
+          <Icon name="x" size={18} />
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="sidebar__toggle"
+          onClick={onToggle}
+          aria-expanded={!collapsed}
+          aria-controls="trip-list"
+          aria-label={collapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
+          aria-keyshortcuts="Control+Shift+S"
+        >
+          <Icon name="panel-left" size={18} />
+          <span className="tip tip--below" aria-hidden="true">
+            Seitenleiste ein/aus <kbd>{SIDEBAR_SHORTCUT()}</kbd>
+          </span>
+        </button>
+      )}
       {/* Clips the list while the panel slides; the toggle's tooltip stays outside the clip. */}
-      <div className="sidebar__clip" inert={collapsed}>
+      <div className="sidebar__clip" inert={!drawer && collapsed}>
       <nav className="sidebar__inner" id="trip-list" onScroll={hideTip}>
         <h2 className="sidebar__title">Reisen</h2>
         <ul className="sidebar__list">
@@ -191,6 +225,7 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, onSele
           {tip.text}
         </span>
       )}
-    </aside>
+    </div>
+    </>
   );
 }

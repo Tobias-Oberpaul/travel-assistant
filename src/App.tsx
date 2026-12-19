@@ -35,6 +35,9 @@ const REPO_URL = 'https://github.com/Tobias-Oberpaul/travel-assistant';
  */
 const TYPING_MS = 1100;
 
+/** Below this width the trips panel is a drawer (same breakpoint as in styles.css). */
+const NARROW = '(max-width: 720px)';
+
 /**
  * Which tag the picker edits: one in the composer, one in a sent message (also when opened from
  * the trip bar, which mirrors it), or an empty trip-bar value that has not been said yet.
@@ -85,6 +88,21 @@ export function App() {
   const [travellersOpen, setTravellersOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(loadSidebarCollapsed);
+  // Narrow screens show the trips as a drawer, opened by the menu button in the header.
+  const narrow = useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia(NARROW);
+      mq.addEventListener('change', cb);
+      return () => mq.removeEventListener('change', cb);
+    },
+    () => window.matchMedia(NARROW).matches,
+  );
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeDrawer = useCallback(() => {
+    setDrawerOpen(false);
+    window.setTimeout(() => menuButton.current?.focus());
+  }, []);
   useEffect(() => saveSidebarCollapsed(sidebarCollapsed), [sidebarCollapsed]);
   const sidebarShown = useRef(false); // the shortcut only works while the panel is there
   const [titleHover, setTitleHover] = useState(false); // the title next to the logo makes it spin too
@@ -479,7 +497,7 @@ export function App() {
       if (!items.length) return setHeaderStacked(false);
       const gap = 6;
       const needed = items.reduce((w, li) => w + li.offsetWidth, 0) + gap * (items.length - 1);
-      const title = header.querySelector('h1')!.offsetWidth;
+      const title = header.querySelector<HTMLElement>('.app__brand')!.offsetWidth;
       const action = header.querySelector<HTMLElement>('.app__new')!.offsetWidth;
       const style = getComputedStyle(header);
       const free = header.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - title - action - 2 * 24;
@@ -507,7 +525,8 @@ export function App() {
 
   // A new trip that was not started yet (the start screen) is not listed and does not open the panel.
   const startedTrips = byRecent(chats.filter(chatStarted));
-  sidebarShown.current = startedTrips.length > 1;
+  sidebarShown.current = startedTrips.length > 1 && !narrow;
+  const drawerShown = narrow && drawerOpen && startedTrips.length > 1;
 
   return (
     <div className="shell">
@@ -517,11 +536,18 @@ export function App() {
         open={startedTrips.length > 1}
         collapsed={sidebarCollapsed}
         onToggle={() => setSidebarCollapsed((c) => !c)}
-        onSelect={openTrip}
+        drawer={narrow}
+        drawerOpen={drawerShown}
+        onCloseDrawer={closeDrawer}
+        onSelect={(id) => {
+          openTrip(id);
+          // Back to the menu button, not the composer: on a phone that would pop up the keyboard.
+          if (narrow) closeDrawer();
+        }}
         onRename={renameTrip}
         onDelete={deleteTrip}
       />
-    <div className={`app${hasConversation ? '' : ' app--start'}`}>
+    <div className={`app${hasConversation ? '' : ' app--start'}`} inert={drawerShown}>
       <div className="info" ref={infoRef} onKeyDown={(e) => e.key === 'Escape' && infoOpen && (e.stopPropagation(), setInfoOpen(false))}>
         {infoOpen && (
           <div id="data-sources" className="info__popup" role="dialog" aria-label="Open Source">
@@ -574,6 +600,20 @@ export function App() {
         </div>
       </div>
       <header ref={headerRef} className={`app__header${hasConversation ? ' app__header--trip' : ''}${headerStacked ? ' app__header--stacked' : ''}`}>
+        <div className="app__brand">
+        {narrow && startedTrips.length > 1 && (
+          <button
+            ref={menuButton}
+            type="button"
+            className="app__menu"
+            aria-label="Reisen anzeigen"
+            aria-expanded={drawerShown}
+            aria-controls="trip-list"
+            onClick={() => setDrawerOpen(true)}
+          >
+            <Icon name="menu" size={20} />
+          </button>
+        )}
         <h1>
           <Logo3D hovering={titleHover} loading={trip.offersStatus === 'loading' || dictation.status === 'loading-model' || dictation.status === 'transcribing'} />
           <button
@@ -586,6 +626,7 @@ export function App() {
             Bahnreise planen
           </button>
         </h1>
+        </div>
         {hasConversation && (
           <TripBar trip={trip} facts={facts} sources={thread.sources} openKey={picker?.barKey} onOpen={openBarTag} />
         )}

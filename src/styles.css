@@ -161,9 +161,28 @@ button {
   grid-template-areas: 'title action' 'bar bar';
 }
 
-.app__header h1 {
+.app__brand {
   grid-area: title;
   justify-self: start; /* keep its own width: App.tsx measures it */
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Narrow screens only (rendered there): opens the trips drawer. */
+.app__menu {
+  display: inline-flex;
+  margin-left: -8px;
+  padding: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.app__menu:hover {
+  background: var(--surface-muted);
+}
+.app__header h1 {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -393,9 +412,55 @@ button {
     display: flex;
   }
 }
+/* Narrow screens: the panel is a drawer over the content, opened by the menu button (App.tsx). */
 @media (max-width: 720px) {
-  .sidebar {
-    display: none;
+  .sidebar.sidebar--drawer {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    width: min(300px, 86vw);
+    border-right: 1px solid var(--border);
+    box-shadow: var(--shadow-float);
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform 0.26s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 0.26s;
+  }
+  .sidebar.sidebar--drawer.sidebar--drawer-open {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  /* Folding in is a desktop choice; the drawer always shows its list. */
+  .sidebar.sidebar--drawer .sidebar__clip {
+    opacity: 1;
+    visibility: inherit;
+    transition: none;
+  }
+  .sidebar.sidebar--drawer .sidebar__inner {
+    width: 100%;
+  }
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    background: rgb(0 0 0 / 0.28);
+    animation: backdrop-in 0.2s ease-out;
+  }
+}
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (max-width: 720px) and (prefers-reduced-motion: reduce) {
+  .sidebar.sidebar--drawer,
+  .sidebar.sidebar--drawer.sidebar--drawer-open {
+    transition: none;
+  }
+  .sidebar-backdrop {
+    animation: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -282,13 +282,25 @@ button {
 
 .msg__avatar {
   flex: none;
+  position: relative;
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: #101012;
-  color: #fff;
+  overflow: hidden;
+  /* Static look of the avatar: the colors of the mesh gradient in AgentAvatar.tsx. The shader runs
+     on top of it for the latest message only. */
+  background:
+    radial-gradient(circle at 25% 30%, #7fb2ff 0, transparent 58%),
+    radial-gradient(circle at 78% 22%, #8b5cf6 0, transparent 52%),
+    radial-gradient(circle at 68% 82%, #4fd1c5 0, transparent 58%),
+    #1455c0;
+}
+
+.msg__avatar-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .msg__content {

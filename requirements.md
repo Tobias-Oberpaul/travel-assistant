@@ -73,6 +73,9 @@ Only floating elements (popups, suggestion list, tooltips, dialogs) have a shado
 ### REQ-TRIP-20 Logo as activity indicator
 The top left of the header, in front of the title, shows the app's logo as a small 3D icon. The logo is a simple, thin line icon in one flat color; at rest it looks like a plain 2D icon, and its lines are round, so they keep their thickness when it turns in space. It spins while the pointer is over it, can be grabbed and turned freely (afterwards it eases back to its pose), and spins fast while the app waits for data (timetable request, dictation model or transcription), so it doubles as a loading indicator. It is decorative; with reduced motion preference it does not move by itself, but can still be turned by hand. (Added on the user's request.)
 
+### REQ-TRIP-21 Agent avatar
+Each message of the assistant carries a small round avatar showing a softly moving color gradient (a mesh gradient). The avatar of the latest message moves, faster while the assistant writes; earlier ones stand still. With reduced motion preference nothing moves. (Added on the user's request, using the Paper Shaders mesh gradient.)
+
 ## Constraints
 
 - The prototype is built with React (user request).

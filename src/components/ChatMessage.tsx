@@ -6,6 +6,7 @@ import type { BookingLink } from '../engine/booking';
 import { formatMinutes, labelFor, titleFor, toneFor } from '../engine/presentation';
 import type { ResolvedEntity, Segment } from '../engine/types';
 import type { Leg } from '../data/transitous';
+import { AgentAvatar } from './AgentAvatar';
 import { Icon } from './Icons';
 
 const UPDATE_MS = 450;
@@ -159,9 +160,7 @@ export function AssistantMessage({ intro, reply: full, typing, active, supersede
 
   return (
     <div className="msg msg--assistant">
-      <span className="msg__avatar" aria-hidden="true">
-        <Icon name="sparkle" size={16} />
-      </span>
+      <AgentAvatar live={active} busy={typing || updating} />
       <div className="msg__content">
         {typing || updating ? (
           <span className="dots" role="status" aria-label={typing ? 'Assistent schreibt' : 'Antwort wird aktualisiert'}>

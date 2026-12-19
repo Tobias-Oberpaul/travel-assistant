@@ -496,6 +496,18 @@ button {
   transform: translateY(calc(var(--i) * (var(--card-h) + var(--gap))));
 }
 
+/* While fanned out, the stack's hit area covers the whole fan, gaps included. Otherwise the
+   pointer leaves the (small) stack between two cards, the fan closes and the card jumps back. */
+.stack:hover::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--n) * (var(--card-h) + var(--gap)));
+}
+
 @media (hover: none) {
   .stack {
     height: calc(var(--n) * var(--card-h) + (var(--n) - 1) * var(--gap));
@@ -507,11 +519,6 @@ button {
 
 .stack__card:hover:not(:disabled) {
   border-color: var(--border-strong);
-}
-
-.stack__card:disabled {
-  cursor: default;
-  opacity: 0.6;
 }
 
 .stack__label {

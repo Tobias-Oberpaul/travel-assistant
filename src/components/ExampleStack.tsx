@@ -15,7 +15,6 @@ export const EXAMPLES: Example[] = [
 
 interface Props {
   examples?: Example[];
-  disabled?: boolean;
   /** Types the example into the composer. */
   onPick(text: string): void;
 }
@@ -25,11 +24,11 @@ interface Props {
  * others peek out below; hovering or focusing the stack fans them out downwards. On devices
  * without hover they are always fanned out. A card types its sentence into the input.
  */
-export function ExampleStack({ examples = EXAMPLES, disabled, onPick }: Props) {
+export function ExampleStack({ examples = EXAMPLES, onPick }: Props) {
   return (
     <div className="stack" role="group" aria-label="Beispiele zum Ausprobieren" style={{ '--n': examples.length } as CSSProperties}>
       {examples.map((e, i) => (
-        <button key={e.text} type="button" className="stack__card" style={{ '--i': i } as CSSProperties} disabled={disabled} onClick={() => onPick(e.text)}>
+        <button key={e.text} type="button" className="stack__card" style={{ '--i': i } as CSSProperties} onClick={() => onPick(e.text)}>
           <span className="stack__label">
             <Icon name="play" size={11} /> {e.label}
           </span>

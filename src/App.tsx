@@ -562,7 +562,7 @@ export function App() {
           <span id="composer-hint" className="sr-only">
             Enter sendet, Tab übernimmt den Vorschlag.
           </span>
-          {!hasConversation && <ExampleStack disabled={playing} onPick={tryExample} />}
+          {!hasConversation && <ExampleStack onPick={tryExample} />}
 
         </div>
       </footer>

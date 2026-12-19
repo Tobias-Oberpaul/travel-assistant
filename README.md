@@ -2,7 +2,7 @@
 
 A train-trip planner that feels like an AI chat but understands German and English free text with rules, not a language model.
 
-> Status: private exploration. The repository stays private until a first release.
+> Status: exploration, published as a website on GitHub Pages (built and deployed by `.github/workflows/pages.yml` on every push to `main`).
 
 ## What it does
 

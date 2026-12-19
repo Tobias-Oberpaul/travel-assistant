@@ -426,8 +426,9 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
         aria-describedby={describedBy}
         aria-placeholder={placeholder}
         aria-autocomplete="list"
+        // No aria-expanded: it is not allowed on a textbox (axe, 2026-12-19). The open list is still
+        // announced through aria-controls and aria-activedescendant.
         aria-controls={showMenu ? MENU_ID : undefined}
-        aria-expanded={showMenu}
         aria-activedescendant={showMenu && activeItem ? `completion-${activeItem.key}` : undefined}
         data-empty={empty || undefined}
         data-placeholder={placeholder}

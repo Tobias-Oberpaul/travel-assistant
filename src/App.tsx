@@ -105,15 +105,10 @@ export function App() {
     editor.current?.submit();
   });
 
-  // Preload Whisper once the page is idle, unless the user asked to save data. Model files are
-  // cached by the browser, so later visits only initialise the model.
-  const { preload, supported: dictationSupported } = dictation;
-  useEffect(() => {
-    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-    if (!dictationSupported || saveData) return;
-    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
-    idle(() => preload());
-  }, [preload, dictationSupported]);
+  // Whisper is not preloaded: the model (about 30 MB, more with WebGPU) comes from Hugging Face, so it
+  // is only fetched when someone starts a dictation (useDictation loads it while they speak). An idle
+  // preload made every visit download it (Lighthouse, 2026-12-19: 18 to 32 MB per first visit) and
+  // contacted Hugging Face without any action of the user.
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -543,6 +538,12 @@ export function App() {
                   Trainline (ODbL)
                 </a>
               </li>
+              <li>
+                <a href="./third-party-licenses.txt" target="_blank" rel="noreferrer">
+                  Lizenzen
+                </a>{' '}
+                der verwendeten Software
+              </li>
               {locationNote && <li>{locationNote}</li>}
             </ul>
           </div>
@@ -612,7 +613,9 @@ export function App() {
         </div>
       </main>
 
-      <footer className="composer">
+      {/* Not a page footer: the place to write. On the start screen it is the page's main content
+          (the chat, the main landmark otherwise, is hidden there). */}
+      <div className="composer" role={hasConversation ? 'region' : 'main'} aria-label="Nachricht schreiben">
         <div className="composer__inner">
           {!hasConversation && <h2 className="start__title">Wohin möchtest du reisen?</h2>}
           <div
@@ -645,7 +648,7 @@ export function App() {
               >
                 <Icon name={dictation.status === 'recording' ? 'stop' : 'mic'} size={18} />
                 <span className="tip" aria-hidden="true">
-                  {dictation.status === 'recording' ? 'Beenden & senden' : dictation.ready ? 'Diktieren' : 'Diktieren · Whisper lädt im Hintergrund'} <kbd>⌃⇧D</kbd>
+                  {dictation.status === 'recording' ? 'Beenden & senden' : dictation.ready ? 'Diktieren' : 'Diktieren · beim ersten Mal wird Whisper geladen'} <kbd>⌃⇧D</kbd>
                 </span>
               </button>
             )}
@@ -686,7 +689,7 @@ export function App() {
           {!hasConversation && <ExampleStack onPick={tryExample} />}
 
         </div>
-      </footer>
+      </div>
 
       {picker && pickedEntity && pickerActions && (
         <TagPicker

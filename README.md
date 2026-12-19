@@ -32,7 +32,9 @@ npm run dev
 - Logo: drawn with [three.js](https://threejs.org) (MIT), loaded on demand, in your browser with WebGL.
 - Assistant avatar: the mesh gradient of [Paper Shaders](https://shaders.paper.design) (Apache-2.0), drawn locally with WebGL.
 - Trips: stay in the browser (local storage) and are never sent anywhere; clearing the site data deletes them.
-- Dictation: [Whisper](https://huggingface.co/onnx-community/whisper-base) via transformers.js; the model is downloaded once from Hugging Face, audio stays on the device.
+- Dictation: [Whisper](https://huggingface.co/onnx-community/whisper-base) via transformers.js; the model (about 30 MB, more with WebGPU) is downloaded from Hugging Face only when someone dictates for the first time, then cached by the browser; audio stays on the device.
+- Network: a page visit loads only the site's own files. Planning a trip asks Transitous, dictating loads the model from Hugging Face; the built site allows no other hosts (Content Security Policy, set in `vite.config.ts`).
+- Licenses of the bundled software: `third-party-licenses.txt` in the built site, linked in the "Open Source" popup.
 
 ## License
 

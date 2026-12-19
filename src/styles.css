@@ -924,6 +924,12 @@ button {
   opacity: 0.8;
   pointer-events: none;
   position: absolute;
+  /* One line inside the field (its side padding is 20 px and 8 px): on a phone the long example
+     wrapped and its second line hung below the field. */
+  max-width: calc(100% - 28px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .editor__ghost {
@@ -1507,6 +1513,21 @@ button {
 .info__popup a {
   color: var(--text);
 }
+
+/* Narrow screens: "Open Source" sits centered below the composer instead of in the corner, where
+   it covered the microphone and send buttons; the composer leaves room for it. Placed after the .info rules so it wins over them. */
+@media (max-width: 720px) {
+  .composer {
+    padding-bottom: 44px;
+  }
+  .info {
+    right: 50%;
+    bottom: 8px;
+    transform: translateX(50%);
+    align-items: center;
+  }
+}
+
 
 .hint a {
   color: inherit;

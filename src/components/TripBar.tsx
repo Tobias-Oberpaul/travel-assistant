@@ -103,7 +103,8 @@ export function TripBar({ trip, facts, sources, openKey, onOpen }: Props) {
                   className="tag__button"
                   aria-haspopup="dialog"
                   aria-expanded={openKey === p.key}
-                  aria-label={`${p.label}: ${text ?? 'noch nicht angegeben'}, ${text ? 'ändern' : 'auswählen'}`}
+                  // The visible text is part of the name, so voice control ("klicke wählen") finds it.
+                  aria-label={text ? `${p.label}: ${text}, ändern` : `${p.label}: wählen, noch nicht angegeben`}
                   onClick={(e) => onOpen(p.key, p.target, e.currentTarget.parentElement!)}
                 >
                   {p.value?.kind === 'time' && (

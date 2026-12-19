@@ -71,11 +71,19 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, drawer
   };
   useEffect(() => () => window.clearTimeout(tipTimer.current), []);
   /** Hover, and keyboard focus (not a mouse click), show the tooltip. */
-  const tipFor = (text: string) => ({
-    onMouseEnter: (e: React.MouseEvent<HTMLElement>) => showTip(e.currentTarget, text),
-    onMouseLeave: hideTip,
-    onFocus: (e: React.FocusEvent<HTMLElement>) => e.currentTarget.matches(':focus-visible') && showTip(e.currentTarget, text),
-  });
+  /** `whenCut`: only if the element's `.sidebar__name` does not fit and ends with "…". */
+  const tipFor = (text: string, whenCut = false) => {
+    const show = (el: HTMLElement) => {
+      const name = el.querySelector<HTMLElement>('.sidebar__name');
+      if (whenCut && !(name && name.scrollWidth > name.clientWidth)) return;
+      showTip(el, text);
+    };
+    return {
+      onMouseEnter: (e: React.MouseEvent<HTMLElement>) => show(e.currentTarget),
+      onMouseLeave: hideTip,
+      onFocus: (e: React.FocusEvent<HTMLElement>) => e.currentTarget.matches(':focus-visible') && show(e.currentTarget),
+    };
+  };
 
   // The drawer takes the focus when it opens (the open trip, else the first), like a dialog.
   const asideRef = useRef<HTMLDivElement>(null);
@@ -170,7 +178,7 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, drawer
                       startRename(t.id);
                     }}
                     onBlur={hideTip}
-                    {...tipFor(t.title)}
+                    {...tipFor(t.title, true)}
                   >
                     <span className="sidebar__name">{t.title}</span>
                   </button>
@@ -210,7 +218,7 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, drawer
                       {...tipFor(confirming === t.id ? 'Endgültig löschen' : 'Löschen')}
                     >
                       <Icon name="trash" size={15} />
-                      {confirming === t.id && <span>Löschen?</span>}
+                      {confirming === t.id && <span>Löschen</span>}
                     </button>
                   </span>
                 </>

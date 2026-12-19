@@ -36,10 +36,28 @@ const RAD = Math.PI / 180;
 export function createTubeView({ lines, box, size, thickness, contrast, color }) {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
   const scale = size / Math.max(box[2], box[3]);
-  const margin = 1.3; // the canvas is larger than the icon so that a turning icon is not cropped
-  const view = size * margin;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 3));
-  renderer.setSize(view, view, false);
+  // The canvas is larger than the icon so that a turning icon is not cropped. Its size and offset are
+  // whole CSS px: a fractional size or position makes the browser resample the canvas, which blurs it.
+  const pad = Math.max(2, Math.round(size * 0.15));
+  const view = size + 2 * pad;
+  const canvas = renderer.domElement;
+  canvas.style.cssText = `position:absolute;left:${-pad}px;top:${-pad}px;width:${view}px;height:${view}px;pointer-events:none`;
+  // Rendered at twice the device resolution and scaled down by exactly 2: on top of the multisampling
+  // this smooths the edges of thin lines close to the plain SVG.
+  let watch = null;
+  const fit = () => {
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    renderer.setPixelRatio(Math.min(dpr * 2, 6));
+    renderer.setSize(view, view, false);
+    // Moving the window to a screen with another resolution (or zooming) changes the ratio.
+    watch?.removeEventListener('change', onChange);
+    watch = matchMedia(`(resolution: ${dpr}dppx)`);
+    watch.addEventListener('change', onChange);
+  };
+  const onChange = () => {
+    fit();
+    renderer.render(scene, camera);
+  };
   renderer.setClearColor(0x000000, 0);
 
   const paint = new Color(color);
@@ -89,8 +107,10 @@ export function createTubeView({ lines, box, size, thickness, contrast, color })
   const camera = new PerspectiveCamera(2 * Math.atan(view / 2 / distance) / RAD, 1, distance / 10, distance * 2);
   camera.position.set(0, 0, distance);
 
+  fit();
+
   return {
-    canvas: renderer.domElement,
+    canvas,
     render(rx, ry) {
       // CSS turns around x downwards; three.js has y upwards, hence the sign of x.
       group.rotation.set(-rx * RAD, ry * RAD, 0, 'XYZ');
@@ -100,6 +120,7 @@ export function createTubeView({ lines, box, size, thickness, contrast, color })
       for (const g of geometries) g.dispose();
       material.dispose();
       renderer.dispose();
+      watch?.removeEventListener('change', onChange);
       renderer.forceContextLoss(); // browsers allow only about 16 WebGL contexts
       renderer.domElement.remove();
     },

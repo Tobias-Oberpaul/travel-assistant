@@ -489,12 +489,15 @@ export function App() {
         ? 'Simulierter Standort München'
         : null;
 
+  // A new trip that was not started yet (the start screen) is not listed and does not open the panel.
+  const startedTrips = byRecent(chats.filter(chatStarted));
+
   return (
     <div className="shell">
       <TripSidebar
-        trips={byRecent(chats).map((c) => ({ id: c.id, title: chatTitle(c) }))}
+        trips={startedTrips.map((c) => ({ id: c.id, title: chatTitle(c) }))}
         activeId={activeId}
-        open={chats.length > 1}
+        open={startedTrips.length > 1}
         onSelect={openTrip}
         onRename={renameTrip}
         onDelete={deleteTrip}

@@ -44,9 +44,8 @@ const STYLE = `
 :host([interact~="drag"]) { cursor: grab; touch-action: none; }
 :host(.dragging) { cursor: grabbing; }
 .scene { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
-.flat, .gl { position: absolute; pointer-events: none; }
+.flat { position: absolute; pointer-events: none; }
 .flat { inset: 0; width: 100%; height: 100%; }
-.gl { left: -15%; top: -15%; width: 130%; height: 130%; }
 .layer, .shine { position: absolute; left: 50%; top: 50%; width: var(--w); height: var(--h); margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2); overflow: visible; }
 .shine { -webkit-mask: var(--mask) center / 100% 100% no-repeat; mask: var(--mask) center / 100% 100% no-repeat;
   background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.75) 50%, transparent 62%) 50% 0 / 300% 100% no-repeat; pointer-events: none; }

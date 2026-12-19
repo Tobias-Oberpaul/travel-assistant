@@ -10,7 +10,7 @@ interface Props {
   /** Already sorted, newest first. */
   trips: SidebarTrip[];
   activeId: string;
-  /** The panel slides in while there is more than one trip. */
+  /** The panel slides in while there is more than one started trip. */
   open: boolean;
   onSelect(id: string): void;
   onRename(id: string, title: string): void;

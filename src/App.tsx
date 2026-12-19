@@ -28,7 +28,11 @@ import { byRecent, chatTitle, createChat, hasConversation as chatStarted, loadCh
 const REPO_URL = 'https://github.com/Tobias-Oberpaul/travel-assistant';
 
 
-const TYPING_MS = 650;
+/**
+ * Typing phase of a new reply: the orb glides over first (`--orb-glide` in styles.css, 550 ms; the dots
+ * appear 100 ms before it settles), then the dots show for about 650 ms.
+ */
+const TYPING_MS = 1100;
 
 /**
  * Which tag the picker edits: one in the composer, one in a sent message (also when opened from

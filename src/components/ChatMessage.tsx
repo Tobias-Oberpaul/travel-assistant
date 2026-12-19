@@ -162,7 +162,7 @@ export function AssistantMessage({ intro, reply: full, typing, active, supersede
       <span className="msg__avatar" aria-hidden="true" />
       <div className="msg__content">
         {typing || updating ? (
-          <span className="dots" role="status" aria-label={typing ? 'Assistent schreibt' : 'Antwort wird aktualisiert'}>
+          <span className={`dots${typing ? ' dots--after-glide' : ''}`} role="status" aria-label={typing ? 'Assistent schreibt' : 'Antwort wird aktualisiert'}>
             <i />
             <i />
             <i />

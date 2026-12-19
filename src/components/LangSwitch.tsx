@@ -3,7 +3,7 @@ import { Icon } from './Icons';
 
 /**
  * Switches the tool between German and English (input, replies and interface). One toggle button
- * that shows both languages with the active one highlighted; `labelled` is the row in the phone menu.
+ * that shows the other language; `labelled` is the row in the phone menu.
  */
 export function LangSwitch({ lang, labelled = false }: { lang: Lang; labelled?: boolean }) {
   const other: Lang = lang === 'de' ? 'en' : 'de';
@@ -21,14 +21,15 @@ export function LangSwitch({ lang, labelled = false }: { lang: Lang; labelled?: 
       </button>
     );
   }
+  const tip = other === 'en' ? 'Read in English' : 'Auf Deutsch lesen';
   return (
-    // The visible "DE EN" is part of the accessible name (voice control: "click DE EN"), the rest is said.
-    <button type="button" className="lang-switch" onClick={toggle}>
-      <span className={lang === 'de' ? 'lang-switch__on' : undefined}>DE</span>
-      <span className={lang === 'en' ? 'lang-switch__on' : undefined}>EN</span>
-      <span className="sr-only">, {label}</span>
+    // An icon button like the theme button: it shows the language it switches to ("EN" while German is
+    // on). The visible code is part of the accessible name (voice control: "click EN"), the rest is said.
+    <button type="button" className="icon-button lang-switch" onClick={toggle} lang={other}>
+      <span>{other.toUpperCase()}</span>
+      <span className="sr-only">, {tip}</span>
       <span className="tip tip--below-end" aria-hidden="true">
-        {label}
+        {tip}
       </span>
     </button>
   );

@@ -265,40 +265,12 @@ button {
   background: var(--surface-muted);
   color: var(--text);
 }
-/* DE | EN: one toggle button, the active language filled. */
+/* Language toggle: an icon button whose "icon" is the code of the other language. */
 .lang-switch {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: 30px;
-  padding: 3px;
-  margin-right: 4px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: none;
-  color: var(--text-muted);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  cursor: pointer;
-}
-.lang-switch > span:not(.tip):not(.sr-only) {
-  padding: 2px 8px;
-  border-radius: 999px;
-}
-.lang-switch > .lang-switch__on {
-  background: var(--ink);
-  color: var(--on-ink);
-}
-.lang-switch:hover {
-  border-color: var(--border-strong);
-  color: var(--text);
-}
-.lang-switch:hover .tip,
-.lang-switch:focus-visible .tip {
-  display: inline-flex;
 }
 .icon-button:hover .tip,
 .icon-button:focus-visible .tip {
@@ -392,8 +364,7 @@ button {
   display: inline-flex;
 }
 /* Below the button and ending at it, for buttons at the right edge of the window. */
-.icon-button .tip--below-end,
-.lang-switch .tip--below-end {
+.icon-button .tip--below-end {
   top: calc(100% + 8px);
   bottom: auto;
   right: 0;

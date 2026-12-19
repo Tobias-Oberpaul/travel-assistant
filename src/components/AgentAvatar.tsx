@@ -4,6 +4,13 @@ import { MeshGradient } from '@paper-design/shaders-react';
 /** The palette of the orb; the static fallback in `styles.css` (`.agent-orb`) uses the same colors. */
 const COLORS = ['#1455c0', '#7fb2ff', '#8b5cf6', '#4fd1c5'];
 
+/**
+ * Zoomed out (scale < 1), so several color spots are in the small circle at once and one spot never
+ * fills it alone; with that the motion can stay calm. See AgentAvatar-documentation.md for the numbers.
+ */
+const SCALE = 0.6;
+const SPEED = 0.8;
+
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 type Spot = { x: number; y: number };
@@ -55,7 +62,7 @@ export function AgentAvatar({ container, busy, watch }: { container: RefObject<H
       style={{ transform: `translate(${spot?.x ?? 0}px, ${spot?.y ?? 0}px)`, opacity: spot ? 1 : 0 }}
       aria-hidden="true"
     >
-      <MeshGradient className="agent-orb__canvas" width="100%" height="100%" colors={COLORS} distortion={0.9} swirl={0.35} speed={reduced() ? 0 : busy ? 2.4 : 0.55} frame={0} />
+      <MeshGradient className="agent-orb__canvas" width="100%" height="100%" colors={COLORS} distortion={0.9} swirl={0.35} scale={SCALE} speed={reduced() ? 0 : busy ? 2.4 : SPEED} frame={0} />
     </span>
   );
 }

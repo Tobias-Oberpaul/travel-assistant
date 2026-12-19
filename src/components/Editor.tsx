@@ -366,8 +366,12 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
             await sleep(char === ' ' ? 70 : 28 + Math.random() * 40);
           }
           if (token !== playToken.current) return;
-          await sleep(IDLE_MS + 50);
-          if (token === playToken.current) process('force');
+          // The last word ("Berlin") has no space after it, so typing alone would only tag it after
+          // IDLE_MS. The demo knows the text is complete: tag it right away, in the typing rhythm.
+          await sleep(90);
+          if (token !== playToken.current) return;
+          window.clearTimeout(idleTimer.current);
+          process('force');
         },
         submit() {
           process('force');

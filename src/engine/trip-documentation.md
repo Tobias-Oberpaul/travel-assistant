@@ -6,3 +6,7 @@ The effective trip: conversation facts plus assumptions.
 Consumers: [assistant](assistant.ts) for questions and offers, [TripBar](../components/TripBar.tsx) for the pills.
 
 `offersAt(trip, minutes)` repeats the trip's timetable request at another time (same parameters, cached) for "Frühere / Spätere Verbindungen".
+
+## Relevant product requirements
+
+- [REQ-TRIP-10](../../requirements.md#req-trip-10-start-from-the-nearest-station), [REQ-TRIP-11](../../requirements.md#req-trip-11-time-from-the-best-offer) and [REQ-TRIP-17](../../requirements.md#req-trip-17-connections-around-the-said-time) (search window around a said time).

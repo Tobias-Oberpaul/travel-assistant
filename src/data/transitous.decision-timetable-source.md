@@ -19,6 +19,8 @@ Transitous (community MOTIS 2 instance on open GTFS data such as DELFI) for stop
 - db-vendo-client (bahn.de "vendo" endpoints): DB-like results with fares, but unofficial interfaces bound to bahn.de terms and only usable from a server. Rejected: not open data.
 - DB API Marketplace: official, but needs credentials and offers no freely available A-to-B journey planning with fares. Rejected for a private open-data prototype.
 - Keep simulated data: no real timetable, rejected by the user's request.
+- Read fares from bahn.de to show real prices. Observation: the site is not reachable from the browser (CORS), is an unofficial interface and blocks automated access (`errorCode=751`). Rejected; the booking link hands over instead.
+- OpenTripPlanner (own server with DELFI and OpenStreetMap data). Hypothesis (from general knowledge, not tried here): equally capable as MOTIS, with no request limit, but it needs a server of several GB memory and a new client in `transitous.ts`; it adds no data that Transitous does not already offer. Not pursued. If the request limit becomes a problem, a self-hosted MOTIS server is the smaller step because the response format stays the same.
 
 ## Consequences
 

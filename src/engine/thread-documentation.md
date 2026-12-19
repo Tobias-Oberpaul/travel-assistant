@@ -11,3 +11,7 @@ Consequences:
 - Best offers depend on the current time, so replies are recomputed on every render; that is cheap for this catalogue.
 
 - "Frühere / Spätere Verbindungen" count up `more` on the assistant message instead of sending one; the page is `later − earlier`, so going back returns to the answer. `withMore` replaces the list with the next page of the same size: it pools the answer's timetable with shifted requests (`offersAt` in [trip.ts](trip.ts), cached), takes the window `page × size` away from the answer's first connection, adds booking links, shows the first departure of the following page on the buttons, marks a direction as `loading` while its request runs, and drops the button at the start or end of the day. The best offer and the said time stay those of the answer.
+
+## Relevant product requirements
+
+- [REQ-TRIP-09](../../requirements.md#req-trip-09-real-chat-with-visible-history) (history, paging of earlier/later connections).

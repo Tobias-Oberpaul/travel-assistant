@@ -19,6 +19,12 @@ Chat shell: message history, trip bar, composer, tag picker and tooltip.
 
 ## Relevant product requirements
 
-- [REQ-TRIP-04](../requirements.md#req-trip-04-change-a-tag-through-a-searchable-select), [REQ-TRIP-08](../requirements.md#req-trip-08-summary-of-the-trip), [REQ-TRIP-09](../requirements.md#req-trip-09-real-chat-with-visible-history).
+- [REQ-TRIP-04](../requirements.md#req-trip-04-change-a-tag-through-a-searchable-select), [REQ-TRIP-08](../requirements.md#req-trip-08-summary-of-the-trip), [REQ-TRIP-07](../requirements.md#req-trip-07-real-timetable-from-open-data-only) (attribution), [REQ-TRIP-09](../requirements.md#req-trip-09-real-chat-with-visible-history) (also the start screen).
+
+`App.decision-sources-popup.md` records where the required data attribution and the repository link are shown.
+
+## Current decisions
+
+- [Sources popup](App.decision-sources-popup.md) `accepted`: where the required attribution and the repository link are shown; consult before moving or removing the "Open Source" button.
 
 "Frühere / Spätere" (`more` chips) change the latest assistant message (`more` counter) and skip the scroll to the bottom.

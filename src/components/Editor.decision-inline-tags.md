@@ -1,9 +1,9 @@
 # Editor.decision-inline-tags
 How recognised fragments become editable inline tags and when the editor commits them.
 
-Status: proposed
+Status: accepted
 
-Scope: the editing surface in [`Editor.tsx`](Editor.tsx) and the commit timing in [`recognize.ts`](../engine/recognize.ts). Chosen by the agent while building the prototype; not yet confirmed by the user or a team.
+Scope: the editing surface in [`Editor.tsx`](Editor.tsx) and the commit timing in [`recognize.ts`](../engine/recognize.ts). Chosen by the agent while building the prototype. Accepted on 2026-12-19 under the owner's delegation, after the editor had been used through all iterations of the prototype; this is not a team decision.
 
 ## Question
 
@@ -12,7 +12,7 @@ How should tags that replace words (REQ-TRIP-03) and open a searchable select (R
 ## Current direction
 
 - Editing surface: a single-line `contentEditable` element. Plain text stays in text nodes; each entity is a `contenteditable="false"` span containing a real `<button>`. The model is a segment list (text | entity) with logical offsets where an entity counts as one character.
-- Commit timing: a match becomes a tag only when it is finished. It must be followed by a space or punctuation, the caret must not be inside it, and a match that could still grow ("Berlin" → "Berlin Südkreuz", "um 15" → "um 15 Uhr") waits until the next word no longer extends it or the user pauses for 900 ms. Blur and Enter commit everything.
+- Commit timing: a match becomes a tag only when it is finished. It must be followed by a space or punctuation, the caret must not be inside it, and a match that could still grow ("Berlin" → "Berlin Südkreuz", "um 15" → "um 15 Uhr") waits until the next word no longer extends it or the user pauses for 900 ms. Blur, Tab and Enter commit everything; after Tab the caret stays in the editor behind the tag.
 - Roles are derived, not stored: start/destination/via and departure/arrival are recomputed from the surrounding words on every change, unless the user sets a role in the picker (`roleOverride`).
 
 ## Alternatives considered

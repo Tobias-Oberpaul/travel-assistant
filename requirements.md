@@ -20,7 +20,7 @@ Users describe a trip in one German free-text field, e.g. "Ich will von München
 The product recognises information fragments in the text: at least start, destination, travel day and time, including whether the time is a departure or an arrival. The example in REQ-TRIP-01 yields start München, destination Berlin, day 22.10. and arrival 15:00; "um 15:00 losfahren" or "Abreisezeit 9 Uhr" yields a departure time. The recognised role is visible on the time tag.
 
 ### REQ-TRIP-03 Inline tags replace recognised words
-Recognised words are replaced in the text by visually distinct tags while the user keeps typing.
+Recognised words are replaced in the text by visually distinct tags while the user keeps typing. Tab confirms what was just typed (e.g. "18:00" becomes a tag) and keeps the cursor in the input behind the tag, so typing can continue; Tab only leaves the input when there is nothing to confirm. (Added on the user's request: Tab used to leave the input.)
 
 ### REQ-TRIP-04 Change a tag through a searchable select
 Clicking a tag opens a select with an included search, so the user can choose another value, e.g. another city or station.
@@ -32,19 +32,19 @@ While typing, words are completed from the vocabulary, e.g. "Mün" suggests "Mü
 Recognition, completion and the conversation use no AI model or LLM; they are rule-based and run locally. Exception: speech-to-text for dictation (REQ-TRIP-14) uses Whisper, running locally in the browser; the transcribed text is then interpreted by the same rules as typed text. (Revised on the user's request to add dictation.)
 
 ### REQ-TRIP-07 Real timetable from open data only
-Connections come from open timetable data (no proprietary or unofficial DB interfaces), because the project is private and non-commercial. Fares are not part of open data, so the prototype shows no prices; the real fare is shown on bahn.de (REQ-TRIP-13). (Revised: estimated prices were removed because they differed too much from bahn.de.) The data source is credited visibly. When the source is unreachable, the assistant says so and offers a retry instead of inventing connections. (Revised: previously only simulated connections were allowed; changed on the user's request.)
+Connections come from open timetable data (no proprietary or unofficial DB interfaces), because the project is private and non-commercial. Fares are not part of open data, so the prototype shows no prices; the real fare is shown on bahn.de (REQ-TRIP-13). (Revised: estimated prices were removed because they differed too much from bahn.de.) The data sources are credited in a popup that opens from an "Open Source" button in the corner of every screen, together with the link to the source repository. (Revised on the user's request: the credit used to be a permanent line under the input.) When the source is unreachable, the assistant says so and offers a retry instead of inventing connections. (Revised: previously only simulated connections were allowed; changed on the user's request.)
 
 ### REQ-TRIP-08 Summary of the trip
 The current state of the trip (start, destination, day, time and options) stays visible throughout the conversation. It shows only what the user has said; values not given yet have an empty state and are not prefilled with assumptions. Its values mirror the tags in the chat: they look the same, open the same searchable select, and a change there changes the corresponding tag in the message and the replies after it. Choosing a value for an empty slot says it in the chat. A reset action starts a new trip. (Revised: the original summary cards below the input were replaced by the chat layout of REQ-TRIP-09.)
 
 ### REQ-TRIP-09 Real chat with visible history
-The experience is a real chat: the input is sent with Enter, sent messages and replies stay visible as a history, and each message adds to or corrects what was said before (e.g. a later "nach Köln" replaces Hamburg). Nothing essential stays open or is silently assumed: the assistant asks, one question at a time and in this order, for destination, start, travel day, time, travellers, discount and class (each only if not yet said), with suggested answers that are sent as a message with one click. Answers that are not among the suggestions (another time, station or day) are chosen in the same searchable select as a tag, without typing. A short answer such as only a place name answers the current question. Tags in sent messages stay editable; changing one updates the replies after that message. Every adjustment (options, travellers, another time or day) appears as a message of its own, followed by the updated answer; earlier results then collapse to their text so connection lists are not repeated. "Frühere / Spätere Verbindungen" page through the day in the same reply: the list is replaced by the next earlier or later connections (same number as shown), it does not grow; they send no message and leave the said time unchanged. (Revised on the user's request: they used to send a new time, then added to the list.)
+The experience is a real chat: the input is sent with Enter, sent messages and replies stay visible as a history, and each message adds to or corrects what was said before (e.g. a later "nach Köln" replaces Hamburg). Nothing essential stays open or is silently assumed: the assistant asks, one question at a time and in this order, for destination, start, travel day, time, travellers, discount and class (each only if not yet said), with suggested answers that are sent as a message with one click. Answers that are not among the suggestions (another time, station or day) are chosen in the same searchable select as a tag, without typing. A short answer such as only a place name answers the current question. Before the first message a centred start screen shows only the title, the question "Wohin möchtest du reisen?" and the input, without suggestion buttons or example sentences. Tags in sent messages stay editable; changing one updates the replies after that message. Every adjustment (options, travellers, another time or day) appears as a message of its own, followed by the updated answer; earlier results then collapse to their text so connection lists are not repeated. "Frühere / Spätere Verbindungen" page through the day in the same reply: the list is replaced by the next earlier or later connections (same number as shown), it does not grow; they send no message and leave the said time unchanged. (Revised on the user's request: they used to send a new time, then added to the list.)
 
 ### REQ-TRIP-10 Start from the nearest station
 Without a start in the text, the assistant proposes the nearest station to the user's location (GPS) for confirmation; until confirmed it is not shown as a given value. If no location is available, a clearly labelled simulated location is used.
 
 ### REQ-TRIP-11 Time from the best offer
-Without a time in the text, the departure time of the best offer for the day is assumed and proposed, with cheaper or faster alternatives where they exist.
+Without a time in the text, the departure time of the best offer for the day is assumed and proposed, with the connections around it as alternatives.
 
 ### REQ-TRIP-12 Travellers, ages and discounts
 Users can state the number of travellers, their age groups (0–5, 6–14, 15–26, 27–64, 65+) and discounts (BahnCard 25/50/100), both in free text ("mit meiner Tochter (8)", "2 Erwachsene und 2 Kinder, BahnCard 50") and in a dialog modelled on the DB booking dialog. The result is visible in the trip state and in the reply, and it is passed to the bahn.de booking link. Only what was said is shown: "allein" states the travellers but not the discount. A group of unknown size ("mit meiner Familie", "mit Freunden") is not guessed: the assistant asks who exactly travels (with common compositions as one-click answers and the dialog). If no discount was stated, the assistant asks for it (with one-click answers such as "Keine Ermäßigung" or "BahnCard 50") before showing the result.
@@ -56,10 +56,19 @@ Every listed connection offers a link that opens the matching connection search 
 Users can dictate their message: a microphone button in the composer (shortcut Ctrl+Shift+D) records speech, Whisper transcribes it locally on the device, and ending the recording sends the message right away (together with anything already typed), like a voice message; the sent message shows the recognised tags, which stay editable. Escape discards the recording. Audio does not leave the device.
 
 ### REQ-TRIP-15 Journey details
-Each listed connection can be expanded into its journey plan: every ride with departure and arrival times, stations, tracks, line and direction, and the transfer time and walking time between rides.
+Each listed connection can be expanded into its journey plan: every ride with departure and arrival times, stations, tracks, line and direction, and the transfer time and walking time between rides. Clicking anywhere on the connection's card expands or collapses it (accordion); buttons and links inside the card keep their own action, and a button remains for keyboard use.
 
 ### REQ-TRIP-16 Transfer pace
 Transfer time depends on the distance between platforms, as on bahn.de. Users can choose a relaxed journey with more time to change or an efficient one with tighter transfers (faster, more risk), in free text ("entspannt umsteigen", "knappe Umstiege") or with one click on the result; the default is a normal pace.
+
+### REQ-TRIP-17 Connections around the said time
+With a departure time, the list also contains connections that leave shortly before it, as on bahn.de: "gegen 18:00" includes a train at 17:55. The recommended connection may leave up to 15 minutes before the said time. With an arrival time, the list shows the last connections that still arrive in time. (Added on the user's request: a connection shown by bahn.de was missing.)
+
+### REQ-TRIP-18 Consistent focus ring
+Every control shows the same focus ring (colour, width and distance), the one of the buttons. Controls made of several parts, such as the input with its buttons or the search in a select, show it once around the whole control.
+
+### REQ-TRIP-19 Flat surfaces
+Only floating elements (popups, suggestion list, tooltips, dialogs) have a shadow, and all of them the same: a few pixels, soft and even on all sides. Cards, fields, buttons and other fixed elements are flat.
 
 ## Constraints
 

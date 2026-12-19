@@ -8,4 +8,5 @@ Real connections from Transitous and the recommended connection; no prices.
 
 ## Relevant product requirements
 
-- [REQ-TRIP-07](../../requirements.md#req-trip-07-real-timetable-from-open-data-only) and [REQ-TRIP-11](../../requirements.md#req-trip-11-time-from-the-best-offer).
+- [REQ-TRIP-07](../../requirements.md#req-trip-07-real-timetable-from-open-data-only), [REQ-TRIP-11](../../requirements.md#req-trip-11-time-from-the-best-offer) and [REQ-TRIP-17](../../requirements.md#req-trip-17-connections-around-the-said-time) (`departAround`).
+- Why the request starts 30 minutes early: [query semantics](../data/transitous.decision-query-semantics.md).

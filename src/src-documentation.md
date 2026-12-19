@@ -1,5 +1,5 @@
 # src
-Application source: React shell, UI components, editor bridge, recognition engine and simulated station data.
+Application source: React shell, UI components, editor bridge, recognition engine, the open-data station catalogue and the timetable client.
 
 Data flows one way: [data](data/data-documentation.md) → [engine](engine/engine-documentation.md) (pure functions, no DOM) → [editor](editor/editor-documentation.md) (DOM ↔ segment model) → [components](components/components-documentation.md) → `App.tsx`. The location comes from [hooks](hooks/hooks-documentation.md), speech input from [dictation](dictation/dictation-documentation.md).
 

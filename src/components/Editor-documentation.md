@@ -15,8 +15,8 @@ The chat composer: free text with inline tags, ghost-text completion and the sta
 
 ## Current decisions
 
-- [Inline tags in contentEditable](Editor.decision-inline-tags.md) `proposed`: atomic button tags, commit only finished matches.
+- [Inline tags in contentEditable](Editor.decision-inline-tags.md) `accepted`: atomic button tags, commit only finished matches.
 
 ## Relevant product requirements
 
-- [REQ-TRIP-03](../../requirements.md#req-trip-03-inline-tags-replace-recognised-words) and [REQ-TRIP-05](../../requirements.md#req-trip-05-contextual-word-completion).
+- [REQ-TRIP-03](../../requirements.md#req-trip-03-inline-tags-replace-recognised-words) (also the Tab behaviour), [REQ-TRIP-18](../../requirements.md#req-trip-18-consistent-focus-ring) and [REQ-TRIP-05](../../requirements.md#req-trip-05-contextual-word-completion).

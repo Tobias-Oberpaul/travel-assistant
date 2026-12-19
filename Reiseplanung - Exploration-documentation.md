@@ -7,7 +7,10 @@ The app is a Vite single-page app. Start at [src](src/src-documentation.md) for 
 
 - Recognition misses or mislabels a phrase: [engine](src/engine/engine-documentation.md), rules in `recognize.ts`.
 - Typing, caret or tag behaviour in the text field: [editor](src/editor/editor-documentation.md) and [Editor](src/components/Editor-documentation.md).
-- Add or rename stations: [data](src/data/data-documentation.md).
+- Add or rename stations, or change how connections are requested: [data](src/data/data-documentation.md).
+- The recommended connection or the list of connections looks wrong: [offers](src/engine/offers-documentation.md) and [trip](src/engine/trip-documentation.md).
+- Colours, focus ring or shadows: [styles](src/styles-documentation.md).
+- Why something is built the way it is: the `Current decisions` section of the owning group document.
 
 Commands: `npm run dev` (local server), `npm run build` (type check + bundle), `npm run --silent docs:finish` (documentation index and check).
 
@@ -21,5 +24,5 @@ Commands: `npm run dev` (local server), `npm run build` (type check + bundle), `
 - Group [package-lock](package-lock-documentation.md) — npm lockfile pinning the exact dependency tree.
 - Group [requirements](requirements-documentation.md) — Central product requirements with stable REQ-TRIP- IDs.
 - Directory [scripts/](scripts/scripts-documentation.md) — Local documentation tooling copied from the Product Assistant resource-bound-documentation skill.
-- Directory [src/](src/src-documentation.md) — Application source: React shell, UI components, editor bridge, recognition engine and simulated station data.
+- Directory [src/](src/src-documentation.md) — Application source: React shell, UI components, editor bridge, recognition engine, the open-data station catalogue and the timetable client.
 <!-- resource-bound:index:end -->

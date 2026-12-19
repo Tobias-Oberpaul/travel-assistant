@@ -579,6 +579,21 @@ export function App() {
                 </a>
               </li>
               <li>
+                Fotos:{' '}
+                <a href="https://unsplash.com/photos/WJsGUDk-x74" target="_blank" rel="noreferrer">
+                  Anastasiya Dalenka
+                </a>
+                ,{' '}
+                <a href="https://unsplash.com/photos/Th2MisvdKr0" target="_blank" rel="noreferrer">
+                  Leyre
+                </a>
+                ,{' '}
+                <a href="https://unsplash.com/photos/zeM4eTle8GY" target="_blank" rel="noreferrer">
+                  Roman Bürki
+                </a>{' '}
+                (Unsplash)
+              </li>
+              <li>
                 <a href="./third-party-licenses.txt" target="_blank" rel="noreferrer">
                   Lizenzen
                 </a>{' '}

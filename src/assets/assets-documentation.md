@@ -11,4 +11,5 @@ Static assets bundled into the app.
 ## Navigation
 
 - Parent directory [src/](../src-documentation.md)
+- Directory [examples/](examples/examples-documentation.md) — Small destination photos for the example cards on the start screen.
 <!-- resource-bound:index:end -->

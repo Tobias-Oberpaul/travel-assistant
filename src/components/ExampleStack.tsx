@@ -1,16 +1,21 @@
 import type { CSSProperties } from 'react';
 import { Icon } from './Icons';
+import koeln from '../assets/examples/koeln.jpg';
+import muenchen from '../assets/examples/muenchen.jpg';
+import wien from '../assets/examples/wien.jpg';
 
 export interface Example {
   /** What the example shows. */
   label: string;
   text: string;
+  /** A small photo of the destination (decorative). */
+  image: string;
 }
 
 export const EXAMPLES: Example[] = [
-  { label: 'Strecke und Zeit', text: 'Morgen um 9 von München nach Berlin' },
-  { label: 'Mit Ankunftszeit', text: 'Am Freitag von Hamburg nach Wien, ankommen bis 18 Uhr' },
-  { label: 'Mit Reisenden und Wunsch', text: 'Zu zweit mit meiner Tochter (8) nach Köln, ohne Umstieg' },
+  { label: 'Strecke und Zeit', text: 'Morgen um 9 von Berlin nach München', image: muenchen },
+  { label: 'Mit Ankunftszeit', text: 'Am Freitag von Hamburg nach Wien, ankommen bis 18 Uhr', image: wien },
+  { label: 'Mit Reisenden und Wunsch', text: 'Zu zweit mit meiner Tochter (8) nach Köln, ohne Umstieg', image: koeln },
 ];
 
 interface Props {
@@ -29,6 +34,7 @@ export function ExampleStack({ examples = EXAMPLES, onPick }: Props) {
     <div className="stack" role="group" aria-label="Beispiele zum Ausprobieren" style={{ '--n': examples.length } as CSSProperties}>
       {examples.map((e, i) => (
         <button key={e.text} type="button" className="stack__card" style={{ '--i': i } as CSSProperties} onClick={() => onPick(e.text)}>
+          <img className="stack__image" src={e.image} alt="" width={38} height={38} decoding="async" />
           <span className="stack__label">
             <Icon name="play" size={11} /> {e.label}
           </span>

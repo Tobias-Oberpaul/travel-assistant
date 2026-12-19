@@ -9,6 +9,8 @@ import { DEFAULT_PLATFORM, platformForCountries, type PlatformId } from './platf
 import type { TimeRole } from './types';
 
 export type PositionSource = 'gps' | 'simulated';
+/** Proposed start when no location is available. */
+export const SIMULATED_START = 'munchen-hbf';
 
 export interface Trip {
   start?: { station: Station; source: 'said' | PositionSource; km?: number };
@@ -45,7 +47,12 @@ export function buildTrip(facts: Facts, position: Position | null, positionSourc
     if (v.kind === 'platform') options.platform = v.id;
   }
 
-  const nearby = position ? nearestStations(position, 3, new Set(ziel ? [ziel.city] : [])) : [];
+  // Without a real location (simulated), the obvious default is the main station, not
+  // whichever stop happens to be closest to the simulated point.
+  const fallback = STATION_BY_ID.get(SIMULATED_START);
+  const nearby = positionSource === 'simulated' && fallback && fallback.city !== ziel?.city
+    ? [{ station: fallback, km: 0 }]
+    : position ? nearestStations(position, 3, new Set(ziel ? [ziel.city] : [])) : [];
   const start: Trip['start'] = saidStart
     ? { station: saidStart, source: 'said' }
     : nearby[0] && positionSource

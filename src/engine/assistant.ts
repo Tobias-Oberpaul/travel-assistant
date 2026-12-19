@@ -1,6 +1,6 @@
 // Builds the assistant's reply to a chat message: acknowledge what was understood, then ask
 // for the next missing piece with suggested answers. Deterministic; no model involved.
-import { POPULAR_IDS, STATION_BY_ID } from '../data/stations';
+import { POPULAR_IDS, STATION_BY_ID, defaultStationForCity } from '../data/stations';
 import { dateText, discountKnown, type FactChange, type Facts } from './conversation';
 import { addDays, formatShort, toIso, today } from './dates';
 import { formatKm } from './geo';
@@ -68,6 +68,32 @@ export interface Reply {
 
 export type LocationStatus = 'idle' | 'locating' | 'gps' | 'simulated';
 
+/**
+ * No connection for the trip: names what narrowed the search and offers the likely ways out.
+ * Observation (2026-12-19): München Marienplatz → Köln Hbf "ohne Umstieg" has no result, while
+ * München Hbf → Köln Hbf has direct ICE; Marienplatz is a suburban stop.
+ */
+function noConnection(trip: Trip, facts: Facts) {
+  const noTransfers = facts.options.transfers?.kind === 'transfers' && facts.options.transfers.max === 0;
+  const start = trip.start?.station;
+  const hbf = start && start.type !== 'hbf' ? defaultStationForCity(start.city) : undefined;
+  const fixes: Chip[] = [
+    ...(noTransfers ? [send('any-transfers', 'Auch mit Umstieg', 'auch mit Umstieg', { icon: 'plus', primary: true })] : []),
+    ...(hbf && hbf.type === 'hbf' && hbf.id !== start!.id && hbf.id !== trip.ziel?.id
+      ? [send('start-hbf', `Von ${hbf.name}`, `von ${hbf.name}`, { icon: 'pin', primary: !noTransfers })]
+      : []),
+  ];
+  return {
+    fixes,
+    /** " ohne Umstieg" for the sentence "… keine passende Verbindung ohne Umstieg". */
+    constraint: noTransfers ? ' ohne Umstieg' : '',
+    /** "mehr" only fits today: later in the day nothing runs anymore, on another day nothing is missing. */
+    paragraph: (day: string, today: boolean): MessagePart[] => [
+      `${day} finde ich${trip.start ? ` ab ${trip.start.station.name}` : ''}${noTransfers ? ' ohne Umstieg' : ''} keine passende Verbindung${today ? ' mehr' : ''}.`,
+    ],
+  };
+}
+
 /** Why a platform was preselected by the route. */
 const routeNote = (platform: PlatformId) => (platform === 'oebb' ? 'Fahrt innerhalb Österreichs' : 'Fahrt innerhalb der Schweiz');
 
@@ -129,7 +155,9 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
             { strong: first.station.name },
             '? ',
             simulated
-              ? `Das ist der nächste Bahnhof zu deinem simulierten Standort (${formatKm(first.km)}), weil kein GPS verfügbar ist.`
+              ? first.km === 0
+                ? 'Dein Standort ist nicht verfügbar, deshalb schlage ich den Hauptbahnhof vor.'
+                : `Das ist der nächste Bahnhof zu deinem simulierten Standort (${formatKm(first.km)}), weil kein GPS verfügbar ist.`
               : `Das ist der nächste Bahnhof zu deinem Standort (${formatKm(first.km)} entfernt).`,
           ],
         ],
@@ -180,11 +208,13 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
     const day = dateText(trip.date.iso);
     if (!trip.pick) {
       const tomorrow = toIso(addDays(today(), 1));
+      const none = noConnection(trip, facts);
       return {
         topic: 'time',
-        paragraphs: [[`${capitalize(day)} finde ich keine passende Verbindung mehr.`]],
+        paragraphs: [none.paragraph(capitalize(day), trip.date.iso === toIso(today()))],
         chips: [
-          ...(trip.date.iso !== tomorrow ? [send('tomorrow', 'Morgen', 'morgen', { icon: 'calendar', primary: true })] : []),
+          ...none.fixes,
+          ...(trip.date.iso !== tomorrow ? [send('tomorrow', 'Morgen', 'morgen', { icon: 'calendar' })] : []),
           { key: 'date', label: 'Anderer Tag', icon: 'plus', action: { type: 'pick', slot: 'date' } },
         ],
       };
@@ -288,10 +318,12 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
   ].filter((c): c is Chip => !!c);
 
   if (!best) {
+    const none = noConnection(trip, facts);
     return {
       topic: 'ready',
-      paragraphs: [['Von ', { strong: route.join(' → ') }, ` finde ich ${when} leider keine passende Verbindung.`]],
+      paragraphs: [['Von ', { strong: route.join(' → ') }, ` finde ich ${when} leider keine passende Verbindung${none.constraint}.`]],
       chips: [
+        ...none.fixes,
         { key: 'other', label: 'Andere Zeit', icon: 'plus', action: { type: 'pick', slot: 'time' } },
         { key: 'date', label: 'Anderer Tag', icon: 'plus', action: { type: 'pick', slot: 'date' } },
       ],

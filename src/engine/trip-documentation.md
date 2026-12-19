@@ -12,3 +12,5 @@ The trip's `platform` field is the booking platform: the said one (`source: 'sai
 ## Relevant product requirements
 
 - [REQ-TRIP-10](../../requirements.md#req-trip-10-start-from-the-nearest-station), [REQ-TRIP-11](../../requirements.md#req-trip-11-time-from-the-best-offer) and [REQ-TRIP-17](../../requirements.md#req-trip-17-connections-around-the-said-time) (search window around a said time).
+
+Without a real location (`simulated`), the proposed start is `SIMULATED_START` (München Hbf) and `nearby` holds only that station. If the destination is in Munich, the nearest stations to the simulated point are used instead.

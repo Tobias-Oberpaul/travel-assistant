@@ -300,6 +300,11 @@ const RULES: Rule[] = [
     regex: r('(?:max(?:imal|\\.)?|höchstens)\\s(\\d|ein|einem|einen|zwei)\\s?(?:Umstieg|Umstiege|Umstiegen|mal umsteigen)|(einmal) umsteigen'),
     toValue: (m) => ({ kind: 'transfers', max: m[2] ? 1 : num(m[1]) }),
   },
+  // Any number of transfers: "auch mit Umstieg", "beliebig umsteigen"
+  {
+    regex: r('auch\\smit\\sUmstieg(?:e|en)?|beliebig\\s(?:umsteigen|viele\\sUmstiege)'),
+    toValue: () => ({ kind: 'transfers', max: null }),
+  },
   // Klasse
   {
     regex: new RegExp(`${B}(?:(1\\.|erste[rn]?)|(2\\.|zweite[rn]?))\\s?Klasse${E}`, 'giu'),

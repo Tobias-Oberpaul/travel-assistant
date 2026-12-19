@@ -18,6 +18,11 @@ export function saveSidebarCollapsed(collapsed: boolean) {
   }
 }
 
-/** ⇧⌘S on Apple devices, Ctrl+Shift+S elsewhere (the label shown in the tooltip). */
+/**
+ * Ctrl+Shift+S on every system (⌃⇧S on a Mac), like the dictation's ⌃⇧D. Observation (user,
+ * 2026-12-19): ⇧⌘S took a screenshot on the user's Mac instead of folding the panel; the Command key
+ * combinations belong to the system and the browser.
+ */
 export const isApple = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-export const SIDEBAR_SHORTCUT = () => (isApple() ? '⇧⌘S' : 'Strg+⇧+S');
+export const SIDEBAR_SHORTCUT = () => (isApple() ? '⌃⇧S' : 'Strg+⇧+S');
+export const isSidebarShortcut = (e: KeyboardEvent) => e.ctrlKey && e.shiftKey && !e.metaKey && !e.altKey && e.code === 'KeyS';

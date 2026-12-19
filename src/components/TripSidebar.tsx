@@ -89,7 +89,7 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, onSele
         aria-expanded={!collapsed}
         aria-controls="trip-list"
         aria-label={collapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
-        aria-keyshortcuts={SIDEBAR_SHORTCUT().startsWith('⇧⌘') ? 'Shift+Meta+S' : 'Control+Shift+S'}
+        aria-keyshortcuts="Control+Shift+S"
       >
         <Icon name="panel-left" size={18} />
         <span className="tip tip--below" aria-hidden="true">

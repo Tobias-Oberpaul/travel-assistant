@@ -202,18 +202,24 @@ button {
   width: 264px;
   border-right-width: 1px;
 }
-/* Folded in: a narrow rail with the toggle, like ChatGPT. */
+/* Folded in: a narrow rail with the toggle, like ChatGPT. The panel starts closing once the list has
+   faded out (80 ms), so its edge never cuts through the names. */
 .sidebar--open.sidebar--collapsed {
   width: 52px;
+  transition-delay: 0.08s;
 }
 .sidebar__clip {
   width: 100%;
   height: 100dvh;
   overflow: hidden;
+  /* Unfolding: the list fades in while the panel opens. */
+  transition: opacity 0.18s ease-out 0.08s;
 }
+/* Folding in: the list fades out first, so the closing edge never cuts through it. */
 .sidebar--collapsed .sidebar__clip {
+  opacity: 0;
   visibility: hidden;
-  transition: visibility 0s 0.28s; /* hide the list once the rail has closed */
+  transition: opacity 0.08s ease-in, visibility 0s 0.08s;
 }
 .sidebar__inner {
   width: 264px; /* fixed, so the list does not reflow while the panel slides */

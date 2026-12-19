@@ -23,7 +23,7 @@ import type { Entity, EntityValue, ResolvedEntity, Segment, StationRole, TimeRol
 import { correctStations } from './dictation/correct';
 import { useDictation } from './dictation/useDictation';
 import { useLocation } from './hooks/useLocation';
-import { loadSidebarCollapsed, saveSidebarCollapsed } from './store/sidebar';
+import { isSidebarShortcut, loadSidebarCollapsed, saveSidebarCollapsed } from './store/sidebar';
 import { byRecent, chatTitle, createChat, hasConversation as chatStarted, loadChats, newMessageId as nextId, saveChats, withoutEmpty, type Chat } from './store/chats';
 
 const REPO_URL = 'https://github.com/Tobias-Oberpaul/travel-assistant';
@@ -117,8 +117,8 @@ export function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // ⇧⌘S / Ctrl+Shift+S folds the trips panel in and out (like ChatGPT).
-      if (sidebarShown.current && (e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 's') {
+      // Ctrl+Shift+S (⌃⇧S on a Mac) folds the trips panel in and out.
+      if (sidebarShown.current && isSidebarShortcut(e)) {
         e.preventDefault();
         setSidebarCollapsed((c) => !c);
       } else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd') {

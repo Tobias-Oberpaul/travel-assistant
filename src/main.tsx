@@ -1,7 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { installFavicon } from './favicon';
 import './styles.css';
+
+installFavicon();
 
 // This app uses no service worker. In development, other projects on the same localhost port may
 // have left one behind that serves their old app first; unregister it and reload once.

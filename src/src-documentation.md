@@ -8,6 +8,7 @@ Data flows one way: [data](data/data-documentation.md) → [engine](engine/engin
 
 - Parent directory [Reiseplanung - Exploration/](../Reiseplanung%20-%20Exploration-documentation.md)
 - Group [App](App-documentation.md) — Chat shell: message history, trip bar, composer, tag picker and tooltip.
+- Group [favicon](favicon-documentation.md) — The browser tab icon, made from the app logo.
 - Group [main](main-documentation.md) — React entry point.
 - Group [styles](styles-documentation.md) — Global stylesheet with design tokens and all component styles.
 - Directory [assets/](assets/assets-documentation.md) — Static assets bundled into the app.

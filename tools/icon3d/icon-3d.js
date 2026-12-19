@@ -26,7 +26,10 @@
 //   shine    Extrude only: "off" removes the highlight.
 //   mode     swing (default) | spin | follow | static: what it does on its own.
 //   speed    Seconds per swing or turn (default 6).   tilt   Swing/follow range in degrees (default 30).
-//   angle    Resting angle in degrees (default -24).
+//   angle    Resting angle around the vertical axis in degrees (default -24).
+//   elevation  Resting tilt around the horizontal axis in degrees (default -8); a stronger tilt shows the depth.
+//   gloss    Tube only: how far the lit core is shifted towards the upper left, as a share of the tube's
+//            width (default 0.2); 0 centers it. Contrast: `contrast` (default 1) scales the light/dark range.
 //   interact Space-separated: `hover` spins while the pointer is over the icon, `drag` lets the user
 //            grab and turn it freely (with a little inertia); afterwards it eases back to its pose.
 //   hover-speed  Seconds per turn while hovered (default 3).
@@ -114,7 +117,7 @@ function tubeify(svg, thickness) {
 }
 
 export class Icon3D extends HTMLElement {
-  static observedAttributes = ['src', 'svg', 'size', 'depth', 'layers', 'color', 'shine', 'profile', 'thickness', 'mode', 'speed', 'tilt', 'angle', 'interact', 'hover-speed', 'loading', 'loading-speed'];
+  static observedAttributes = ['src', 'svg', 'size', 'depth', 'layers', 'color', 'shine', 'profile', 'thickness', 'gloss', 'contrast', 'mode', 'speed', 'tilt', 'angle', 'elevation', 'interact', 'hover-speed', 'loading', 'loading-speed'];
 
   #root = this.attachShadow({ mode: 'open' });
   #scene = null;
@@ -187,7 +190,7 @@ export class Icon3D extends HTMLElement {
 
   attributeChangedCallback(name) {
     if (!this.isConnected) return;
-    if (['src', 'svg', 'size', 'depth', 'layers', 'color', 'shine', 'profile', 'thickness'].includes(name)) this.#build();
+    if (['src', 'svg', 'size', 'depth', 'layers', 'color', 'shine', 'profile', 'thickness', 'gloss', 'contrast'].includes(name)) this.#build();
     else this.#wake();
   }
 
@@ -246,8 +249,11 @@ export class Icon3D extends HTMLElement {
           // It is the same from behind, so a spinning tube does not flicker between a lit and a dark side.
           const u = clamp(t * 2 - 1, -0.985, 0.985);
           layer.style.setProperty('--k', Math.sqrt(1 - u * u).toFixed(4));
-          layer.style.transform = `translateZ(${((u * depth) / 2).toFixed(3)}px)`;
-          layer.style.filter = `brightness(${(0.62 + 0.55 * Math.abs(u)).toFixed(3)})`;
+          // The lit core is shifted towards the upper left (a light from there), more for slices nearer the surface.
+          const shift = -u * num(this.getAttribute('gloss'), 0.2) * depth;
+          layer.style.transform = `translate3d(${shift.toFixed(3)}px, ${shift.toFixed(3)}px, ${((u * depth) / 2).toFixed(3)}px)`;
+          const contrast = num(this.getAttribute('contrast'), 1);
+          layer.style.filter = `brightness(${(0.5 + 0.95 * contrast * Math.abs(u) ** 1.2).toFixed(3)})`;
         } else {
           layer.style.transform = `translateZ(${((t - 0.5) * depth).toFixed(3)}px)`;
           if (t < 1) layer.style.filter = `brightness(${(0.5 + 0.5 * t).toFixed(3)})`;
@@ -345,7 +351,7 @@ export class Icon3D extends HTMLElement {
     const dt = Math.min(0.05, (now - this.#last) / 1000);
     this.#last = now;
     const reduced = this.#reduced.matches;
-    const rest = { rx: -8, ry: num(this.getAttribute('angle'), -24) };
+    const rest = { rx: num(this.getAttribute('elevation'), -8), ry: num(this.getAttribute('angle'), -24) };
     const tilt = num(this.getAttribute('tilt'), 30);
     const speed = Math.max(0.2, num(this.getAttribute('speed'), 6));
     let moving = false;
@@ -369,13 +375,13 @@ export class Icon3D extends HTMLElement {
         else if (this.#hover && this.#can('hover')) period = num(this.getAttribute('hover-speed'), 3);
         else if (this.mode === 'spin') period = speed;
         else if (this.mode === 'swing') {
-          target = { rx: -8 + 3 * Math.sin((now / 1000 / speed) * 2 * Math.PI * 1.4), ry: tilt * Math.sin((now / 1000 / speed) * 2 * Math.PI) };
+          target = { rx: rest.rx + 3 * Math.sin((now / 1000 / speed) * 2 * Math.PI * 1.4), ry: tilt * Math.sin((now / 1000 / speed) * 2 * Math.PI) };
           moving = true;
         } else if (this.mode === 'follow' && this.#pointer) {
           const r = this.getBoundingClientRect();
           const nx = clamp((this.#pointer.x - (r.left + r.width / 2)) / (innerWidth / 2), -1, 1);
           const ny = clamp((this.#pointer.y - (r.top + r.height / 2)) / (innerHeight / 2), -1, 1);
-          target = { rx: -8 - ny * tilt * 0.7, ry: nx * tilt };
+          target = { rx: rest.rx - ny * tilt * 0.7, ry: nx * tilt };
         }
       }
       if (period > 0) {

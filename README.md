@@ -32,4 +32,4 @@ npm run dev
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The station data in `src/data/stations-de.json` is under ODbL 1.0.
+MIT, see [LICENSE](LICENSE). The station data in `src/data/stations-de.json` is under ODbL 1.0, the logo (the "map-pin-check" icon of [Lucide](https://lucide.dev)) under the ISC license; both notices are in `LICENSE`.

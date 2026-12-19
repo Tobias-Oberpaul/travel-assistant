@@ -13,7 +13,9 @@ export function Logo3D({ loading = false, size = 36 }: { loading?: boolean; size
     el.setAttribute('size', String(size));
     el.setAttribute('color', '#1455c0');
     el.setAttribute('profile', 'tube');
-    el.setAttribute('thickness', '1.2');
+    el.setAttribute('thickness', '1.5');
+    el.setAttribute('contrast', '0.85');
+    el.setAttribute('elevation', '-10');
     el.setAttribute('mode', 'static');
     el.setAttribute('interact', 'hover drag');
     el.setAttribute('hover-speed', '3');

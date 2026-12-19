@@ -1,7 +1,7 @@
 # assets
 Static assets bundled into the app.
 
-`logo.svg` is the app logo, a train front as a simple outline: an original shape in a 48 by 48 box, drawn with strokes of width 4 (round caps and joins, `fill="none"`): the body, one line for the windshield, two dots for the lights (zero-length lines) and two feet. [Logo3D](../components/Logo3D-documentation.md) imports it as text (`?raw`), recolors it and turns it into the 3D icon. A new logo needs only a new file with a `viewBox`; it should be an outline with few, bold strokes, because [Logo3D](../components/Logo3D-documentation.md) turns every stroke into a round tube.
+`logo.svg` is the app logo for now: the icon "map-pin-check" from [Lucide](https://lucide.dev) (ISC license, notice in [`LICENSE`](../../LICENSE)), taken unchanged except for the `width` and `height` attributes. It is an outline on a 24 by 24 grid with strokes of width 2 (round caps and joins, `fill="none"`): the pin as one open line, a ring and a check mark. It replaced a train front drawn for the project; a project logo can replace this file. [Logo3D](../components/Logo3D-documentation.md) imports it as text (`?raw`), recolors it and turns it into the 3D icon. A new logo needs only a new file with a `viewBox`; it should be an outline with few, bold strokes, because [Logo3D](../components/Logo3D-documentation.md) turns every stroke into a round tube.
 
 ## Relevant product requirements
 

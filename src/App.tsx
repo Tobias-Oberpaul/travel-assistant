@@ -525,15 +525,22 @@ export function App() {
 
   // A new trip that was not started yet (the start screen) is not listed and does not open the panel.
   const startedTrips = byRecent(chats.filter(chatStarted));
-  sidebarShown.current = startedTrips.length > 1 && !narrow;
-  const drawerShown = narrow && drawerOpen && startedTrips.length > 1;
+  // The panel is there as soon as one trip was started, so even a single trip can be reopened from a
+  // new trip's start screen and deleted.
+  const hasTrips = startedTrips.length > 0;
+  sidebarShown.current = hasTrips && !narrow;
+  const drawerShown = narrow && drawerOpen && hasTrips;
+  // Deleting the last trip removes the panel: the drawer must not reopen with the next trip.
+  useEffect(() => {
+    if (!hasTrips) setDrawerOpen(false);
+  }, [hasTrips]);
 
   return (
     <div className="shell">
       <TripSidebar
         trips={startedTrips.map((c) => ({ id: c.id, title: chatTitle(c) }))}
         activeId={activeId}
-        open={startedTrips.length > 1}
+        open={hasTrips}
         collapsed={sidebarCollapsed}
         onToggle={() => setSidebarCollapsed((c) => !c)}
         drawer={narrow}
@@ -601,7 +608,7 @@ export function App() {
       </div>
       <header ref={headerRef} className={`app__header${hasConversation ? ' app__header--trip' : ''}${headerStacked ? ' app__header--stacked' : ''}`}>
         <div className="app__brand">
-        {narrow && startedTrips.length > 1 && (
+        {narrow && hasTrips && (
           <button
             ref={menuButton}
             type="button"

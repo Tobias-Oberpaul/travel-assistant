@@ -11,7 +11,7 @@ interface Props {
   /** Already sorted, newest first. */
   trips: SidebarTrip[];
   activeId: string;
-  /** The panel slides in while there is more than one started trip. */
+  /** The panel slides in as soon as one trip was started. */
   open: boolean;
   /** Folded in by the user: only a narrow rail with the toggle stays. */
   collapsed: boolean;

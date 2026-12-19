@@ -150,12 +150,12 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
       const root = rootRef.current!;
       const segments = readSegments(root);
       const caret = document.activeElement === root ? getCaret(root) : null;
-      const res = recognize(segments, caret, mode, ignored.current);
+      const res = recognize(segments, caret, mode, ignored.current, entities.current);
       for (const e of res.created) {
         entities.current.set(e.id, e);
         fresh.current.add(e.id);
       }
-      const rerender = res.created.length > 0 || !isNormalized(root);
+      const rerender = res.created.length > 0 || res.unwrapped > 0 || !isNormalized(root);
       commit(res.segments, rerender ? res.caret : caret, rerender, res.created.map((e) => e.id));
       return res.created.length;
     },
@@ -191,7 +191,7 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
       }
       const next = replaceRange(segments, from, caret, insert);
       const newCaret = from + (item.kind === 'station' ? 1 : item.text.length) + 1;
-      const res = recognize(next, newCaret, 'normal', ignored.current);
+      const res = recognize(next, newCaret, 'normal', ignored.current, entities.current);
       for (const e of res.created) {
         entities.current.set(e.id, e);
         fresh.current.add(e.id);
@@ -335,7 +335,7 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
           const sep = segments.length === 0 || /\s$/.test(lastText) ? '' : ' ';
           const next = mergeText([...segments, { type: 'text', text: sep + text }]);
           const wantsInput = /\s$/.test(text);
-          const res = recognize(next, null, wantsInput ? 'normal' : 'force', ignored.current);
+          const res = recognize(next, null, wantsInput ? 'normal' : 'force', ignored.current, entities.current);
           for (const e of res.created) {
             entities.current.set(e.id, e);
             fresh.current.add(e.id);

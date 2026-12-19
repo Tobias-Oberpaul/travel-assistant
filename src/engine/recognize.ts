@@ -138,6 +138,12 @@ const DEPARTURE_WORDS =
 const ARRIVAL_RE = new RegExp(`(?<![\\p{L}])(${ARRIVAL_WORDS})(?![\\p{L}])`, 'iu');
 const DEPARTURE_RE = new RegExp(`(?<![\\p{L}])(${DEPARTURE_WORDS})(?![\\p{L}])`, 'iu');
 
+/** A negation directly before a word ("nicht allein", "weder … noch" excluded on purpose: too rare). */
+const NEGATION_BEFORE = /(?:^|[^\p{L}])(?:nicht|kein|keine|keinen|keiner|nie|niemals)\s+$/iu;
+
+const isGroupValue = (v: EntityValue) => v.kind === 'passengers' && v.style === 'group';
+const isPeopleValue = (v: EntityValue) => v.kind === 'passengers' && v.style !== 'group';
+
 const RULES: Rule[] = [
   // Stations and cities (matched by `scanStations`, the regex is never executed)
   {
@@ -265,7 +271,8 @@ const RULES: Rule[] = [
   },
   {
     regex: r('(alleine|allein)'),
-    toValue: () => ({ kind: 'passengers', count: 1, age: 'adult', style: 'zu' }),
+    // "nicht allein", "keine ... allein": the opposite of what the tag would say, so it stays text.
+    toValue: (m) => (NEGATION_BEFORE.test(m.input.slice(0, m.index)) ? null : { kind: 'passengers', count: 1, age: 'adult', style: 'zu' }),
   },
   // Umstiege
   {
@@ -352,6 +359,8 @@ export interface RecognizeResult {
   created: Entity[];
   /** New caret position (logical offset), if the caret was moved by replacements. */
   caret: number | null;
+  /** Group tags ("Familie") turned back into text because the message names who travels. */
+  unwrapped: number;
 }
 
 /** Logical length: text counts characters, an entity counts as one position. */
@@ -367,6 +376,8 @@ export function recognize(
   caret: number | null,
   mode: RecognizeMode,
   ignored: ReadonlySet<string> = new Set(),
+  /** Entities already in `segments`, to see what the rest of the message says. */
+  existing: ReadonlyMap<string, Entity> = new Map(),
 ): RecognizeResult {
   const out: Segment[] = [];
   const created: Entity[] = [];
@@ -411,7 +422,32 @@ export function recognize(
     pos += text.length;
   });
 
-  return { segments: mergeText(out), created, caret: caretOut };
+  // "mit Familie, das heißt mit Frau und 2 Kindern": once the message names who travels, a group
+  // tag of unknown size ("Familie (wer?)") is no open question anymore and goes back to plain text.
+  const valueOf = (id: string) => created.find((e) => e.id === id) ?? existing.get(id);
+  const entityOf = (s: Segment) => (s.type === 'entity' ? valueOf(s.id) : undefined);
+  let unwrapped = 0;
+  let final = out;
+  if (out.some((s) => { const e = entityOf(s); return !!e && isPeopleValue(e.value); })) {
+    final = [];
+    let at = 0;
+    let caretShift = 0;
+    for (const s of out) {
+      const e = entityOf(s);
+      if (e && isGroupValue(e.value)) {
+        final.push({ type: 'text', text: e.source });
+        if (caretOut !== null && caretOut > at) caretShift += e.source.length - 1;
+        // A tag created in this very pass never reached the editor: nothing to re-render for it.
+        const i = created.indexOf(e);
+        if (i >= 0) created.splice(i, 1);
+        else unwrapped++;
+      } else final.push(s);
+      at += segLength(s);
+    }
+    if (caretOut !== null) caretOut += caretShift;
+  }
+
+  return { segments: mergeText(final), created, caret: caretOut, unwrapped };
 }
 
 export function mergeText(segments: Segment[]): Segment[] {

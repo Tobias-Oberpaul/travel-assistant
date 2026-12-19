@@ -21,7 +21,7 @@ interface Props {
 }
 
 /**
- * Example sentences for first-time visitors, stacked like cards: the first one is in front, the
+ * Example sentences, stacked like cards: the first one is in front, the
  * others peek out below; hovering or focusing the stack fans them out downwards. On devices
  * without hover they are always fanned out. A card types its sentence into the input.
  */

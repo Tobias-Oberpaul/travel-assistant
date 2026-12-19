@@ -22,15 +22,6 @@ import { useLocation } from './hooks/useLocation';
 
 const REPO_URL = 'https://github.com/Tobias-Oberpaul/travel-assistant';
 
-/** Set in this browser once a first message was sent: from then on the example cards stay away. */
-const FIRST_MESSAGE_KEY = 'reiseplanung:first-message-sent';
-const readFirstMessageSent = () => {
-  try {
-    return localStorage.getItem(FIRST_MESSAGE_KEY) === '1';
-  } catch {
-    return false;
-  }
-};
 
 const TYPING_MS = 650;
 
@@ -64,7 +55,6 @@ export function App() {
   const [playing, setPlaying] = useState(false);
   const [travellersOpen, setTravellersOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
-  const [firstMessageSent, setFirstMessageSent] = useState(readFirstMessageSent);
   const infoRef = useRef<HTMLDivElement>(null);
   // Click outside closes the sources popup.
   useEffect(() => {
@@ -151,12 +141,6 @@ export function App() {
   const send = useCallback(
     (segments: Segment[], entities: Entity[]) => {
       if (!segments.some((s) => s.type === 'entity' || s.text.trim())) return;
-      setFirstMessageSent(true);
-      try {
-        localStorage.setItem(FIRST_MESSAGE_KEY, '1');
-      } catch {
-        // storage disabled: the examples simply show again next time
-      }
       const user: StoredUserMessage = { id: nextId(), role: 'user', segments, entities: new Map(entities.map((e) => [e.id, e])), hint: roleHint };
       const botId = nextId();
       setMessages((list) => [...list, user, { id: botId, role: 'assistant', typing: true }]);
@@ -578,7 +562,7 @@ export function App() {
           <span id="composer-hint" className="sr-only">
             Enter sendet, Tab übernimmt den Vorschlag.
           </span>
-          {!hasConversation && !firstMessageSent && <ExampleStack disabled={playing} onPick={tryExample} />}
+          {!hasConversation && <ExampleStack disabled={playing} onPick={tryExample} />}
 
         </div>
       </footer>

@@ -1,3 +1,4 @@
+import { L } from '../i18n/lang';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icons';
 import { SIDEBAR_SHORTCUT } from '../store/sidebar';
@@ -109,7 +110,7 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, drawer
     <div
       ref={asideRef}
       className={`sidebar${open ? ' sidebar--open' : ''}${collapsed ? ' sidebar--collapsed' : ''}${drawer ? ' sidebar--drawer' : ''}${drawerOpen ? ' sidebar--drawer-open' : ''}`}
-      aria-label="Reisen"
+      aria-label={L('Reisen', 'Trips')}
       inert={drawer ? !drawerOpen : !open}
       role={drawer && drawerOpen ? 'dialog' : 'complementary'}
       aria-modal={drawer && drawerOpen ? true : undefined}
@@ -121,7 +122,7 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, drawer
       }}
     >
       {drawer ? (
-        <button type="button" className="sidebar__toggle" onClick={onCloseDrawer} aria-label="Menü schließen">
+        <button type="button" className="sidebar__toggle" onClick={onCloseDrawer} aria-label={L('Menü schließen', 'Close menu')}>
           <Icon name="x" size={18} />
         </button>
       ) : (
@@ -131,19 +132,19 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, drawer
           onClick={onToggle}
           aria-expanded={!collapsed}
           aria-controls="trip-list"
-          aria-label={collapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
+          aria-label={collapsed ? L('Seitenleiste ausklappen', 'Expand sidebar') : L('Seitenleiste einklappen', 'Collapse sidebar')}
           aria-keyshortcuts="Control+Shift+S"
         >
           <Icon name="panel-left" size={18} />
           <span className="tip tip--below" aria-hidden="true">
-            Seitenleiste ein/aus <kbd>{SIDEBAR_SHORTCUT()}</kbd>
+            {L('Seitenleiste ein/aus', 'Toggle sidebar')} <kbd>{SIDEBAR_SHORTCUT()}</kbd>
           </span>
         </button>
       )}
       {/* Clips the list while the panel slides; the toggle's tooltip stays outside the clip. */}
       <div className="sidebar__clip" inert={!drawer && collapsed}>
       <nav className="sidebar__inner" id="trip-list" onScroll={hideTip}>
-        <h2 className="sidebar__title">{trips.length || !drawer ? 'Reisen' : 'Menü'}</h2>
+        <h2 className="sidebar__title">{trips.length || !drawer ? L('Reisen', 'Trips') : L('Menü', 'Menu')}</h2>
         <ul className="sidebar__list">
           {trips.map((t) => (
             <li
@@ -156,7 +157,7 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, drawer
                   ref={input}
                   className="sidebar__rename"
                   defaultValue={t.title}
-                  aria-label="Name der Reise"
+                  aria-label={L('Name der Reise', 'Trip name')}
                   maxLength={80}
                   autoFocus
                   onKeyDown={(e) => {
@@ -189,13 +190,13 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, drawer
                       <button
                         type="button"
                         className="sidebar__action"
-                        aria-label={`${t.title} umbenennen`}
+                        aria-label={L(`${t.title} umbenennen`, `Rename ${t.title}`)}
                         onClick={() => {
                           hideTip();
                           startRename(t.id);
                         }}
                         onBlur={hideTip}
-                        {...tipFor('Umbenennen')}
+                        {...tipFor(L('Umbenennen', 'Rename'))}
                       >
                         <Icon name="pencil" size={15} />
                       </button>
@@ -203,24 +204,24 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, drawer
                     <button
                       type="button"
                       className={`sidebar__action sidebar__action--danger${confirming === t.id ? ' sidebar__action--confirm' : ''}`}
-                      aria-label={confirming === t.id ? `${t.title} endgültig löschen` : `${t.title} löschen`}
+                      aria-label={confirming === t.id ? L(`${t.title} endgültig löschen`, `Delete ${t.title} for good`) : L(`${t.title} löschen`, `Delete ${t.title}`)}
                       onClick={(e) => {
                         if (confirming === t.id) {
                           hideTip();
                           onDelete(t.id);
                         } else {
                           setConfirming(t.id);
-                          showTip(e.currentTarget, 'Zum Löschen noch einmal klicken');
+                          showTip(e.currentTarget, L('Zum Löschen noch einmal klicken', 'Click again to delete'));
                         }
                       }}
                       onBlur={() => {
                         hideTip();
                         setConfirming((c) => (c === t.id ? null : c));
                       }}
-                      {...tipFor(confirming === t.id ? 'Endgültig löschen' : 'Löschen')}
+                      {...tipFor(confirming === t.id ? L('Endgültig löschen', 'Delete for good') : L('Löschen', 'Delete'))}
                     >
                       <Icon name="trash" size={15} />
-                      {confirming === t.id && <span>Löschen</span>}
+                      {confirming === t.id && <span>{L('Löschen', 'Delete')}</span>}
                     </button>
                   </span>
                 </>

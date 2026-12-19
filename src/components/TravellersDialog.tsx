@@ -1,3 +1,4 @@
+import { L } from '../i18n/lang';
 import { useEffect, useId, useRef, useState } from 'react';
 import { PLATFORMS, cardsOf, platformOf, type Discount, type PlatformId } from '../engine/platforms';
 import { AGE_GROUPS, DEFAULT_TRAVELLERS, cardFor, travellersSummary, type AgeGroup, type TravellerGroup } from '../engine/travellers';
@@ -59,8 +60,8 @@ export function TravellersDialog({ initial, onApply, onClose }: Props) {
     <dialog ref={ref} className="dialog" aria-labelledby={titleId} onClick={(e) => e.target === ref.current && onClose()}>
       <div className="dialog__box">
         <header className="dialog__head">
-          <h2 id={titleId}>Reisende & Ermäßigungen</h2>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Schließen">
+          <h2 id={titleId}>{L('Reisende & Ermäßigungen', 'Travellers & discounts')}</h2>
+          <button type="button" className="icon-button" onClick={onClose} aria-label={L('Schließen', 'Close')}>
             <Icon name="x" size={20} />
           </button>
         </header>
@@ -69,7 +70,7 @@ export function TravellersDialog({ initial, onApply, onClose }: Props) {
           {rows.map((g, i) => (
             <li key={i} className="trow">
               <label className="field field--count">
-                <span className="sr-only">Anzahl, Gruppe {i + 1}</span>
+                <span className="sr-only">{L('Anzahl, Gruppe', 'Number, group')} {i + 1}</span>
                 <select value={g.count} onChange={(e) => update(i, { count: Number(e.target.value) })}>
                   {Array.from({ length: 9 }, (_, n) => n + 1).map((n) => (
                     <option key={n} value={n}>
@@ -79,7 +80,7 @@ export function TravellersDialog({ initial, onApply, onClose }: Props) {
                 </select>
               </label>
               <label className="field">
-                <span className="sr-only">Alter, Gruppe {i + 1}</span>
+                <span className="sr-only">{L('Alter, Gruppe', 'Age, group')} {i + 1}</span>
                 <select value={g.age} onChange={(e) => update(i, { age: e.target.value as AgeGroup })}>
                   {AGE_GROUPS.map((a) => (
                     <option key={a.id} value={a.id}>
@@ -91,17 +92,17 @@ export function TravellersDialog({ initial, onApply, onClose }: Props) {
               <div className="trow__cards">
                 {isChild(g.age) ? (
                   <label className="field field--wide">
-                    <span className="sr-only">Ermäßigung, Gruppe {i + 1}</span>
+                    <span className="sr-only">{L('Ermäßigung, Gruppe', 'Discount, group')} {i + 1}</span>
                     <select disabled value="none">
-                      <option value="none">fährt kostenlos mit</option>
+                      <option value="none">{L('fährt kostenlos mit', 'travels free')}</option>
                     </select>
                   </label>
                 ) : (
                   PLATFORMS.map((p) => (
                     <label key={p.id} className="field field--card">
                       <span className="field__label">{p.name}</span>
-                      <select aria-label={`Ermäßigung bei ${p.name}, Gruppe ${i + 1}`} value={cardFor(g, p.id) ?? 'none'} onChange={(e) => setCard(i, p.id, e.target.value as Discount)}>
-                        <option value="none">keine Ermäßigung</option>
+                      <select aria-label={L(`Ermäßigung bei ${p.name}, Gruppe ${i + 1}`, `Discount with ${p.name}, group ${i + 1}`)} value={cardFor(g, p.id) ?? 'none'} onChange={(e) => setCard(i, p.id, e.target.value as Discount)}>
+                        <option value="none">{L('keine Ermäßigung', 'no discount')}</option>
                         {cardsOf(p.id).map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.label}
@@ -117,7 +118,7 @@ export function TravellersDialog({ initial, onApply, onClose }: Props) {
                 className="icon-button"
                 onClick={() => setRows((list) => list.filter((_, j) => j !== i))}
                 disabled={rows.length === 1}
-                aria-label={`Gruppe ${i + 1} entfernen`}
+                aria-label={L(`Gruppe ${i + 1} entfernen`, `Remove group ${i + 1}`)}
               >
                 <Icon name="x" size={16} />
               </button>
@@ -131,13 +132,13 @@ export function TravellersDialog({ initial, onApply, onClose }: Props) {
           onClick={() => setRows((list) => [...list, { count: 1, age: 'adult', discounts: [] }])}
           disabled={total >= 9}
         >
-          <Icon name="plus" size={18} /> Reisende hinzufügen
+          <Icon name="plus" size={18} /> {L('Reisende hinzufügen', 'Add travellers')}
         </button>
 
         <footer className="dialog__foot">
           <span className="dialog__summary">{travellersSummary(rows)}</span>
           <button type="button" className="answer answer--primary" onClick={() => onApply(rows)}>
-            <Icon name="check" size={15} /> Übernehmen
+            <Icon name="check" size={15} /> {L('Übernehmen', 'Apply')}
           </button>
         </footer>
       </div>

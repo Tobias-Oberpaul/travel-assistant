@@ -1,3 +1,4 @@
+import { L } from '../i18n/lang';
 import type { CSSProperties } from 'react';
 import { Icon } from './Icons';
 import koeln from '../assets/examples/koeln.jpg';
@@ -12,10 +13,19 @@ export interface Example {
   image: string;
 }
 
-export const EXAMPLES: Example[] = [
-  { label: 'Strecke und Zeit', text: 'Morgen um 9 von Berlin nach München', image: muenchen },
-  { label: 'Mit Ankunftszeit', text: 'Am Freitag von Hamburg nach Wien, ankommen bis 18 Uhr', image: wien },
-  { label: 'Mit Reisenden und Wunsch', text: 'Zu zweit mit meiner Tochter (8) nach Köln, ohne Umstieg', image: koeln },
+/** The examples in the current language; the same three trips in both, each with its destination's photo. */
+export const examplesFor = (): Example[] => [
+  { label: L('Strecke und Zeit', 'Route and time'), text: L('Morgen um 9 von Berlin nach München', 'Tomorrow at 9 from Berlin to Munich'), image: muenchen },
+  {
+    label: L('Mit Ankunftszeit', 'With arrival time'),
+    text: L('Am Freitag von Hamburg nach Wien, ankommen bis 18 Uhr', 'On Friday from Hamburg to Vienna, arriving by 6 pm'),
+    image: wien,
+  },
+  {
+    label: L('Mit Reisenden und Wunsch', 'With travellers and a wish'),
+    text: L('Zu zweit mit meiner Tochter (8) nach Köln, ohne Umstieg', 'Two of us with my daughter (8) to Cologne, no changes'),
+    image: koeln,
+  },
 ];
 
 interface Props {
@@ -29,9 +39,9 @@ interface Props {
  * others peek out below; hovering or focusing the stack fans them out downwards. On devices
  * without hover they are always fanned out. A card types its sentence into the input.
  */
-export function ExampleStack({ examples = EXAMPLES, onPick }: Props) {
+export function ExampleStack({ examples = examplesFor(), onPick }: Props) {
   return (
-    <div className="stack" role="group" aria-label="Beispiele zum Ausprobieren" style={{ '--n': examples.length } as CSSProperties}>
+    <div className="stack" role="group" aria-label={L('Beispiele zum Ausprobieren', 'Examples to try')} style={{ '--n': examples.length } as CSSProperties}>
       {examples.map((e, i) => (
         <button key={e.text} type="button" className="stack__card" style={{ '--i': i } as CSSProperties} onClick={() => onPick(e.text)}>
           <img className="stack__image" src={e.image} alt="" width={38} height={38} decoding="async" />

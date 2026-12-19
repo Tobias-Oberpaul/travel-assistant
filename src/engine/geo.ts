@@ -1,3 +1,4 @@
+import { L } from '../i18n/lang';
 import { STATIONS, type Station } from '../data/stations';
 
 export interface Position {
@@ -32,6 +33,6 @@ export function nearestStations(pos: Position, count = 3, excludeCities: Readonl
 
 export function formatKm(km: number): string {
   if (km < 1) return `${Math.round(km * 100) * 10} m`;
-  if (km < 10) return `${km.toFixed(1).replace('.', ',')} km`;
+  if (km < 10) return `${L(km.toFixed(1).replace('.', ','), km.toFixed(1))} km`;
   return `${Math.round(km)} km`;
 }

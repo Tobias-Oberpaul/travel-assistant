@@ -1,3 +1,4 @@
+import { L } from '../i18n/lang';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { STATION_ROLES, TIME_ROLES, labelFor, pickerOptions, sameValue, titleFor, toneFor } from '../engine/presentation';
 import type { EntityValue, ResolvedEntity, StationRole, TimeRole } from '../engine/types';
@@ -19,10 +20,10 @@ interface Props {
   onClose(): void;
 }
 
-const SEARCH_PLACEHOLDER: Partial<Record<EntityValue['kind'], string>> = {
-  station: 'Stadt oder Bahnhof suchen',
-  date: 'z. B. 24.12., Freitag, morgen',
-  time: 'z. B. 14:30',
+const SEARCH_PLACEHOLDER: Partial<Record<EntityValue['kind'], () => string>> = {
+  station: () => L('Stadt oder Bahnhof suchen', 'Search a city or station'),
+  date: () => L('z. B. 24.12., Freitag, morgen', 'e.g. 24/12, Friday, tomorrow'),
+  time: () => 'z. B. 14:30'.replace('z. B.', L('z. B.', 'e.g.')),
 };
 
 export function TagPicker({ entity, anchor, empty, onSelect, onRole, onUnwrap, onRemove, onClose }: Props) {
@@ -123,7 +124,7 @@ export function TagPicker({ entity, anchor, empty, onSelect, onRole, onUnwrap, o
       ref={ref}
       className={`picker picker--${toneFor(kind)}`}
       role="dialog"
-      aria-label={empty ? `${title} auswählen` : `${title} ändern`}
+      aria-label={empty ? `${title} ${L('auswählen', 'choose')}` : `${title} ${L('ändern', 'change')}`}
       style={pos ? { left: pos.left, top: pos.top, bottom: pos.bottom, maxHeight: pos.maxHeight } : { visibility: 'hidden' }}
       onKeyDown={onKeyDown}
     >
@@ -133,7 +134,7 @@ export function TagPicker({ entity, anchor, empty, onSelect, onRole, onUnwrap, o
       </div>
 
       {roles && (
-        <div className="segmented" role="radiogroup" aria-label="Rolle">
+        <div className="segmented" role="radiogroup" aria-label={L('Rolle', 'Role')}>
           {roles.map((r) => (
             <button
               key={r.id}
@@ -161,7 +162,7 @@ export function TagPicker({ entity, anchor, empty, onSelect, onRole, onUnwrap, o
             aria-controls={listId}
             aria-activedescendant={activeId}
             aria-autocomplete="list"
-            placeholder={SEARCH_PLACEHOLDER[kind]}
+            placeholder={SEARCH_PLACEHOLDER[kind]?.()}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoComplete="off"
@@ -175,7 +176,7 @@ export function TagPicker({ entity, anchor, empty, onSelect, onRole, onUnwrap, o
         id={listId}
         className="picker__list"
         role="listbox"
-        aria-label={`${title} auswählen`}
+        aria-label={`${title} ${L('auswählen', 'choose')}`}
         tabIndex={hasSearch ? -1 : 0}
         aria-activedescendant={hasSearch ? undefined : activeId}
       >
@@ -202,7 +203,7 @@ export function TagPicker({ entity, anchor, empty, onSelect, onRole, onUnwrap, o
         })}
         {!options.length && (
           <li className="picker__empty" role="presentation">
-            Keine Treffer für „{query}“
+            {L('Keine Treffer für', 'No results for')} {L(`„${query}“`, `"${query}"`)}
           </li>
         )}
       </ul>
@@ -211,12 +212,12 @@ export function TagPicker({ entity, anchor, empty, onSelect, onRole, onUnwrap, o
         <div className="picker__foot">
           {onUnwrap && (
             <button type="button" className="link-button" onClick={onUnwrap}>
-              <Icon name="text" size={14} /> Als Text behalten
+              <Icon name="text" size={14} /> {L('Als Text behalten', 'Keep as text')}
             </button>
           )}
           {onRemove && (
-            <button type="button" className="link-button link-button--danger" onClick={onRemove} aria-label={`${title} ${labelFor(entity.value)} entfernen`}>
-              <Icon name="x" size={14} /> Entfernen
+            <button type="button" className="link-button link-button--danger" onClick={onRemove} aria-label={`${title} ${labelFor(entity.value)} ${L('entfernen', 'remove')}`}>
+              <Icon name="x" size={14} /> {L('Entfernen', 'Remove')}
             </button>
           )}
         </div>

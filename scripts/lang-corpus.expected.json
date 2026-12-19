@@ -1,0 +1,1499 @@
+{
+ "de: Morgen um 9 von Berlin nach München": {
+  "tags": [
+   "Morgen → {\"kind\":\"date\",\"iso\":\"2026-12-20\"}",
+   "9 → {\"kind\":\"time\",\"minutes\":540} (abfahrt)",
+   "Berlin → {\"kind\":\"station\",\"stationId\":\"berlin-hbf\"} (start)",
+   "München → {\"kind\":\"station\",\"stationId\":\"munchen-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "date": "2026-12-20",
+   "time": {
+    "minutes": 540,
+    "role": "abfahrt"
+   },
+   "start": "berlin-hbf",
+   "ziel": "munchen-hbf"
+  }
+ },
+ "de: Am Freitag von Hamburg nach Wien, ankommen bis 18 Uhr": {
+  "tags": [
+   "Freitag → {\"kind\":\"date\",\"iso\":\"2026-12-25\"}",
+   "Hamburg → {\"kind\":\"station\",\"stationId\":\"hamburg-hbf\"} (start)",
+   "Wien → {\"kind\":\"station\",\"stationId\":\"wien-hbf\"} (ziel)",
+   "18 Uhr → {\"kind\":\"time\",\"minutes\":1080} (ankunft)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "date": "2026-12-25",
+   "start": "hamburg-hbf",
+   "ziel": "wien-hbf",
+   "time": {
+    "minutes": 1080,
+    "role": "ankunft"
+   }
+  }
+ },
+ "de: Zu zweit mit meiner Tochter (8) nach Köln, ohne Umstieg": {
+  "tags": [
+   "Zu zweit → {\"kind\":\"passengers\",\"count\":2,\"age\":\"adult\",\"style\":\"zu\"}",
+   "meiner Tochter (8) → {\"kind\":\"passengers\",\"count\":1,\"age\":\"kid\",\"style\":\"companion\",\"who\":\"Tochter\"}",
+   "Köln → {\"kind\":\"station\",\"stationId\":\"koln-hbf\"} (ziel)",
+   "ohne Umstieg → {\"kind\":\"transfers\",\"max\":0}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "transfers": {
+     "kind": "transfers",
+     "max": 0
+    }
+   },
+   "ziel": "koln-hbf",
+   "travellers": [
+    {
+     "count": 2,
+     "age": "adult",
+     "discounts": []
+    },
+    {
+     "count": 1,
+     "age": "kid",
+     "discounts": [],
+     "who": "Tochter"
+    }
+   ]
+  }
+ },
+ "de: morgen um 9 von München nach Berlin, zu zweit": {
+  "tags": [
+   "morgen → {\"kind\":\"date\",\"iso\":\"2026-12-20\"}",
+   "9 → {\"kind\":\"time\",\"minutes\":540} (abfahrt)",
+   "München → {\"kind\":\"station\",\"stationId\":\"munchen-hbf\"} (start)",
+   "Berlin → {\"kind\":\"station\",\"stationId\":\"berlin-hbf\"} (ziel)",
+   "zu zweit → {\"kind\":\"passengers\",\"count\":2,\"age\":\"adult\",\"style\":\"zu\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "date": "2026-12-20",
+   "time": {
+    "minutes": 540,
+    "role": "abfahrt"
+   },
+   "start": "munchen-hbf",
+   "ziel": "berlin-hbf",
+   "travellers": [
+    {
+     "count": 2,
+     "age": "adult",
+     "discounts": []
+    }
+   ]
+  }
+ },
+ "de: übermorgen gegen 18:00 nach Frankfurt": {
+  "tags": [
+   "übermorgen → {\"kind\":\"date\",\"iso\":\"2026-12-21\"}",
+   "18:00 → {\"kind\":\"time\",\"minutes\":1080} (abfahrt)",
+   "Frankfurt → {\"kind\":\"station\",\"stationId\":\"frankfurt-main-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "date": "2026-12-21",
+   "time": {
+    "minutes": 1080,
+    "role": "abfahrt"
+   },
+   "ziel": "frankfurt-main-hbf"
+  }
+ },
+ "de: am 24.12. um 7:30 von Hamburg über Hannover nach Köln": {
+  "tags": [
+   "24.12. → {\"kind\":\"date\",\"iso\":\"2026-12-24\"}",
+   "7:30 → {\"kind\":\"time\",\"minutes\":450} (abfahrt)",
+   "Hamburg → {\"kind\":\"station\",\"stationId\":\"hamburg-hbf\"} (start)",
+   "Hannover → {\"kind\":\"station\",\"stationId\":\"hannover-hbf\"} (via)",
+   "Köln → {\"kind\":\"station\",\"stationId\":\"koln-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [
+    "hannover-hbf"
+   ],
+   "options": {},
+   "date": "2026-12-24",
+   "time": {
+    "minutes": 450,
+    "role": "abfahrt"
+   },
+   "start": "hamburg-hbf",
+   "ziel": "koln-hbf"
+  }
+ },
+ "de: nächsten Samstag abends nach Leipzig": {
+  "tags": [
+   "nächsten Samstag → {\"kind\":\"date\",\"iso\":\"2026-12-26\"}",
+   "abends → {\"kind\":\"time\",\"minutes\":1080} (abfahrt)",
+   "Leipzig → {\"kind\":\"station\",\"stationId\":\"leipzig-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "date": "2026-12-26",
+   "time": {
+    "minutes": 1080,
+    "role": "abfahrt"
+   },
+   "ziel": "leipzig-hbf"
+  }
+ },
+ "de: heute nachmittag von Weilheim nach Augsburg": {
+  "tags": [
+   "heute → {\"kind\":\"date\",\"iso\":\"2026-12-19\"}",
+   "Weilheim → {\"kind\":\"station\",\"stationId\":\"weilheim-oberbay\"} (start)",
+   "Augsburg → {\"kind\":\"station\",\"stationId\":\"augsburg-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "date": "2026-12-19",
+   "start": "weilheim-oberbay",
+   "ziel": "augsburg-hbf"
+  }
+ },
+ "de: mit meiner Frau und 2 Kindern (6 und 9) nach Dresden": {
+  "tags": [
+   "meiner Frau → {\"kind\":\"passengers\",\"count\":1,\"age\":\"adult\",\"style\":\"companion\",\"who\":\"Frau\"}",
+   "2 Kindern → {\"kind\":\"passengers\",\"count\":2,\"age\":\"kid\",\"style\":\"count\"}",
+   "Dresden → {\"kind\":\"station\",\"stationId\":\"dresden-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "ziel": "dresden-hbf",
+   "travellers": [
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": [],
+     "speaker": true
+    },
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": [],
+     "who": "Frau"
+    },
+    {
+     "count": 2,
+     "age": "kid",
+     "discounts": []
+    }
+   ]
+  }
+ },
+ "de: mit meiner Familie nach Rostock": {
+  "tags": [
+   "meiner Familie → {\"kind\":\"passengers\",\"count\":0,\"age\":\"adult\",\"style\":\"group\",\"who\":\"Familie\"}",
+   "Rostock → {\"kind\":\"station\",\"stationId\":\"rostock-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "ziel": "rostock-hbf",
+   "travellersOpen": "Familie"
+  }
+ },
+ "de: allein, keine Ermäßigung, 1. Klasse": {
+  "tags": [
+   "allein → {\"kind\":\"passengers\",\"count\":1,\"age\":\"adult\",\"style\":\"zu\"}",
+   "keine Ermäßigung → {\"kind\":\"discount\",\"type\":\"none\"}",
+   "1. Klasse → {\"kind\":\"class\",\"n\":1}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "class": {
+     "kind": "class",
+     "n": 1
+    }
+   },
+   "discountSaid": [
+    "db",
+    "sbb",
+    "oebb"
+   ],
+   "travellers": [
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": []
+    }
+   ]
+  }
+ },
+ "de: nicht allein": {
+  "tags": [],
+  "facts": {
+   "via": [],
+   "options": {}
+  }
+ },
+ "de: BahnCard 50 und 2. Klasse": {
+  "tags": [
+   "BahnCard 50 → {\"kind\":\"discount\",\"type\":\"bc50\"}",
+   "2. Klasse → {\"kind\":\"class\",\"n\":2}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "class": {
+     "kind": "class",
+     "n": 2
+    }
+   },
+   "discountSaid": [
+    "db"
+   ],
+   "travellers": [
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": [
+      "bc50"
+     ],
+     "speaker": true
+    }
+   ]
+  }
+ },
+ "de: mit Halbtax nach Zürich": {
+  "tags": [
+   "Halbtax → {\"kind\":\"discount\",\"type\":\"halbtax\"}",
+   "Zürich → {\"kind\":\"station\",\"stationId\":\"zurich-hb\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "ziel": "zurich-hb",
+   "discountSaid": [
+    "sbb"
+   ],
+   "travellers": [
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": [
+      "halbtax"
+     ],
+     "speaker": true
+    }
+   ]
+  }
+ },
+ "de: Vorteilscard Jugend nach Salzburg": {
+  "tags": [
+   "Vorteilscard Jugend → {\"kind\":\"discount\",\"type\":\"vcjugend\"}",
+   "Salzburg → {\"kind\":\"station\",\"stationId\":\"salzburg-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "ziel": "salzburg-hbf",
+   "discountSaid": [
+    "oebb"
+   ],
+   "travellers": [
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": [
+      "vcjugend"
+     ],
+     "speaker": true
+    }
+   ]
+  }
+ },
+ "de: maximal ein Umstieg, entspannt umsteigen": {
+  "tags": [
+   "maximal ein Umstieg → {\"kind\":\"transfers\",\"max\":1}",
+   "entspannt umsteigen → {\"kind\":\"pace\",\"mode\":\"entspannt\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "transfers": {
+     "kind": "transfers",
+     "max": 1
+    },
+    "pace": {
+     "kind": "pace",
+     "mode": "entspannt"
+    }
+   }
+  }
+ },
+ "de: nur Nahverkehr mit dem Deutschlandticket": {
+  "tags": [
+   "nur Nahverkehr → {\"kind\":\"product\",\"mode\":\"nah\"}",
+   "Deutschlandticket → {\"kind\":\"product\",\"mode\":\"nah\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "product": {
+     "kind": "product",
+     "mode": "nah"
+    }
+   }
+  }
+ },
+ "de: knappe Umstiege, so schnell wie möglich": {
+  "tags": [
+   "knappe Umstiege → {\"kind\":\"pace\",\"mode\":\"effizient\"}",
+   "so schnell wie möglich → {\"kind\":\"pace\",\"mode\":\"effizient\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "pace": {
+     "kind": "pace",
+     "mode": "effizient"
+    }
+   }
+  }
+ },
+ "de: Ich muss spätestens um 14 Uhr in Stuttgart sein": {
+  "tags": [
+   "14 Uhr → {\"kind\":\"time\",\"minutes\":840} (ankunft)",
+   "Stuttgart → {\"kind\":\"station\",\"stationId\":\"stuttgart-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "time": {
+    "minutes": 840,
+    "role": "ankunft"
+   },
+   "ziel": "stuttgart-hbf"
+  }
+ },
+ "de: um 9 losfahren, um 14:00 in Nürnberg ankommen": {
+  "tags": [
+   "9 → {\"kind\":\"time\",\"minutes\":540} (abfahrt)",
+   "14:00 → {\"kind\":\"time\",\"minutes\":840} (ankunft)",
+   "Nürnberg → {\"kind\":\"station\",\"stationId\":\"nurnberg-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "time": {
+    "minutes": 840,
+    "role": "ankunft"
+   },
+   "ziel": "nurnberg-hbf"
+  }
+ },
+ "de: Weilheim": {
+  "tags": [
+   "Weilheim → {\"kind\":\"station\",\"stationId\":\"weilheim-oberbay\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "ziel": "weilheim-oberbay"
+  }
+ },
+ "de: von Hof nach Essen": {
+  "tags": [
+   "Hof → {\"kind\":\"station\",\"stationId\":\"hof-hbf\"} (start)",
+   "Essen → {\"kind\":\"station\",\"stationId\":\"essen-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "start": "hof-hbf",
+   "ziel": "essen-hbf"
+  }
+ },
+ "de: zum Essen nach Halle": {
+  "tags": [
+   "Halle → {\"kind\":\"station\",\"stationId\":\"halle-saale-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "ziel": "halle-saale-hbf"
+  }
+ },
+ "de: über ÖBB buchen": {
+  "tags": [
+   "über ÖBB → {\"kind\":\"platform\",\"id\":\"oebb\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "platform": {
+     "kind": "platform",
+     "id": "oebb"
+    }
+   }
+  }
+ },
+ "de: am 3. Januar um 15 Uhr nach Paris": {
+  "tags": [
+   "3. Januar → {\"kind\":\"date\",\"iso\":\"2027-01-03\"}",
+   "15 Uhr → {\"kind\":\"time\",\"minutes\":900} (abfahrt)",
+   "Paris → {\"kind\":\"station\",\"stationId\":\"paris-est\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "date": "2027-01-03",
+   "time": {
+    "minutes": 900,
+    "role": "abfahrt"
+   },
+   "ziel": "paris-est"
+  }
+ },
+ "de: auch mit Umstieg": {
+  "tags": [
+   "auch mit Umstieg → {\"kind\":\"transfers\",\"max\":null}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "transfers": {
+     "kind": "transfers",
+     "max": null
+    }
+   }
+  }
+ },
+ "de: 2 Erwachsene und 1 Kind": {
+  "tags": [
+   "2 Erwachsene → {\"kind\":\"passengers\",\"count\":2,\"age\":\"adult\",\"style\":\"count\"}",
+   "1 Kind → {\"kind\":\"passengers\",\"count\":1,\"age\":\"kid\",\"style\":\"count\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "travellers": [
+    {
+     "count": 2,
+     "age": "adult",
+     "discounts": []
+    },
+    {
+     "count": 1,
+     "age": "kid",
+     "discounts": []
+    }
+   ]
+  }
+ },
+ "de: drei Senioren und ein Kind (4)": {
+  "tags": [
+   "drei Senioren → {\"kind\":\"passengers\",\"count\":3,\"age\":\"senior\",\"style\":\"count\"}",
+   "ein Kind (4) → {\"kind\":\"passengers\",\"count\":1,\"age\":\"baby\",\"style\":\"count\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "travellers": [
+    {
+     "count": 3,
+     "age": "senior",
+     "discounts": []
+    },
+    {
+     "count": 1,
+     "age": "baby",
+     "discounts": []
+    }
+   ]
+  }
+ },
+ "de: mit dem ICE nach Bremen": {
+  "tags": [
+   "mit dem ICE → {\"kind\":\"product\",\"mode\":\"fern\"}",
+   "Bremen → {\"kind\":\"station\",\"stationId\":\"bremen-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "product": {
+     "kind": "product",
+     "mode": "fern"
+    }
+   },
+   "ziel": "bremen-hbf"
+  }
+ },
+ "de: Ankunft um 12:00": {
+  "tags": [
+   "12:00 → {\"kind\":\"time\",\"minutes\":720} (ankunft)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "time": {
+    "minutes": 720,
+    "role": "ankunft"
+   }
+  }
+ },
+ "de complete: von ": [
+  "Berlin Hbf",
+  "Hamburg Hbf",
+  "München Hbf"
+ ],
+ "de complete: nach Ber": [
+  "Berlin Hbf",
+  "Berlin Südkreuz",
+  "Berlin Ostbahnhof"
+ ],
+ "de complete: morgen um 9 von Mün": [
+  "München Hbf",
+  "München Ost",
+  "München-Pasing"
+ ],
+ "de complete: Ankunf": [
+  "Ankunft"
+ ],
+ "de complete: Freit": [
+  "Freital-Deuben",
+  "Freital-Hainsberg",
+  "Freital-Hainsberg West"
+ ],
+ "de complete: Direktv": [
+  "Direktverbindung"
+ ],
+ "de dictation: morgen nach Mönchen": "morgen nach München",
+ "de dictation: von Hamburk nach Berlin": "von Hamburg nach Berlin",
+ "en: Tomorrow at 9 from Berlin to Munich": {
+  "tags": [
+   "Tomorrow → {\"kind\":\"date\",\"iso\":\"2026-12-20\"}",
+   "9 → {\"kind\":\"time\",\"minutes\":540} (abfahrt)",
+   "Berlin → {\"kind\":\"station\",\"stationId\":\"berlin-hbf\"} (start)",
+   "Munich → {\"kind\":\"station\",\"stationId\":\"munchen-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "date": "2026-12-20",
+   "time": {
+    "minutes": 540,
+    "role": "abfahrt"
+   },
+   "start": "berlin-hbf",
+   "ziel": "munchen-hbf"
+  }
+ },
+ "en: On Friday from Hamburg to Vienna, arriving by 6 pm": {
+  "tags": [
+   "Friday → {\"kind\":\"date\",\"iso\":\"2026-12-25\"}",
+   "Hamburg → {\"kind\":\"station\",\"stationId\":\"hamburg-hbf\"} (start)",
+   "Vienna → {\"kind\":\"station\",\"stationId\":\"wien-hbf\"} (ziel)",
+   "6 pm → {\"kind\":\"time\",\"minutes\":1080} (ankunft)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "date": "2026-12-25",
+   "start": "hamburg-hbf",
+   "ziel": "wien-hbf",
+   "time": {
+    "minutes": 1080,
+    "role": "ankunft"
+   }
+  }
+ },
+ "en: Two of us with my daughter (8) to Cologne, no transfers": {
+  "tags": [
+   "Two of us → {\"kind\":\"passengers\",\"count\":2,\"age\":\"adult\",\"style\":\"zu\"}",
+   "my daughter (8) → {\"kind\":\"passengers\",\"count\":1,\"age\":\"kid\",\"style\":\"companion\",\"who\":\"Tochter\"}",
+   "Cologne → {\"kind\":\"station\",\"stationId\":\"koln-hbf\"} (ziel)",
+   "no transfers → {\"kind\":\"transfers\",\"max\":0}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "transfers": {
+     "kind": "transfers",
+     "max": 0
+    }
+   },
+   "ziel": "koln-hbf",
+   "travellers": [
+    {
+     "count": 2,
+     "age": "adult",
+     "discounts": []
+    },
+    {
+     "count": 1,
+     "age": "kid",
+     "discounts": [],
+     "who": "Tochter"
+    }
+   ]
+  }
+ },
+ "en: tomorrow at 9am from Munich to Berlin, two of us": {
+  "tags": [
+   "tomorrow → {\"kind\":\"date\",\"iso\":\"2026-12-20\"}",
+   "9am → {\"kind\":\"time\",\"minutes\":540} (abfahrt)",
+   "Munich → {\"kind\":\"station\",\"stationId\":\"munchen-hbf\"} (start)",
+   "Berlin → {\"kind\":\"station\",\"stationId\":\"berlin-hbf\"} (ziel)",
+   "two of us → {\"kind\":\"passengers\",\"count\":2,\"age\":\"adult\",\"style\":\"zu\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "date": "2026-12-20",
+   "time": {
+    "minutes": 540,
+    "role": "abfahrt"
+   },
+   "start": "munchen-hbf",
+   "ziel": "berlin-hbf",
+   "travellers": [
+    {
+     "count": 2,
+     "age": "adult",
+     "discounts": []
+    }
+   ]
+  }
+ },
+ "en: the day after tomorrow around 18:00 to Frankfurt": {
+  "tags": [
+   "the day after tomorrow → {\"kind\":\"date\",\"iso\":\"2026-12-21\"}",
+   "18:00 → {\"kind\":\"time\",\"minutes\":1080} (abfahrt)",
+   "Frankfurt → {\"kind\":\"station\",\"stationId\":\"frankfurt-main-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "date": "2026-12-21",
+   "time": {
+    "minutes": 1080,
+    "role": "abfahrt"
+   },
+   "ziel": "frankfurt-main-hbf"
+  }
+ },
+ "en: on 24 December at 7:30 from Hamburg via Hanover to Cologne": {
+  "tags": [
+   "24 December → {\"kind\":\"date\",\"iso\":\"2026-12-24\"}",
+   "7:30 → {\"kind\":\"time\",\"minutes\":450} (abfahrt)",
+   "Hamburg → {\"kind\":\"station\",\"stationId\":\"hamburg-hbf\"} (start)",
+   "Hanover → {\"kind\":\"station\",\"stationId\":\"hannover-hbf\"} (via)",
+   "Cologne → {\"kind\":\"station\",\"stationId\":\"koln-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [
+    "hannover-hbf"
+   ],
+   "options": {},
+   "date": "2026-12-24",
+   "time": {
+    "minutes": 450,
+    "role": "abfahrt"
+   },
+   "start": "hamburg-hbf",
+   "ziel": "koln-hbf"
+  }
+ },
+ "en: on 24/12 at 7.30 am from Hamburg via Hannover to Köln": {
+  "tags": [
+   "24/12 → {\"kind\":\"date\",\"iso\":\"2026-12-24\"}",
+   "7.30 am → {\"kind\":\"time\",\"minutes\":450} (abfahrt)",
+   "Hamburg → {\"kind\":\"station\",\"stationId\":\"hamburg-hbf\"} (start)",
+   "Hannover → {\"kind\":\"station\",\"stationId\":\"hannover-hbf\"} (via)",
+   "Köln → {\"kind\":\"station\",\"stationId\":\"koln-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [
+    "hannover-hbf"
+   ],
+   "options": {},
+   "date": "2026-12-24",
+   "time": {
+    "minutes": 450,
+    "role": "abfahrt"
+   },
+   "start": "hamburg-hbf",
+   "ziel": "koln-hbf"
+  }
+ },
+ "en: next Saturday in the evening to Leipzig": {
+  "tags": [
+   "next Saturday → {\"kind\":\"date\",\"iso\":\"2026-12-26\"}",
+   "in the evening → {\"kind\":\"time\",\"minutes\":1080} (abfahrt)",
+   "Leipzig → {\"kind\":\"station\",\"stationId\":\"leipzig-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "date": "2026-12-26",
+   "time": {
+    "minutes": 1080,
+    "role": "abfahrt"
+   },
+   "ziel": "leipzig-hbf"
+  }
+ },
+ "en: today in the afternoon from Weilheim to Augsburg": {
+  "tags": [
+   "today → {\"kind\":\"date\",\"iso\":\"2026-12-19\"}",
+   "in the afternoon → {\"kind\":\"time\",\"minutes\":900} (abfahrt)",
+   "Weilheim → {\"kind\":\"station\",\"stationId\":\"weilheim-oberbay\"} (start)",
+   "Augsburg → {\"kind\":\"station\",\"stationId\":\"augsburg-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "date": "2026-12-19",
+   "time": {
+    "minutes": 900,
+    "role": "abfahrt"
+   },
+   "start": "weilheim-oberbay",
+   "ziel": "augsburg-hbf"
+  }
+ },
+ "en: with my wife and 2 children (6 and 9) to Dresden": {
+  "tags": [
+   "my wife → {\"kind\":\"passengers\",\"count\":1,\"age\":\"adult\",\"style\":\"companion\",\"who\":\"Frau\"}",
+   "2 children → {\"kind\":\"passengers\",\"count\":2,\"age\":\"kid\",\"style\":\"count\"}",
+   "Dresden → {\"kind\":\"station\",\"stationId\":\"dresden-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "ziel": "dresden-hbf",
+   "travellers": [
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": [],
+     "speaker": true
+    },
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": [],
+     "who": "Frau"
+    },
+    {
+     "count": 2,
+     "age": "kid",
+     "discounts": []
+    }
+   ]
+  }
+ },
+ "en: with my family to Rostock": {
+  "tags": [
+   "my family → {\"kind\":\"passengers\",\"count\":0,\"age\":\"adult\",\"style\":\"group\",\"who\":\"Familie\"}",
+   "Rostock → {\"kind\":\"station\",\"stationId\":\"rostock-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "ziel": "rostock-hbf",
+   "travellersOpen": "Familie"
+  }
+ },
+ "en: just me, no discount, first class": {
+  "tags": [
+   "just me → {\"kind\":\"passengers\",\"count\":1,\"age\":\"adult\",\"style\":\"zu\"}",
+   "no discount → {\"kind\":\"discount\",\"type\":\"none\"}",
+   "first class → {\"kind\":\"class\",\"n\":1}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "class": {
+     "kind": "class",
+     "n": 1
+    }
+   },
+   "discountSaid": [
+    "db",
+    "sbb",
+    "oebb"
+   ],
+   "travellers": [
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": []
+    }
+   ]
+  }
+ },
+ "en: not alone": {
+  "tags": [],
+  "facts": {
+   "via": [],
+   "options": {}
+  }
+ },
+ "en: BahnCard 50 and second class": {
+  "tags": [
+   "BahnCard 50 → {\"kind\":\"discount\",\"type\":\"bc50\"}",
+   "second class → {\"kind\":\"class\",\"n\":2}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "class": {
+     "kind": "class",
+     "n": 2
+    }
+   },
+   "discountSaid": [
+    "db"
+   ],
+   "travellers": [
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": [
+      "bc50"
+     ],
+     "speaker": true
+    }
+   ]
+  }
+ },
+ "en: with Halbtax to Zurich": {
+  "tags": [
+   "Halbtax → {\"kind\":\"discount\",\"type\":\"halbtax\"}",
+   "Zurich → {\"kind\":\"station\",\"stationId\":\"zurich-hb\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "ziel": "zurich-hb",
+   "discountSaid": [
+    "sbb"
+   ],
+   "travellers": [
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": [
+      "halbtax"
+     ],
+     "speaker": true
+    }
+   ]
+  }
+ },
+ "en: Vorteilscard Youth to Salzburg": {
+  "tags": [
+   "Vorteilscard Youth → {\"kind\":\"discount\",\"type\":\"vcjugend\"}",
+   "Salzburg → {\"kind\":\"station\",\"stationId\":\"salzburg-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "ziel": "salzburg-hbf",
+   "discountSaid": [
+    "oebb"
+   ],
+   "travellers": [
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": [
+      "vcjugend"
+     ],
+     "speaker": true
+    }
+   ]
+  }
+ },
+ "en: at most one change, relaxed transfers": {
+  "tags": [
+   "at most one change → {\"kind\":\"transfers\",\"max\":1}",
+   "relaxed transfers → {\"kind\":\"pace\",\"mode\":\"entspannt\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "transfers": {
+     "kind": "transfers",
+     "max": 1
+    },
+    "pace": {
+     "kind": "pace",
+     "mode": "entspannt"
+    }
+   }
+  }
+ },
+ "en: regional trains only with the Deutschlandticket": {
+  "tags": [
+   "regional trains only → {\"kind\":\"product\",\"mode\":\"nah\"}",
+   "Deutschlandticket → {\"kind\":\"product\",\"mode\":\"nah\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "product": {
+     "kind": "product",
+     "mode": "nah"
+    }
+   }
+  }
+ },
+ "en: tight connections, as fast as possible": {
+  "tags": [
+   "tight connections → {\"kind\":\"pace\",\"mode\":\"effizient\"}",
+   "as fast as possible → {\"kind\":\"pace\",\"mode\":\"effizient\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "pace": {
+     "kind": "pace",
+     "mode": "effizient"
+    }
+   }
+  }
+ },
+ "en: I need to be in Stuttgart by 2 pm": {
+  "tags": [
+   "Stuttgart → {\"kind\":\"station\",\"stationId\":\"stuttgart-hbf\"} (ziel)",
+   "2 pm → {\"kind\":\"time\",\"minutes\":840} (ankunft)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "ziel": "stuttgart-hbf",
+   "time": {
+    "minutes": 840,
+    "role": "ankunft"
+   }
+  }
+ },
+ "en: leave at 9, arrive in Nuremberg at 14:00": {
+  "tags": [
+   "9 → {\"kind\":\"time\",\"minutes\":540} (abfahrt)",
+   "Nuremberg → {\"kind\":\"station\",\"stationId\":\"nurnberg-hbf\"} (ziel)",
+   "14:00 → {\"kind\":\"time\",\"minutes\":840} (ankunft)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "time": {
+    "minutes": 840,
+    "role": "ankunft"
+   },
+   "ziel": "nurnberg-hbf"
+  }
+ },
+ "en: Weilheim": {
+  "tags": [
+   "Weilheim → {\"kind\":\"station\",\"stationId\":\"weilheim-oberbay\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "ziel": "weilheim-oberbay"
+  }
+ },
+ "en: from Hof to Essen": {
+  "tags": [
+   "Hof → {\"kind\":\"station\",\"stationId\":\"hof-hbf\"} (start)",
+   "Essen → {\"kind\":\"station\",\"stationId\":\"essen-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "start": "hof-hbf",
+   "ziel": "essen-hbf"
+  }
+ },
+ "en: book with ÖBB": {
+  "tags": [
+   "with ÖBB → {\"kind\":\"platform\",\"id\":\"oebb\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "platform": {
+     "kind": "platform",
+     "id": "oebb"
+    }
+   }
+  }
+ },
+ "en: on January 3 at 3 pm to Paris": {
+  "tags": [
+   "January 3 → {\"kind\":\"date\",\"iso\":\"2027-01-03\"}",
+   "3 pm → {\"kind\":\"time\",\"minutes\":900} (abfahrt)",
+   "Paris → {\"kind\":\"station\",\"stationId\":\"paris-est\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "date": "2027-01-03",
+   "time": {
+    "minutes": 900,
+    "role": "abfahrt"
+   },
+   "ziel": "paris-est"
+  }
+ },
+ "en: changes are fine": {
+  "tags": [
+   "changes are fine → {\"kind\":\"transfers\",\"max\":null}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "transfers": {
+     "kind": "transfers",
+     "max": null
+    }
+   }
+  }
+ },
+ "en: 2 adults and 1 child": {
+  "tags": [
+   "2 adults → {\"kind\":\"passengers\",\"count\":2,\"age\":\"adult\",\"style\":\"count\"}",
+   "1 child → {\"kind\":\"passengers\",\"count\":1,\"age\":\"kid\",\"style\":\"count\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "travellers": [
+    {
+     "count": 2,
+     "age": "adult",
+     "discounts": []
+    },
+    {
+     "count": 1,
+     "age": "kid",
+     "discounts": []
+    }
+   ]
+  }
+ },
+ "en: three seniors and a child (4)": {
+  "tags": [
+   "three seniors → {\"kind\":\"passengers\",\"count\":3,\"age\":\"senior\",\"style\":\"count\"}",
+   "a child (4) → {\"kind\":\"passengers\",\"count\":1,\"age\":\"baby\",\"style\":\"count\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "travellers": [
+    {
+     "count": 3,
+     "age": "senior",
+     "discounts": []
+    },
+    {
+     "count": 1,
+     "age": "baby",
+     "discounts": []
+    }
+   ]
+  }
+ },
+ "en: with the ICE to Bremen": {
+  "tags": [
+   "with the ICE → {\"kind\":\"product\",\"mode\":\"fern\"}",
+   "Bremen → {\"kind\":\"station\",\"stationId\":\"bremen-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "product": {
+     "kind": "product",
+     "mode": "fern"
+    }
+   },
+   "ziel": "bremen-hbf"
+  }
+ },
+ "en: arrival at 12:00": {
+  "tags": [
+   "12:00 → {\"kind\":\"time\",\"minutes\":720} (ankunft)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "time": {
+    "minutes": 720,
+    "role": "ankunft"
+   }
+  }
+ },
+ "en: Munich to Berlin tomorrow at noon": {
+  "tags": [
+   "Munich → {\"kind\":\"station\",\"stationId\":\"munchen-hbf\"} (start)",
+   "Berlin → {\"kind\":\"station\",\"stationId\":\"berlin-hbf\"} (ziel)",
+   "tomorrow → {\"kind\":\"date\",\"iso\":\"2026-12-20\"}",
+   "noon → {\"kind\":\"time\",\"minutes\":720} (abfahrt)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "start": "munchen-hbf",
+   "ziel": "berlin-hbf",
+   "date": "2026-12-20",
+   "time": {
+    "minutes": 720,
+    "role": "abfahrt"
+   }
+  }
+ },
+ "en: from Munich Central Station to Prague": {
+  "tags": [
+   "Munich Central Station → {\"kind\":\"station\",\"stationId\":\"munchen-hbf\"} (start)",
+   "Prague → {\"kind\":\"station\",\"stationId\":\"praha-hl-n\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "start": "munchen-hbf",
+   "ziel": "praha-hl-n"
+  }
+ },
+ "en: a direct train to Vienna on Monday": {
+  "tags": [
+   "direct train → {\"kind\":\"transfers\",\"max\":0}",
+   "Vienna → {\"kind\":\"station\",\"stationId\":\"wien-hbf\"} (ziel)",
+   "Monday → {\"kind\":\"date\",\"iso\":\"2026-12-21\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "transfers": {
+     "kind": "transfers",
+     "max": 0
+    }
+   },
+   "ziel": "wien-hbf",
+   "date": "2026-12-21"
+  }
+ },
+ "en: me and my husband to Milan the day after tomorrow": {
+  "tags": [
+   "my husband → {\"kind\":\"passengers\",\"count\":1,\"age\":\"adult\",\"style\":\"companion\",\"who\":\"Mann\"}",
+   "Milan → {\"kind\":\"station\",\"stationId\":\"milano-centrale\"} (ziel)",
+   "the day after tomorrow → {\"kind\":\"date\",\"iso\":\"2026-12-21\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "ziel": "milano-centrale",
+   "date": "2026-12-21",
+   "travellers": [
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": [],
+     "speaker": true
+    },
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": [],
+     "who": "Mann"
+    }
+   ]
+  }
+ },
+ "en: this weekend to Copenhagen": {
+  "tags": [
+   "this weekend → {\"kind\":\"date\",\"iso\":\"2026-12-19\"}",
+   "Copenhagen → {\"kind\":\"station\",\"stationId\":\"k-benhavn-h\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "date": "2026-12-19",
+   "ziel": "k-benhavn-h"
+  }
+ },
+ "en: Yes, from München Hbf": {
+  "tags": [
+   "München Hbf → {\"kind\":\"station\",\"stationId\":\"munchen-hbf\"} (start)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "start": "munchen-hbf"
+  }
+ },
+ "en: on 22 Dec": {
+  "tags": [
+   "22 Dec → {\"kind\":\"date\",\"iso\":\"2026-12-22\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "date": "2026-12-22"
+  }
+ },
+ "en: at 09:30": {
+  "tags": [
+   "09:30 → {\"kind\":\"time\",\"minutes\":570} (abfahrt)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "time": {
+    "minutes": 570,
+    "role": "abfahrt"
+   }
+  }
+ },
+ "en: also with changes": {
+  "tags": [
+   "also with changes → {\"kind\":\"transfers\",\"max\":null}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "transfers": {
+     "kind": "transfers",
+     "max": null
+    }
+   }
+  }
+ },
+ "en: relaxed transfers": {
+  "tags": [
+   "relaxed transfers → {\"kind\":\"pace\",\"mode\":\"entspannt\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "pace": {
+     "kind": "pace",
+     "mode": "entspannt"
+    }
+   }
+  }
+ },
+ "en: tight connections": {
+  "tags": [
+   "tight connections → {\"kind\":\"pace\",\"mode\":\"effizient\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "pace": {
+     "kind": "pace",
+     "mode": "effizient"
+    }
+   }
+  }
+ },
+ "en: no changes": {
+  "tags": [
+   "no changes → {\"kind\":\"transfers\",\"max\":0}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "transfers": {
+     "kind": "transfers",
+     "max": 0
+    }
+   }
+  }
+ },
+ "en: second class": {
+  "tags": [
+   "second class → {\"kind\":\"class\",\"n\":2}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "class": {
+     "kind": "class",
+     "n": 2
+    }
+   }
+  }
+ },
+ "en: first class": {
+  "tags": [
+   "first class → {\"kind\":\"class\",\"n\":1}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {
+    "class": {
+     "kind": "class",
+     "n": 1
+    }
+   }
+  }
+ },
+ "en: 2 adults and 3 children": {
+  "tags": [
+   "2 adults → {\"kind\":\"passengers\",\"count\":2,\"age\":\"adult\",\"style\":\"count\"}",
+   "3 children → {\"kind\":\"passengers\",\"count\":3,\"age\":\"kid\",\"style\":\"count\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "travellers": [
+    {
+     "count": 2,
+     "age": "adult",
+     "discounts": []
+    },
+    {
+     "count": 3,
+     "age": "kid",
+     "discounts": []
+    }
+   ]
+  }
+ },
+ "en: no discount": {
+  "tags": [
+   "no discount → {\"kind\":\"discount\",\"type\":\"none\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "discountSaid": [
+    "db",
+    "sbb",
+    "oebb"
+   ],
+   "travellers": [
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": [],
+     "speaker": true
+    }
+   ]
+  }
+ },
+ "en: Vorteilscard Youth": {
+  "tags": [
+   "Vorteilscard Youth → {\"kind\":\"discount\",\"type\":\"vcjugend\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "discountSaid": [
+    "oebb"
+   ],
+   "travellers": [
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": [
+      "vcjugend"
+     ],
+     "speaker": true
+    }
+   ]
+  }
+ },
+ "en: GA": {
+  "tags": [
+   "GA → {\"kind\":\"discount\",\"type\":\"ga\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "discountSaid": [
+    "sbb"
+   ],
+   "travellers": [
+    {
+     "count": 1,
+     "age": "adult",
+     "discounts": [
+      "ga"
+     ],
+     "speaker": true
+    }
+   ]
+  }
+ },
+ "en: to Berlin Hbf": {
+  "tags": [
+   "Berlin Hbf → {\"kind\":\"station\",\"stationId\":\"berlin-hbf\"} (ziel)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "ziel": "berlin-hbf"
+  }
+ },
+ "en: the day after tomorrow": {
+  "tags": [
+   "the day after tomorrow → {\"kind\":\"date\",\"iso\":\"2026-12-21\"}"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "date": "2026-12-21"
+  }
+ },
+ "en: from Hamburg Hbf": {
+  "tags": [
+   "Hamburg Hbf → {\"kind\":\"station\",\"stationId\":\"hamburg-hbf\"} (start)"
+  ],
+  "facts": {
+   "via": [],
+   "options": {},
+   "start": "hamburg-hbf"
+  }
+ },
+ "en complete: from ": [
+  "Berlin Hbf",
+  "Hamburg Hbf",
+  "München Hbf"
+ ],
+ "en complete: to Ber": [
+  "Berlin Hbf",
+  "Berlin Südkreuz",
+  "Berlin Ostbahnhof"
+ ],
+ "en complete: tomorrow at 9 from Mun": [
+  "München Hbf",
+  "München Flughafen",
+  "München"
+ ],
+ "en complete: arriv": [
+  "arrive"
+ ],
+ "en complete: Frid": [
+  "Fridingen (b Tuttlingen)",
+  "Fridolfing"
+ ],
+ "en complete: Vien": [
+  "Wien Hbf",
+  "Wien",
+  "Vienenburg"
+ ],
+ "en dictation: tomorrow to Munik": "tomorrow to Munik",
+ "en dictation: from Hamburk to Berlin": "from Hamburg to Berlin"
+}

@@ -3,7 +3,7 @@ Shared policy for agents working on the rule-based travel-input exploration (Rea
 
 ## Language
 
-Write all repository content and project documentation in English, regardless of the conversation language. UI copy is German because the product is German.
+Write all repository content and project documentation in English, regardless of the conversation language. UI copy is German and English: every visible text is written as `L('Deutsch', 'English')` (see `src/i18n/lang-documentation.md`), and English input has its own rules (`src/engine/rules-en.ts`). Run `npm run test:lang` after changes to recognition or answer chips.
 
 ## Choose context by question
 

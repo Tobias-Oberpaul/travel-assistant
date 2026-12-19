@@ -1,4 +1,5 @@
 // Travellers: groups of people with an age group and discount cards, as in the DB booking dialog.
+import { L } from '../i18n/lang';
 import { cardLabel, platformOf, type Discount, type PlatformId } from './platforms';
 import type { Entity, EntityValue, ResolvedEntity, Segment } from './types';
 
@@ -16,13 +17,35 @@ export interface TravellerGroup {
   speaker?: boolean;
 }
 
+const ageGroup = (id: AgeGroup, de: string, en: string, short: string) => ({
+  id,
+  short,
+  get label() {
+    return L(de, en);
+  },
+});
+
 export const AGE_GROUPS: { id: AgeGroup; label: string; short: string }[] = [
-  { id: 'baby', label: 'Kind (0–5 Jahre)', short: '0–5' },
-  { id: 'kid', label: 'Kind (6–14 Jahre)', short: '6–14' },
-  { id: 'youth', label: 'Person (15–26 Jahre)', short: '15–26' },
-  { id: 'adult', label: 'Person (27–64 Jahre)', short: '27–64' },
-  { id: 'senior', label: 'Person (ab 65 Jahre)', short: '65+' },
+  ageGroup('baby', 'Kind (0–5 Jahre)', 'Child (0–5 years)', '0–5'),
+  ageGroup('kid', 'Kind (6–14 Jahre)', 'Child (6–14 years)', '6–14'),
+  ageGroup('youth', 'Person (15–26 Jahre)', 'Person (15–26 years)', '15–26'),
+  ageGroup('adult', 'Person (27–64 Jahre)', 'Person (27–64 years)', '27–64'),
+  ageGroup('senior', 'Person (ab 65 Jahre)', 'Person (65+ years)', '65+'),
 ];
+
+/**
+ * English names of the companion and group nouns. `who` is stored in German ("Tochter") whatever
+ * language the message was written in, so trips stay readable after a language switch.
+ */
+const WHO_EN: Record<string, string> = {
+  Frau: 'wife', Mann: 'husband', Partnerin: 'partner', Partner: 'partner', Freundin: 'girlfriend', Freund: 'friend',
+  Mutter: 'mother', Vater: 'father', Mama: 'mum', Papa: 'dad', Schwester: 'sister', Bruder: 'brother',
+  Kollegin: 'colleague', Kollege: 'colleague', Oma: 'grandma', Opa: 'grandpa', Sohn: 'son', Tochter: 'daughter',
+  Kind: 'child', Baby: 'baby', Eltern: 'parents', Großeltern: 'grandparents', Familie: 'family', Kinder: 'children',
+  Freunde: 'friends', Freundinnen: 'friends', Gruppe: 'group', Leute: 'people', Kolleginnen: 'colleagues',
+};
+/** The companion or group noun in the current language ("Tochter" / "daughter"). */
+export const whoLabel = (who: string) => L(who, WHO_EN[who] ?? who);
 
 export const DEFAULT_TRAVELLERS: TravellerGroup[] = [{ count: 1, age: 'adult', discounts: [], speaker: true }];
 
@@ -39,8 +62,10 @@ const ageShort = (age: AgeGroup) => AGE_GROUPS.find((a) => a.id === age)!.short;
 
 /** Label of one group: "2 Personen (27–64)", "1 Kind (6–14)", "Tochter (6–14)". */
 export function groupLabel(count: number, age: AgeGroup, who?: string): string {
-  if (who) return `${who} (${ageShort(age)})`;
-  const noun = isChild(age) ? (count === 1 ? 'Kind' : 'Kinder') : count === 1 ? 'Person' : 'Personen';
+  if (who) return `${whoLabel(who)} (${ageShort(age)})`;
+  const noun = isChild(age)
+    ? count === 1 ? L('Kind', 'child') : L('Kinder', 'children')
+    : count === 1 ? L('Person', 'person') : L('Personen', 'people');
   return `${count} ${noun} (${ageShort(age)})`;
 }
 
@@ -57,10 +82,10 @@ export function travellersMessage(groups: TravellerGroup[], newId: () => string)
     segments.push({ type: 'entity', id: e.id });
   };
   groups.forEach((g, i) => {
-    if (i > 0) segments.push({ type: 'text', text: i === groups.length - 1 ? ' und ' : ', ' });
+    if (i > 0) segments.push({ type: 'text', text: i === groups.length - 1 ? L(' und ', ' and ') : ', ' });
     add({ kind: 'passengers', count: g.count, age: g.age, style: 'count', complete: true }, groupLabel(g.count, g.age));
     g.discounts.forEach((d, j) => {
-      segments.push({ type: 'text', text: j === 0 ? ' mit ' : ' und ' });
+      segments.push({ type: 'text', text: j === 0 ? L(' mit ', ' with ') : L(' und ', ' and ') });
       add({ kind: 'discount', type: d }, cardLabel(d));
     });
   });
@@ -70,7 +95,7 @@ export function travellersMessage(groups: TravellerGroup[], newId: () => string)
 /** "2 Personen (27–64), 1 Kind (6–14)" – counts merged per age group. */
 export function travellersSummary(groups: TravellerGroup[]): string {
   const total = groups.reduce((n, g) => n + g.count, 0);
-  if (total === 1 && groups[0].age === 'adult') return '1 Person';
+  if (total === 1 && groups[0].age === 'adult') return L('1 Person', '1 person');
   const byAge = new Map<AgeGroup, number>();
   for (const g of groups) byAge.set(g.age, (byAge.get(g.age) ?? 0) + g.count);
   // Adults first, children last – the way people describe a group.
@@ -86,7 +111,7 @@ export function discountsSummary(groups: TravellerGroup[], platform?: PlatformId
   const used = [...new Set(groups.filter((g) => !isChild(g.age)).flatMap((g) => g.discounts))].filter(
     (d) => !platform || platformOf(d) === platform,
   );
-  return used.length ? used.map(cardLabel).join(' und ') : 'ohne Ermäßigung';
+  return used.length ? used.map(cardLabel).join(L(' und ', ' and ')) : L('ohne Ermäßigung', 'no discount');
 }
 
 /** The card of `platform` these travellers hold, if any (the first non-child group's card wins). */

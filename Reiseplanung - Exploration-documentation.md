@@ -1,5 +1,5 @@
 # Reiseplanung - Exploration
-Project root of a React prototype that turns German free-text trip descriptions into editable inline tags without any AI model.
+Project root of a React prototype that turns German or English free-text trip descriptions into editable inline tags without any AI model.
 
 The app is a Vite single-page app. Start at [src](src/src-documentation.md) for implementation; intended behaviour lives in [requirements.md](requirements.md).
 

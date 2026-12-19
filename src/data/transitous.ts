@@ -2,6 +2,7 @@
 // based on open data (DELFI GTFS and others). Usage policy: open source, non-commercial, light on
 // resources (< 720 routing requests per day), visible attribution. Requests are cached in memory
 // and in sessionStorage, so re-renders and reloads do not repeat them.
+import { L } from '../i18n/lang';
 import { defaultStationForCity, type Station } from './stations';
 
 const API = 'https://api.transitous.org/api';
@@ -240,7 +241,7 @@ export function getPlan(q: PlanQuery): PlanState {
       writeCache(`plan:${key}`, itineraries);
     })
     .catch((err: unknown) => {
-      const message = err instanceof DOMException && err.name === 'AbortError' ? 'Zeitüberschreitung' : String((err as Error).message ?? err);
+      const message = err instanceof DOMException && err.name === 'AbortError' ? L('Zeitüberschreitung', 'timeout') : String((err as Error).message ?? err);
       states.set(key, { status: 'error', message });
     })
     .finally(notify);

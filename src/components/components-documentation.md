@@ -10,6 +10,7 @@ React UI components: the tag editor used as chat composer, its searchable picker
 - Group [Editor](Editor-documentation.md) — The chat composer: free text with inline tags, ghost-text completion and the station suggestion list.
 - Group [ExampleStack](ExampleStack-documentation.md) — Example sentences as stacked cards under the input on the start screen.
 - Group [Icons](Icons-documentation.md) — Inline SVG icon set in a Lucide-like stroke style.
+- Group [LangSwitch](LangSwitch-documentation.md) — DE/EN toggle that switches the whole tool between German and English.
 - Group [Logo3D](Logo3D-documentation.md) — The logo at the top left of the header, in front of the title, as a small 3D icon that also shows activity.
 - Group [TagPicker](TagPicker-documentation.md) — Popover select with search that changes the value or role of one tag.
 - Group [ThemeButton](ThemeButton-documentation.md) — Button that switches between the light and the dark design.

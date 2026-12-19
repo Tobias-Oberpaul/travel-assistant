@@ -1,3 +1,4 @@
+import { L, useLang } from '../i18n/lang';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { Chip, MessagePart, Reply } from '../engine/assistant';
 import { formatDuration, transfersLabel } from '../engine/offers';
@@ -45,7 +46,7 @@ export function UserMessage({ enter, segments, resolved, openId, onOpenTag }: Us
                 className="tag__button"
                 aria-haspopup="dialog"
                 aria-expanded={openId === s.id}
-                aria-label={`${titleFor(e)}: ${label}, ändern`}
+                aria-label={`${titleFor(e)}: ${label}, ${L('ändern', 'change')}`}
                 onClick={(ev) => onOpenTag(s.id, ev.currentTarget.parentElement!)}
               >
                 {e.value.kind === 'time' && (
@@ -152,21 +153,28 @@ export function AssistantMessage({ enter, intro, reply: full, typing, active, su
   };
 
   // An edit in an earlier message changes this reply: think briefly, then show the new answer.
+  // A language switch changes every reply's text but not its content: no thinking pause then.
+  const lang = useLang();
+  const shownLang = useRef(lang);
   useEffect(() => {
     if (typing || shown.current === sig) return;
     shown.current = sig;
+    if (shownLang.current !== lang) {
+      shownLang.current = lang;
+      return;
+    }
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     setUpdating(true);
     const t = window.setTimeout(() => setUpdating(false), UPDATE_MS);
     return () => window.clearTimeout(t);
-  }, [sig, typing]);
+  }, [sig, typing, lang]);
 
   return (
     <div className={`msg msg--assistant${enter ? ' msg--enter' : ''}`}>
       <span className="msg__avatar" aria-hidden="true" />
       <div className="msg__content">
         {typing || updating ? (
-          <span className={`dots${typing ? ' dots--after-glide' : ''}`} role="status" aria-label={typing ? 'Assistent schreibt' : 'Antwort wird aktualisiert'}>
+          <span className={`dots${typing ? ' dots--after-glide' : ''}`} role="status" aria-label={typing ? L('Assistent schreibt', 'Assistant is typing') : L('Antwort wird aktualisiert', 'Updating the answer')}>
             <i />
             <i />
             <i />
@@ -186,11 +194,11 @@ export function AssistantMessage({ enter, intro, reply: full, typing, active, su
             )}
             {reply.offers && (
               <p className="offers__note">
-                Preise und Buchung auf {platformName(reply.offers.platform)}
+                {L('Preise und Buchung auf', 'Prices and booking on')} {platformName(reply.offers.platform)}
                 {Object.values(reply.offers.links)[0]?.[reply.offers.platform].note && ` (${Object.values(reply.offers.links)[0][reply.offers.platform].note})`}
                 {Object.values(reply.offers.links).some((l) => !l[reply.offers!.platform].routePrefilled)
-                  ? ', dort bitte Start, Ziel, Zeit, Reisende und Ermäßigungen eingeben'
-                  : Object.values(reply.offers.links).some((l) => !l[reply.offers!.platform].travellersPrefilled) && ', dort bitte Reisende und Ermäßigungen prüfen'}
+                  ? L(', dort bitte Start, Ziel, Zeit, Reisende und Ermäßigungen eingeben', '; please enter start, destination, time, travellers and discounts there')
+                  : Object.values(reply.offers.links).some((l) => !l[reply.offers!.platform].travellersPrefilled) && L(', dort bitte Reisende und Ermäßigungen prüfen', '; please check travellers and discounts there')}
                 .
               </p>
             )}
@@ -216,11 +224,11 @@ export function AssistantMessage({ enter, intro, reply: full, typing, active, su
                       <span className="offer__time">
                         {formatMinutes(o.dep)} – {formatMinutes(o.arr % 1440)}
                         {o.arr >= 1440 && <sup>+1</sup>}
-                        {best && <span className="offer__badge">Empfohlen</span>}
+                        {best && <span className="offer__badge">{L('Empfohlen', 'Recommended')}</span>}
                       </span>
                       <span className="offer__meta">
                         {formatDuration(o.duration)} · {transfersLabel(o.transfers)} · {o.train}
-                        {o.realTime && <span className="offer__live"> · Echtzeit</span>}
+                        {o.realTime && <span className="offer__live"> · {L('Echtzeit', 'live')}</span>}
                       </span>
                       <BookButton links={reply.offers!.links[o.id]} platform={reply.offers!.platform} time={formatMinutes(o.dep)} />
                       {o.legs.length > 0 && (
@@ -231,7 +239,7 @@ export function AssistantMessage({ enter, intro, reply: full, typing, active, su
                           aria-controls={`plan-${o.id}`}
                           onClick={() => toggle(o.id)}
                         >
-                          {open.has(o.id) ? 'Weniger' : 'Reiseplan'}
+                          {open.has(o.id) ? L('Weniger', 'Less') : L('Reiseplan', 'Journey')}
                           <Icon name="chevron" size={14} className={open.has(o.id) ? 'offers__more-up' : undefined} />
                         </button>
                       )}
@@ -243,7 +251,7 @@ export function AssistantMessage({ enter, intro, reply: full, typing, active, su
             )}
             {reply.offers?.later && active && <MoreButton chip={reply.offers.later} dir="down" loading={reply.offers.loading === 'later'} onChip={onChip} />}
             {active && reply.chips.length > 0 && (
-              <ul className="answers" aria-label="Antwortvorschläge" ref={chipsRef} onKeyDown={onChipsKeyDown}>
+              <ul className="answers" aria-label={L('Antwortvorschläge', 'Suggested answers')} ref={chipsRef} onKeyDown={onChipsKeyDown}>
                 {reply.chips.map((chip, i) => (
                   <li key={chip.key} style={{ animationDelay: `${i * 45}ms` }}>
                     <button type="button" className={`answer${chip.primary ? ' answer--primary' : ''}`} onClick={(e) => onChip(chip, e.currentTarget)}>
@@ -303,9 +311,9 @@ function BookButton({ links, platform, time }: { links: Record<PlatformId, Booki
         href={links[platform].url}
         target="_blank"
         rel="noreferrer"
-        aria-label={`Verbindung ${time} auf ${platformName(platform)} buchen (neuer Tab)`}
+        aria-label={L(`Verbindung ${time} auf ${platformName(platform)} buchen (neuer Tab)`, `Book the ${time} connection on ${platformName(platform)} (new tab)`)}
       >
-        Buchen <Icon name="arrow-right" size={14} />
+        {L('Buchen', 'Book')} <Icon name="arrow-right" size={14} />
       </a>
       <button
         ref={toggleRef}
@@ -313,7 +321,7 @@ function BookButton({ links, platform, time }: { links: Record<PlatformId, Booki
         className="split__toggle"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Andere Plattform zum Buchen wählen, vorgewählt: ${platformName(platform)}`}
+        aria-label={L(`Andere Plattform zum Buchen wählen, vorgewählt: ${platformName(platform)}`, `Choose another platform to book, selected: ${platformName(platform)}`)}
         onClick={() => setOpen((v) => !v)}
       >
         <Icon name="chevron" size={14} />
@@ -325,7 +333,7 @@ function BookButton({ links, platform, time }: { links: Record<PlatformId, Booki
               <a role="menuitem" className="split__item" href={links[p.id].url} target="_blank" rel="noreferrer" onClick={() => setOpen(false)}>
                 <span className="split__check">{p.id === platform && <Icon name="check" size={14} />}</span>
                 <span>
-                  Buchen bei {p.name}
+                  {L('Buchen bei', 'Book with')} {p.name}
                   <span className="split__meta">{p.company}</span>
                 </span>
               </a>
@@ -342,7 +350,7 @@ function MoreButton({ chip, dir, loading, onChip }: { chip: Chip; dir: 'up' | 'd
   return (
     <button type="button" className="offers__more" aria-busy={loading} disabled={loading} onClick={(e) => onChip(chip, e.currentTarget)}>
       <Icon name="chevron" size={16} className={dir === 'up' ? 'offers__more-up' : undefined} />
-      {loading ? 'Verbindungen werden geladen …' : chip.label}
+      {loading ? L('Verbindungen werden geladen …', 'Loading connections …') : chip.label}
       {!loading && chip.meta && <span className="answer__meta">{chip.meta}</span>}
     </button>
   );
@@ -374,10 +382,10 @@ function JourneyPlan({ id, legs }: { id: string; legs: Leg[] }) {
           {prev && (
             <li className={`plan__row plan__transfer${gap < 6 ? ' plan__transfer--tight' : ''}`}>
               <span className="plan__body">
-                <Icon name="walk" size={14} /> Umstieg {gap} min
-                {l.walkBefore?.minutes ? ` · ca. ${l.walkBefore.minutes} min Fußweg` : ''}
+                <Icon name="walk" size={14} /> {L('Umstieg', 'Change')} {gap} min
+                {l.walkBefore?.minutes ? L(` · ca. ${l.walkBefore.minutes} min Fußweg`, ` · about ${l.walkBefore.minutes} min walk`) : ''}
                 {l.walkBefore?.meters ? ` (${l.walkBefore.meters} m)` : ''}
-                {gap < 6 && <strong> · knapp</strong>}
+                {gap < 6 && <strong> · {L('knapp', 'tight')}</strong>}
               </span>
             </li>
           )}
@@ -386,17 +394,17 @@ function JourneyPlan({ id, legs }: { id: string; legs: Leg[] }) {
               <span className="plan__clock">{clock(l.startTime)}</span>
               <span className="plan__stop" aria-hidden="true" />
               <span className="plan__body plan__name">{stationName(l.from)}</span>
-              {l.fromTrack && <span className="plan__track">Gl. {l.fromTrack}</span>}
+              {l.fromTrack && <span className="plan__track">{L('Gl.', 'Pl.')} {l.fromTrack}</span>}
             </div>
             <div className="plan__row plan__row--ride">
               <span className="plan__body">
                 <span className={`plan__line${local ? ' plan__line--local' : ''}`} style={l.color && local ? { background: `#${l.color}` } : undefined}>
                   {l.name}
                 </span>
-                {l.headsign && <span className="plan__muted"> nach {stationName(l.headsign)}</span>}
+                {l.headsign && <span className="plan__muted"> {L('nach', 'to')} {stationName(l.headsign)}</span>}
                 <span className="plan__muted plan__facts">
                   {formatDuration(minutesBetween(l.startTime, l.endTime))}
-                  {l.stops > 0 && ` · ${l.stops} ${l.stops === 1 ? 'Halt' : 'Halte'}`}
+                  {l.stops > 0 && ` · ${l.stops} ${l.stops === 1 ? L('Halt', 'stop') : L('Halte', 'stops')}`}
                 </span>
               </span>
             </div>
@@ -404,7 +412,7 @@ function JourneyPlan({ id, legs }: { id: string; legs: Leg[] }) {
               <span className="plan__clock">{clock(l.endTime)}</span>
               <span className="plan__stop" aria-hidden="true" />
               <span className="plan__body plan__name">{stationName(l.to)}</span>
-              {l.toTrack && <span className="plan__track">Gl. {l.toTrack}</span>}
+              {l.toTrack && <span className="plan__track">{L('Gl.', 'Pl.')} {l.toTrack}</span>}
             </div>
           </li>
           </Fragment>

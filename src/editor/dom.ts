@@ -1,3 +1,4 @@
+import { L } from '../i18n/lang';
 // Bridges the contentEditable DOM and the segment model.
 // Text nodes hold plain text, every recognised entity is a non-editable tag element.
 import { labelFor, titleFor, toneFor } from '../engine/presentation';
@@ -57,7 +58,7 @@ function applyTagState(el: HTMLElement, entity: ResolvedEntity) {
   else delete el.dataset.role;
   const label = labelFor(entity.value);
   const button = el.querySelector('button')!;
-  button.setAttribute('aria-label', `${titleFor(entity)}: ${label}, ändern`);
+  button.setAttribute('aria-label', `${titleFor(entity)}: ${label}, ${L('ändern', 'change')}`);
   const labelEl = el.querySelector('.tag__label')!;
   if (labelEl.textContent !== label) labelEl.textContent = label;
   // Times show whether they were understood as departure or arrival.

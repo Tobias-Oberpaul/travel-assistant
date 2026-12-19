@@ -1,4 +1,5 @@
 // The user's trips (chats) and their storage in the browser's localStorage.
+import { L } from '../i18n/lang';
 import type { Entity } from '../engine/types';
 import type { StoredAssistantMessage, StoredMessage, StoredUserMessage } from '../engine/thread';
 
@@ -33,7 +34,7 @@ export const createChat = (): Chat => ({
 
 export const hasConversation = (chat: Chat) => chat.messages.some((m) => m.role === 'user');
 
-export const chatTitle = (chat: Chat) => chat.title || chat.autoTitle || 'Neue Reise';
+export const chatTitle = (chat: Chat) => chat.title || chat.autoTitle || L('Neue Reise', 'New trip');
 
 /** Newest first. */
 export const byRecent = (chats: Chat[]) => [...chats].sort((a, b) => b.updatedAt - a.updatedAt);

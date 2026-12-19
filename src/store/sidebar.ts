@@ -1,3 +1,4 @@
+import { L } from '../i18n/lang';
 // Whether the user folded the trips panel in; kept across visits like the trips themselves.
 const KEY = 'reiseplanung.sidebar.v1';
 
@@ -24,5 +25,5 @@ export function saveSidebarCollapsed(collapsed: boolean) {
  * combinations belong to the system and the browser.
  */
 export const isApple = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-export const SIDEBAR_SHORTCUT = () => (isApple() ? '⌃⇧S' : 'Strg+⇧+S');
+export const SIDEBAR_SHORTCUT = () => (isApple() ? '⌃⇧S' : L('Strg+⇧+S', 'Ctrl+⇧+S'));
 export const isSidebarShortcut = (e: KeyboardEvent) => e.ctrlKey && e.shiftKey && !e.metaKey && !e.altKey && e.code === 'KeyS';

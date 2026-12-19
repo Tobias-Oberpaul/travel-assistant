@@ -1,3 +1,4 @@
+import { L } from '../i18n/lang';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { caretRect, getCaret, isNormalized, readSegments, renderSegments, setCaret, syncTags } from '../editor/dom';
 import { docLength, replaceRange } from '../editor/model';
@@ -470,7 +471,7 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
       )}
 
       {showMenu && (
-        <ul className="completion" id={MENU_ID} role="listbox" aria-label="Vorschläge für Bahnhöfe">
+        <ul className="completion" id={MENU_ID} role="listbox" aria-label={L('Vorschläge für Bahnhöfe', 'Station suggestions')}>
           {items.map((item, i) => (
             <li
               key={item.key}

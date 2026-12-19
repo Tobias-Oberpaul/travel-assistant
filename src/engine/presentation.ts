@@ -1,6 +1,7 @@
+import { getLang, L } from '../i18n/lang';
 import { STATIONS, STATION_BY_ID, stationTypeLabel } from '../data/stations';
 import { CARDS, PLATFORMS, cardLabel, platformCompany, platformName, platformOf } from './platforms';
-import { AGE_GROUPS, groupLabel } from './travellers';
+import { AGE_GROUPS, groupLabel, whoLabel } from './travellers';
 import { addDays, formatLong, formatShort, parseDateQuery, relativeLabel, toIso, today } from './dates';
 import type { Entity, EntityKind, EntityValue, ResolvedEntity, StationRole, TimeRole } from './types';
 
@@ -20,11 +21,13 @@ export function formatMinutes(minutes: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-const ZU = ['', 'allein', 'zu zweit', 'zu dritt', 'zu viert', 'zu fünft', 'zu sechst'];
+const ZU_DE = ['', 'allein', 'zu zweit', 'zu dritt', 'zu viert', 'zu fünft', 'zu sechst'];
+const ZU_EN = ['', 'just me', 'two of us', 'three of us', 'four of us', 'five of us', 'six of us'];
 
 export function passengersLabel(v: Extract<EntityValue, { kind: 'passengers' }>): string {
-  if (v.style === 'group') return `${v.who} (wer?)`;
-  if (v.style === 'zu' && v.age === 'adult' && v.count < ZU.length) return ZU[v.count];
+  if (v.style === 'group') return `${whoLabel(v.who ?? '')} (${L('wer?', 'who?')})`;
+  const zu = getLang() === 'en' ? ZU_EN : ZU_DE;
+  if (v.style === 'zu' && v.age === 'adult' && v.count < zu.length) return zu[v.count];
   return groupLabel(v.count, v.age, v.who);
 }
 
@@ -40,19 +43,27 @@ export function labelFor(value: EntityValue): string {
     case 'passengers':
       return passengersLabel(value);
     case 'transfers':
-      if (value.max === 0) return 'ohne Umstieg';
-      if (value.max === null) return 'beliebig umsteigen';
-      return `max. ${value.max} ${value.max === 1 ? 'Umstieg' : 'Umstiege'}`;
+      if (value.max === 0) return L('ohne Umstieg', 'no changes');
+      if (value.max === null) return L('beliebig umsteigen', 'changes are fine');
+      return L(`max. ${value.max} ${value.max === 1 ? 'Umstieg' : 'Umstiege'}`, `at most ${value.max} ${value.max === 1 ? 'change' : 'changes'}`);
     case 'class':
-      return `${value.n}. Klasse`;
+      return L(`${value.n}. Klasse`, value.n === 1 ? 'first class' : 'second class');
     case 'product':
-      return value.mode === 'fern' ? 'nur Fernverkehr' : value.mode === 'nah' ? 'nur Nahverkehr' : 'alle Verkehrsmittel';
+      return value.mode === 'fern'
+        ? L('nur Fernverkehr', 'long-distance only')
+        : value.mode === 'nah'
+          ? L('nur Nahverkehr', 'regional trains only')
+          : L('alle Verkehrsmittel', 'all trains');
     case 'pace':
-      return value.mode === 'effizient' ? 'knappe Umstiege' : value.mode === 'entspannt' ? 'entspannt umsteigen' : 'normale Umstiege';
+      return value.mode === 'effizient'
+        ? L('knappe Umstiege', 'tight connections')
+        : value.mode === 'entspannt'
+          ? L('entspannt umsteigen', 'relaxed transfers')
+          : L('normale Umstiege', 'normal transfers');
     case 'discount':
       return cardLabel(value.type);
     case 'platform':
-      return `buchen bei ${platformName(value.id)}`;
+      return `${L('buchen bei', 'book with')} ${platformName(value.id)}`;
   }
 }
 
@@ -68,38 +79,38 @@ export function cardValueFor(value: EntityValue): string {
 export function titleFor(entity: ResolvedEntity): string {
   switch (entity.value.kind) {
     case 'station':
-      return entity.role === 'start' ? 'Start' : entity.role === 'via' ? 'Über' : 'Ziel';
+      return entity.role === 'start' ? L('Start', 'From') : entity.role === 'via' ? L('Über', 'Via') : L('Ziel', 'To');
     case 'date':
-      return 'Reisetag';
+      return L('Reisetag', 'Travel day');
     case 'time':
-      return entity.role === 'ankunft' ? 'Ankunftszeit' : 'Abfahrtszeit';
+      return entity.role === 'ankunft' ? L('Ankunftszeit', 'Arrival time') : L('Abfahrtszeit', 'Departure time');
     case 'passengers':
-      return 'Reisende';
+      return L('Reisende', 'Travellers');
     case 'transfers':
-      return 'Umstiege';
+      return L('Umstiege', 'Changes');
     case 'class':
-      return 'Klasse';
+      return L('Klasse', 'Class');
     case 'product':
-      return 'Verkehrsmittel';
+      return L('Verkehrsmittel', 'Trains');
     case 'pace':
-      return 'Umstiegszeit';
+      return L('Umstiegszeit', 'Transfer time');
     case 'discount':
-      return 'Ermäßigung';
+      return L('Ermäßigung', 'Discount');
     case 'platform':
-      return 'Buchen bei';
+      return L('Buchen bei', 'Book with');
   }
 }
 
-export const STATION_ROLES: { id: StationRole; label: string }[] = [
-  { id: 'start', label: 'Start' },
-  { id: 'via', label: 'Über' },
-  { id: 'ziel', label: 'Ziel' },
-];
+const role = <T extends string>(id: T, de: string, en: string) => ({
+  id,
+  get label() {
+    return L(de, en);
+  },
+});
 
-export const TIME_ROLES: { id: TimeRole; label: string }[] = [
-  { id: 'abfahrt', label: 'Abfahrt' },
-  { id: 'ankunft', label: 'Ankunft' },
-];
+export const STATION_ROLES: { id: StationRole; label: string }[] = [role('start', 'Start', 'From'), role('via', 'Über', 'Via'), role('ziel', 'Ziel', 'To')];
+
+export const TIME_ROLES: { id: TimeRole; label: string }[] = [role('abfahrt', 'Abfahrt', 'Departure'), role('ankunft', 'Ankunft', 'Arrival')];
 
 export interface PickerOption {
   key: string;
@@ -203,7 +214,7 @@ export function pickerOptions(entity: Entity, query: string): PickerOption[] {
       // Same count with another age group first, then other counts of the current age group.
       const ages = AGE_GROUPS.map<PickerOption>((a) => ({
         key: `age-${a.id}`,
-        label: v.who ? `${v.who}, ${a.label}` : `${v.count} × ${a.label}`,
+        label: v.who ? `${whoLabel(v.who)}, ${a.label}` : `${v.count} × ${a.label}`,
         value: { ...v, age: a.id },
       }));
       const counts = Array.from({ length: 9 }, (_, i) => i + 1)
@@ -223,7 +234,7 @@ export function pickerOptions(entity: Entity, query: string): PickerOption[] {
         .filter((o) => matches(query, o.label));
     case 'class':
       return ([1, 2] as const)
-        .map<PickerOption>((n) => ({ key: String(n), label: `${n}. Klasse`, value: { kind: 'class', n } }))
+        .map<PickerOption>((n) => ({ key: String(n), label: labelFor({ kind: 'class', n }), value: { kind: 'class', n } }))
         .filter((o) => matches(query, o.label));
     case 'product':
       return (['fern', 'nah', 'alle'] as const)
@@ -236,7 +247,12 @@ export function pickerOptions(entity: Entity, query: string): PickerOption[] {
       return (['effizient', 'normal', 'entspannt'] as const)
         .map<PickerOption>((mode) => {
           const value: EntityValue = { kind: 'pace', mode };
-          const meta = mode === 'effizient' ? 'schneller, mehr Risiko' : mode === 'entspannt' ? 'mehr Luft beim Umsteigen' : 'wie bahn.de';
+          const meta =
+            mode === 'effizient'
+              ? L('schneller, mehr Risiko', 'faster, more risk')
+              : mode === 'entspannt'
+                ? L('mehr Luft beim Umsteigen', 'more time to change')
+                : L('wie bahn.de', 'as on bahn.de');
           return { key: mode, label: labelFor(value), meta, value };
         })
         .filter((o) => matches(query, o.label));

@@ -1,14 +1,15 @@
 // Builds the assistant's reply to a chat message: acknowledge what was understood, then ask
 // for the next missing piece with suggested answers. Deterministic; no model involved.
+import { getLang, L } from '../i18n/lang';
 import { POPULAR_IDS, STATION_BY_ID, defaultStationForCity } from '../data/stations';
 import { dateText, discountKnown, type FactChange, type Facts } from './conversation';
-import { addDays, formatShort, toIso, today } from './dates';
+import { addDays, formatDay, formatShort, toIso, today } from './dates';
 import { formatKm } from './geo';
 import { formatDuration, transfersLabel, type Offer } from './offers';
 import { bookingLinks, type BookingLink } from './booking';
 import { DEFAULT_PLATFORM, cardsOf, platformName, type PlatformId } from './platforms';
 import { formatMinutes } from './presentation';
-import { discountsSummary, travellersSummary } from './travellers';
+import { discountsSummary, travellersSummary, whoLabel } from './travellers';
 import type { Trip } from './trip';
 import type { TimeRole } from './types';
 
@@ -78,31 +79,36 @@ function noConnection(trip: Trip, facts: Facts) {
   const start = trip.start?.station;
   const hbf = start && start.type !== 'hbf' ? defaultStationForCity(start.city) : undefined;
   const fixes: Chip[] = [
-    ...(noTransfers ? [send('any-transfers', 'Auch mit Umstieg', 'auch mit Umstieg', { icon: 'plus', primary: true })] : []),
+    ...(noTransfers ? [send('any-transfers', L('Auch mit Umstieg', 'Also with changes'), L('auch mit Umstieg', 'also with changes'), { icon: 'plus', primary: true })] : []),
     ...(hbf && hbf.type === 'hbf' && hbf.id !== start!.id && hbf.id !== trip.ziel?.id
-      ? [send('start-hbf', `Von ${hbf.name}`, `von ${hbf.name}`, { icon: 'pin', primary: !noTransfers })]
+      ? [send('start-hbf', `${L('Von', 'From')} ${hbf.name}`, `${L('von', 'from')} ${hbf.name}`, { icon: 'pin', primary: !noTransfers })]
       : []),
   ];
   return {
     fixes,
     /** " ohne Umstieg" for the sentence "… keine passende Verbindung ohne Umstieg". */
-    constraint: noTransfers ? ' ohne Umstieg' : '',
+    constraint: noTransfers ? L(' ohne Umstieg', ' without changes') : '',
     /** "mehr" only fits today: later in the day nothing runs anymore, on another day nothing is missing. */
     paragraph: (day: string, today: boolean): MessagePart[] => [
-      `${day} finde ich${trip.start ? ` ab ${trip.start.station.name}` : ''}${noTransfers ? ' ohne Umstieg' : ''} keine passende Verbindung${today ? ' mehr' : ''}.`,
+      L(
+        `${day} finde ich${trip.start ? ` ab ${trip.start.station.name}` : ''}${noTransfers ? ' ohne Umstieg' : ''} keine passende Verbindung${today ? ' mehr' : ''}.`,
+        `${day} I can't find a suitable connection${trip.start ? ` from ${trip.start.station.name}` : ''}${noTransfers ? ' without changes' : ''}${today ? ' any more' : ''}.`,
+      ),
     ],
   };
 }
 
 /** Why a platform was preselected by the route. */
-const routeNote = (platform: PlatformId) => (platform === 'oebb' ? 'Fahrt innerhalb Österreichs' : 'Fahrt innerhalb der Schweiz');
+const routeNote = (platform: PlatformId) =>
+  platform === 'oebb' ? L('Fahrt innerhalb Österreichs', 'a trip within Austria') : L('Fahrt innerhalb der Schweiz', 'a trip within Switzerland');
 
 /** What the discount question names per platform. */
-const CARD_QUESTION: Record<PlatformId, string> = {
-  db: 'eine BahnCard',
-  sbb: 'ein Halbtax oder GA',
-  oebb: 'eine Vorteilscard',
-};
+const cardQuestion = (platform: PlatformId) =>
+  ({
+    db: L('eine BahnCard', 'a BahnCard'),
+    sbb: L('ein Halbtax oder GA', 'a Halbtax or GA'),
+    oebb: L('eine Vorteilscard', 'a Vorteilscard'),
+  })[platform];
 
 const send = (key: string, label: string, text = label, extra: Partial<Chip> = {}): Chip => ({
   key,
@@ -121,7 +127,7 @@ function popularDestinations(excludeId?: string): Chip[] {
     .slice(0, 4)
     .map((id) => {
       const s = STATION_BY_ID.get(id)!;
-      return send(id, s.city, `nach ${s.name}`, { icon: 'train' });
+      return send(id, s.city, `${L('nach', 'to')} ${s.name}`, { icon: 'train' });
     });
 }
 
@@ -130,8 +136,8 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
   if (!trip.ziel) {
     return {
       topic: 'ziel',
-      paragraphs: [['Wohin soll es gehen?']],
-      chips: [...popularDestinations(facts.start), { key: 'other', label: 'Anderes Ziel', icon: 'plus', action: { type: 'pick', slot: 'ziel' } }],
+      paragraphs: [[L('Wohin soll es gehen?', 'Where would you like to go?')]],
+      chips: [...popularDestinations(facts.start), { key: 'other', label: L('Anderes Ziel', 'Other destination'), icon: 'plus', action: { type: 'pick', slot: 'ziel' } }],
     };
   }
 
@@ -140,8 +146,8 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
       return {
         topic: 'start',
         pending: true,
-        paragraphs: [['Ich suche den nächsten Bahnhof zu deinem Standort …']],
-        chips: [{ key: 'own', label: 'Start selbst angeben', icon: 'plus', action: { type: 'pick', slot: 'start' } }],
+        paragraphs: [[L('Ich suche den nächsten Bahnhof zu deinem Standort …', 'Looking for the station nearest to you …')]],
+        chips: [{ key: 'own', label: L('Start selbst angeben', 'Choose the start'), icon: 'plus', action: { type: 'pick', slot: 'start' } }],
       };
     }
     if (trip.start) {
@@ -151,21 +157,24 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
         topic: 'start',
         paragraphs: [
           [
-            'Startest du in ',
+            L('Startest du in ', 'Are you starting at '),
             { strong: first.station.name },
             '? ',
             simulated
               ? first.km === 0
-                ? 'Dein Standort ist nicht verfügbar, deshalb schlage ich den Hauptbahnhof vor.'
-                : `Das ist der nächste Bahnhof zu deinem simulierten Standort (${formatKm(first.km)}), weil kein GPS verfügbar ist.`
-              : `Das ist der nächste Bahnhof zu deinem Standort (${formatKm(first.km)} entfernt).`,
+                ? L('Dein Standort ist nicht verfügbar, deshalb schlage ich den Hauptbahnhof vor.', "Your location isn't available, so I'm suggesting the central station.")
+                : L(
+                    `Das ist der nächste Bahnhof zu deinem simulierten Standort (${formatKm(first.km)}), weil kein GPS verfügbar ist.`,
+                    `It's the station nearest to your simulated location (${formatKm(first.km)}), because GPS isn't available.`,
+                  )
+              : L(`Das ist der nächste Bahnhof zu deinem Standort (${formatKm(first.km)} entfernt).`, `It's the station nearest to you (${formatKm(first.km)} away).`),
           ],
         ],
         chips: [
-          send('yes', `Ja, ab ${first.station.name}`, `Ja, von ${first.station.name}`, { icon: 'check', primary: true }),
-          ...rest.map((n) => send(n.station.id, n.station.name, `von ${n.station.name}`, { icon: 'pin', meta: formatKm(n.km) })),
-          { key: 'other', label: 'Anderer Bahnhof', icon: 'plus', action: { type: 'pick', slot: 'start' } },
-          ...(simulated ? [{ key: 'locate', label: 'Standort erneut abfragen', icon: 'locate', action: { type: 'locate' } } as Chip] : []),
+          send('yes', L(`Ja, ab ${first.station.name}`, `Yes, from ${first.station.name}`), L(`Ja, von ${first.station.name}`, `Yes, from ${first.station.name}`), { icon: 'check', primary: true }),
+          ...rest.map((n) => send(n.station.id, n.station.name, `${L('von', 'from')} ${n.station.name}`, { icon: 'pin', meta: formatKm(n.km) })),
+          { key: 'other', label: L('Anderer Bahnhof', 'Other station'), icon: 'plus', action: { type: 'pick', slot: 'start' } },
+          ...(simulated ? [{ key: 'locate', label: L('Standort erneut abfragen', 'Ask for my location again'), icon: 'locate', action: { type: 'locate' } } as Chip] : []),
         ],
       };
     }
@@ -181,26 +190,26 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
     const extra = [day(3), saturday].filter((iso, i, all) => all.indexOf(iso) === i && iso > day(2));
     return {
       topic: 'date',
-      paragraphs: [['An welchem Tag möchtest du fahren?']],
+      paragraphs: [[L('An welchem Tag möchtest du fahren?', 'Which day would you like to travel?')]],
       chips: [
-        send('today', 'Heute', 'heute', { icon: 'calendar', primary: true }),
-        send('tomorrow', 'Morgen', 'morgen', { icon: 'calendar' }),
-        send('dayafter', 'Übermorgen', 'übermorgen', { icon: 'calendar' }),
-        ...extra.map((iso) => send(iso, formatShort(iso), `am ${formatShort(iso).split(', ')[1]}`, { icon: 'calendar' })),
-        { key: 'other', label: 'Anderer Tag', icon: 'plus', action: { type: 'pick', slot: 'date' } },
+        send('today', L('Heute', 'Today'), L('heute', 'today'), { icon: 'calendar', primary: true }),
+        send('tomorrow', L('Morgen', 'Tomorrow'), L('morgen', 'tomorrow'), { icon: 'calendar' }),
+        send('dayafter', L('Übermorgen', 'Day after tomorrow'), L('übermorgen', 'the day after tomorrow'), { icon: 'calendar' }),
+        ...extra.map((iso) => send(iso, formatShort(iso), `${L('am', 'on')} ${formatDay(iso)}`, { icon: 'calendar' })),
+        { key: 'other', label: L('Anderer Tag', 'Other day'), icon: 'plus', action: { type: 'pick', slot: 'date' } },
       ],
     };
   }
 
   // From here on, answers need real connections.
   if (trip.offersStatus === 'loading') {
-    return { topic: facts.time ? 'ready' : 'time', pending: true, paragraphs: [['Ich suche passende Verbindungen im Fahrplan …']], chips: [] };
+    return { topic: facts.time ? 'ready' : 'time', pending: true, paragraphs: [[L('Ich suche passende Verbindungen im Fahrplan …', 'Looking for connections in the timetable …')]], chips: [] };
   }
   if (trip.offersStatus === 'error') {
     return {
       topic: facts.time ? 'ready' : 'time',
-      paragraphs: [[`Ich erreiche die Fahrplandaten gerade nicht (${trip.offersError}).`]],
-      chips: [{ key: 'retry', label: 'Erneut versuchen', icon: 'route', primary: true, action: { type: 'retry' } }],
+      paragraphs: [[L(`Ich erreiche die Fahrplandaten gerade nicht (${trip.offersError}).`, `I can't reach the timetable right now (${trip.offersError}).`)]],
+      chips: [{ key: 'retry', label: L('Erneut versuchen', 'Try again'), icon: 'route', primary: true, action: { type: 'retry' } }],
     };
   }
 
@@ -214,30 +223,32 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
         paragraphs: [none.paragraph(capitalize(day), trip.date.iso === toIso(today()))],
         chips: [
           ...none.fixes,
-          ...(trip.date.iso !== tomorrow ? [send('tomorrow', 'Morgen', 'morgen', { icon: 'calendar' })] : []),
-          { key: 'date', label: 'Anderer Tag', icon: 'plus', action: { type: 'pick', slot: 'date' } },
+          ...(trip.date.iso !== tomorrow ? [send('tomorrow', L('Morgen', 'Tomorrow'), L('morgen', 'tomorrow'), { icon: 'calendar' })] : []),
+          { key: 'date', label: L('Anderer Tag', 'Other day'), icon: 'plus', action: { type: 'pick', slot: 'date' } },
         ],
       };
     }
     const { best, fastest } = trip.pick;
     const alternatives: Chip[] = [];
     if (fastest.duration < best.duration - 5) {
-      alternatives.push(send(fastest.id, formatMinutes(fastest.dep), `um ${formatMinutes(fastest.dep)}`, { icon: 'clock', meta: `schnellste · ${formatDuration(fastest.duration)}` }));
+      alternatives.push(
+        send(fastest.id, formatMinutes(fastest.dep), `${L('um', 'at')} ${formatMinutes(fastest.dep)}`, { icon: 'clock', meta: `${L('schnellste', 'fastest')} · ${formatDuration(fastest.duration)}` }),
+      );
     }
     return {
       topic: 'time',
       paragraphs: [
         [
-          `Die beste Verbindung ${day} fährt um `,
+          L(`Die beste Verbindung ${day} fährt um `, `The best connection ${day} leaves at `),
           { strong: formatMinutes(best.dep) },
-          ` – ${formatDuration(best.duration)}, ${transfersLabel(best.transfers)}. Passt das?`,
+          L(` – ${formatDuration(best.duration)}, ${transfersLabel(best.transfers)}. Passt das?`, ` – ${formatDuration(best.duration)}, ${transfersLabel(best.transfers)}. Does that work?`),
         ],
       ],
       chips: [
-        send('best', `${formatMinutes(best.dep)} nehmen`, `um ${formatMinutes(best.dep)}`, { icon: 'check', primary: true }),
+        send('best', L(`${formatMinutes(best.dep)} nehmen`, `Take ${formatMinutes(best.dep)}`), `${L('um', 'at')} ${formatMinutes(best.dep)}`, { icon: 'check', primary: true }),
         ...alternatives,
-        { key: 'other', label: 'Andere Zeit', icon: 'plus', action: { type: 'pick', slot: 'time' } },
-        { key: 'arrival', label: 'Ankunftszeit angeben', icon: 'plus', action: { type: 'pick', slot: 'time', role: 'ankunft' } },
+        { key: 'other', label: L('Andere Zeit', 'Other time'), icon: 'plus', action: { type: 'pick', slot: 'time' } },
+        { key: 'arrival', label: L('Ankunftszeit angeben', 'Set an arrival time'), icon: 'plus', action: { type: 'pick', slot: 'time', role: 'ankunft' } },
       ],
     };
   }
@@ -246,13 +257,13 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
   if (!facts.travellers && !facts.travellersOpen && trip.pick) {
     return {
       topic: 'travellers',
-      paragraphs: [['Wer reist mit?']],
+      paragraphs: [[L('Wer reist mit?', "Who's travelling?")]],
       chips: [
-        send('alone', 'Nur ich', 'allein', { icon: 'check', primary: true }),
-        send('two', 'Zu zweit', 'zu zweit'),
-        send('2a1k', '2 Erwachsene, 1 Kind', '2 Erwachsene und 1 Kind'),
-        send('2a2k', '2 Erwachsene, 2 Kinder', '2 Erwachsene und 2 Kinder'),
-        { key: 'dialog', label: 'Andere Reisende', icon: 'users', action: { type: 'travellers' } },
+        send('alone', L('Nur ich', 'Just me'), L('allein', 'just me'), { icon: 'check', primary: true }),
+        send('two', L('Zu zweit', 'Two of us'), L('zu zweit', 'two of us')),
+        send('2a1k', L('2 Erwachsene, 1 Kind', '2 adults, 1 child'), L('2 Erwachsene und 1 Kind', '2 adults and 1 child')),
+        send('2a2k', L('2 Erwachsene, 2 Kinder', '2 adults, 2 children'), L('2 Erwachsene und 2 Kinder', '2 adults and 2 children')),
+        { key: 'dialog', label: L('Andere Reisende', 'Other travellers'), icon: 'users', action: { type: 'travellers' } },
       ],
     };
   }
@@ -261,13 +272,20 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
     const who = facts.travellersOpen;
     return {
       topic: 'travellers',
-      paragraphs: [[`Wer reist alles mit? Du hast „${who}“ geschrieben. Sag mir, wie viele Erwachsene und Kinder es sind, damit die Buchung stimmt.`]],
+      paragraphs: [
+        [
+          L(
+            `Wer reist alles mit? Du hast „${who}“ geschrieben. Sag mir, wie viele Erwachsene und Kinder es sind, damit die Buchung stimmt.`,
+            `Who exactly is travelling? You wrote "${whoLabel(who)}". Tell me how many adults and children, so the booking is right.`,
+          ),
+        ],
+      ],
       chips: [
-        { key: 'dialog', label: 'Reisende angeben', icon: 'users', primary: true, action: { type: 'travellers' } },
-        send('2a1k', '2 Erwachsene, 1 Kind', '2 Erwachsene und 1 Kind'),
-        send('2a2k', '2 Erwachsene, 2 Kinder', '2 Erwachsene und 2 Kinder'),
-        send('2a3k', '2 Erwachsene, 3 Kinder', '2 Erwachsene und 3 Kinder'),
-        send('2a', '2 Erwachsene', '2 Erwachsene'),
+        { key: 'dialog', label: L('Reisende angeben', 'Set travellers'), icon: 'users', primary: true, action: { type: 'travellers' } },
+        send('2a1k', L('2 Erwachsene, 1 Kind', '2 adults, 1 child'), L('2 Erwachsene und 1 Kind', '2 adults and 1 child')),
+        send('2a2k', L('2 Erwachsene, 2 Kinder', '2 adults, 2 children'), L('2 Erwachsene und 2 Kinder', '2 adults and 2 children')),
+        send('2a3k', L('2 Erwachsene, 3 Kinder', '2 adults, 3 children'), L('2 Erwachsene und 3 Kinder', '2 adults and 3 children')),
+        send('2a', L('2 Erwachsene', '2 adults'), L('2 Erwachsene', '2 adults')),
       ],
     };
   }
@@ -277,16 +295,20 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
   if (!discountKnown(facts, platform) && trip.pick) {
     const t = facts.travellers;
     const many = !!t && t.reduce((n, g) => n + g.count, 0) > 1;
-    const forPlatform = platform === DEFAULT_PLATFORM ? '' : `Für die Buchung bei ${platformName(platform)}${trip.platform.source === 'route' ? ` (${routeNote(platform)})` : ''}: `;
+    const route = trip.platform.source === 'route' ? ` (${routeNote(platform)})` : '';
+    const forPlatform = platform === DEFAULT_PLATFORM ? '' : L(`Für die Buchung bei ${platformName(platform)}${route}: `, `For booking with ${platformName(platform)}${route}: `);
     return {
       topic: 'discount',
       paragraphs: [
-        [`${forPlatform}${many ? 'Habt ihr' : 'Hast du'} ${CARD_QUESTION[platform]} oder eine andere Ermäßigung?`, ...(t ? [' Für ', { strong: travellersSummary(t) }, '.'] : [])],
+        [
+          L(`${forPlatform}${many ? 'Habt ihr' : 'Hast du'} ${cardQuestion(platform)} oder eine andere Ermäßigung?`, `${forPlatform}Do you have ${cardQuestion(platform)} or another discount?`),
+          ...(t ? [L(' Für ', ' For '), { strong: travellersSummary(t) }, '.'] : []),
+        ],
       ],
       chips: [
-        send('none', 'Keine Ermäßigung', 'keine Ermäßigung', { icon: 'check', primary: true }),
+        send('none', L('Keine Ermäßigung', 'No discount'), L('keine Ermäßigung', 'no discount'), { icon: 'check', primary: true }),
         ...cardsOf(platform).map((c) => send(c.id, c.label, c.label)),
-        { key: 'travellers', label: 'Je Person angeben', icon: 'users', action: { type: 'travellers' } },
+        { key: 'travellers', label: L('Je Person angeben', 'Per person'), icon: 'users', action: { type: 'travellers' } },
       ],
     };
   }
@@ -295,37 +317,41 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
   if (!facts.options.class && trip.pick) {
     return {
       topic: 'class',
-      paragraphs: [['In welcher Klasse möchtest du fahren?']],
+      paragraphs: [[L('In welcher Klasse möchtest du fahren?', 'Which class would you like?')]],
       chips: [
-        send('second', '2. Klasse', '2. Klasse', { icon: 'check', primary: true }),
-        send('first', '1. Klasse', '1. Klasse'),
+        send('second', L('2. Klasse', 'Second class'), L('2. Klasse', 'second class'), { icon: 'check', primary: true }),
+        send('first', L('1. Klasse', 'First class'), L('1. Klasse', 'first class')),
       ],
     };
   }
 
   const route = [trip.start?.station.name, ...trip.via.map((v) => v.name), trip.ziel.name].filter(Boolean) as string[];
-  const when = `${dateText(trip.date.iso)}, ${trip.time!.role === 'ankunft' ? 'Ankunft bis' : 'ab'} ${formatMinutes(trip.time!.minutes)}`;
+  const when = `${dateText(trip.date.iso)}, ${trip.time!.role === 'ankunft' ? L('Ankunft bis', 'arriving by') : L('ab', 'from')} ${formatMinutes(trip.time!.minutes)}`;
   const best = trip.pick?.best;
   const optionChips: Chip[] = [
-    !facts.options.transfers && send('direct', 'ohne Umstieg', 'ohne Umstieg', { icon: 'plus' }),
+    !facts.options.transfers && send('direct', L('ohne Umstieg', 'no changes'), L('ohne Umstieg', 'no changes'), { icon: 'plus' }),
     // Transfer pace: offer the other two once results are shown.
     facts.options.pace?.kind === 'pace' && facts.options.pace.mode === 'entspannt'
       ? null
-      : send('relaxed', 'Entspannter umsteigen', 'entspannt umsteigen', { icon: 'plus' }),
+      : send('relaxed', L('Entspannter umsteigen', 'More time to change'), L('entspannt umsteigen', 'relaxed transfers'), { icon: 'plus' }),
     facts.options.pace?.kind === 'pace' && facts.options.pace.mode === 'effizient'
       ? null
-      : send('fast', 'Knappere Umstiege', 'knappe Umstiege', { icon: 'plus' }),
+      : send('fast', L('Knappere Umstiege', 'Tighter connections'), L('knappe Umstiege', 'tight connections'), { icon: 'plus' }),
   ].filter((c): c is Chip => !!c);
 
   if (!best) {
     const none = noConnection(trip, facts);
     return {
       topic: 'ready',
-      paragraphs: [['Von ', { strong: route.join(' → ') }, ` finde ich ${when} leider keine passende Verbindung${none.constraint}.`]],
+      paragraphs: [
+        getLang() === 'en'
+          ? ["Sorry, I can't find a suitable connection ", { strong: route.join(' → ') }, ` ${when}${none.constraint}.`]
+          : ['Von ', { strong: route.join(' → ') }, ` finde ich ${when} leider keine passende Verbindung${none.constraint}.`],
+      ],
       chips: [
         ...none.fixes,
-        { key: 'other', label: 'Andere Zeit', icon: 'plus', action: { type: 'pick', slot: 'time' } },
-        { key: 'date', label: 'Anderer Tag', icon: 'plus', action: { type: 'pick', slot: 'date' } },
+        { key: 'other', label: L('Andere Zeit', 'Other time'), icon: 'plus', action: { type: 'pick', slot: 'time' } },
+        { key: 'date', label: L('Anderer Tag', 'Other day'), icon: 'plus', action: { type: 'pick', slot: 'date' } },
       ],
     };
   }
@@ -333,19 +359,21 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
   const shift = (min: number) => formatMinutes(Math.min(23 * 60 + 59, Math.max(0, min)));
   const intro: MessagePart[] = trip.pick!.late
     ? [
-        `Bis ${formatMinutes(trip.time!.minutes)} schaffst du es ${dateText(trip.date.iso)} leider nicht. Am frühesten bist du um `,
-        { strong: formatMinutes(best.arr % 1440) },
-        ' in ',
-        { strong: trip.ziel.name },
-        ':',
+        L(
+          `Bis ${formatMinutes(trip.time!.minutes)} schaffst du es ${dateText(trip.date.iso)} leider nicht. Am frühesten bist du um `,
+          `Sorry, you can't make it by ${formatMinutes(trip.time!.minutes)} ${dateText(trip.date.iso)}. The earliest you can be `,
+        ),
+        ...(getLang() === 'en'
+          ? ['in ', { strong: trip.ziel.name }, ' is at ', { strong: formatMinutes(best.arr % 1440) }, ':']
+          : [{ strong: formatMinutes(best.arr % 1440) }, ' in ', { strong: trip.ziel.name }, ':']),
       ]
-    : ['Hier sind die Verbindungen ', { strong: route.join(' → ') }, `, ${when}:`];
+    : [L('Hier sind die Verbindungen ', 'Here are the connections '), { strong: route.join(' → ') }, `, ${when}:`];
   // The list is paged in place (thread.ts shows the next connections); no new message is sent.
   const [earlier, later] = (['earlier', 'later'] as const).map(
     (dir): Chip => ({
       key: dir,
-      label: dir === 'earlier' ? 'Frühere Verbindungen' : 'Spätere Verbindungen',
-      meta: `ab ${shift(trip.time!.minutes + (dir === 'earlier' ? -MORE_STEP : MORE_STEP))}`,
+      label: dir === 'earlier' ? L('Frühere Verbindungen', 'Earlier connections') : L('Spätere Verbindungen', 'Later connections'),
+      meta: `${L('ab', 'from')} ${shift(trip.time!.minutes + (dir === 'earlier' ? -MORE_STEP : MORE_STEP))}`,
       action: { type: 'more', dir },
     }),
   );
@@ -354,9 +382,18 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
     paragraphs: [
       intro,
       facts.travellers
-        ? ['Für ', { strong: travellersSummary(facts.travellers) }, `, ${discountsSummary(facts.travellers, platform)}.`]
-        : ['Für ', { strong: '1 Person (27–64)' }, ', ohne Ermäßigung.'],
-      ...(platform === DEFAULT_PLATFORM ? [] : [[`Buchung bei ${platformName(platform)}${trip.platform.source === 'route' ? ` (${routeNote(platform)})` : ''}. Über den Pfeil am Buchen-Knopf wählst du eine andere Plattform.`]]),
+        ? [L('Für ', 'For '), { strong: travellersSummary(facts.travellers) }, `, ${discountsSummary(facts.travellers, platform)}.`]
+        : [L('Für ', 'For '), { strong: L('1 Person (27–64)', '1 person (27–64)') }, L(', ohne Ermäßigung.', ', no discount.')],
+      ...(platform === DEFAULT_PLATFORM
+        ? []
+        : [
+            [
+              L(
+                `Buchung bei ${platformName(platform)}${trip.platform.source === 'route' ? ` (${routeNote(platform)})` : ''}. Über den Pfeil am Buchen-Knopf wählst du eine andere Plattform.`,
+                `Booking with ${platformName(platform)}${trip.platform.source === 'route' ? ` (${routeNote(platform)})` : ''}. The arrow on the Book button lets you choose another platform.`,
+              ),
+            ],
+          ]),
     ],
     offers: {
       key: trip.pick!.around.map((o) => o.id).join(','),
@@ -370,9 +407,14 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
       later,
     },
     chips: [
-      { key: 'travellers', label: facts.travellers ? 'Reisende ändern' : 'Reisende & Ermäßigungen', icon: 'users', action: { type: 'travellers' } },
+      {
+        key: 'travellers',
+        label: facts.travellers ? L('Reisende ändern', 'Change travellers') : L('Reisende & Ermäßigungen', 'Travellers & discounts'),
+        icon: 'users',
+        action: { type: 'travellers' },
+      },
       ...optionChips,
-      { key: 'reset', label: 'Neue Reise', icon: 'route', action: { type: 'reset' } },
+      { key: 'reset', label: L('Neue Reise', 'New trip'), icon: 'route', action: { type: 'reset' } },
     ],
   };
 }
@@ -380,7 +422,7 @@ export function nextQuestion(trip: Trip, facts: Facts, location: LocationStatus)
 export function welcome(): Reply {
   return {
     topic: 'welcome',
-    paragraphs: [['Hallo! Schreib mir einfach, wohin du möchtest, z. B. „morgen nach Berlin“. Den Rest klären wir zusammen.']],
+    paragraphs: [[L('Hallo! Schreib mir einfach, wohin du möchtest, z. B. „morgen nach Berlin“. Den Rest klären wir zusammen.', 'Hi! Just tell me where you want to go, e.g. "tomorrow to Berlin". We\'ll sort out the rest together.')]],
     chips: popularDestinations(),
   };
 }
@@ -388,13 +430,13 @@ export function welcome(): Reply {
 /** First line of a reply: what was understood from the message, or that nothing was. */
 export function acknowledge(changes: FactChange[], next: Reply): MessagePart[] | null {
   if (!changes.length) {
-    return ['Das habe ich leider nicht verstanden. Versuch es z. B. mit „von München nach Berlin“ oder „um 15 Uhr“.'];
+    return [L('Das habe ich leider nicht verstanden. Versuch es z. B. mit „von München nach Berlin“ oder „um 15 Uhr“.', 'Sorry, I didn\'t get that. Try e.g. "from Munich to Berlin" or "at 3 pm".')];
   }
   const changed = changes.some((c) => c.changed);
   // A result answering the full request needs no echo; a short adjustment ("ohne Umstieg") does.
   if (next.topic === 'ready' && !changed && changes.length > 2) return null;
   const text = changes.map((c) => c.text).join(', ');
-  return [changed ? 'Geändert: ' : 'Alles klar: ', { strong: text }, endPeriod(text)];
+  return [changed ? L('Geändert: ', 'Changed: ') : L('Alles klar: ', 'Got it: '), { strong: text }, endPeriod(text)];
 }
 
 /** "am Mi, 16.12." already ends with a period: avoid "16.12..". */

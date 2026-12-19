@@ -1,6 +1,7 @@
 // Context-aware inline completion. Deterministic, prefix based – no model involved.
 import { POPULAR_IDS, STATIONS, STATION_BY_ID, stationTypeLabel, type Station } from '../data/stations';
 import { formatKm, type NearbyStation } from './geo';
+import { getLang, L } from '../i18n/lang';
 import type { StationRole } from './types';
 
 export interface Completion {
@@ -28,7 +29,7 @@ export interface CompletionOptions {
   nearby?: NearbyStation[];
 }
 
-const WORDS = [
+const WORDS_DE = [
   'ankommen', 'abfahren', 'abreisen', 'losfahren', 'aufbrechen', 'spätestens', 'Ankunft', 'Ankunftszeit',
   'Abfahrt', 'Abfahrtszeit', 'Abreise', 'Abreisezeit',
   'heute', 'morgen', 'übermorgen', 'nächsten', 'kommenden', 'Wochenende',
@@ -39,13 +40,34 @@ const WORDS = [
   'möchte', 'zurück',
 ];
 
-const CONTEXT_WORDS: Record<string, StationRole> = {
+const WORDS_EN = [
+  'arrive', 'arriving', 'arrival', 'depart', 'departing', 'departure', 'leaving', 'latest',
+  'today', 'tomorrow', 'weekend', 'next',
+  'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday',
+  'January', 'February', 'March', 'April', 'June', 'July', 'August', 'September', 'October', 'November', 'December',
+  'adults', 'children', 'people', 'seniors', 'travellers', 'transfers', 'changes', 'connections', 'class', 'direct',
+  'long-distance', 'regional', 'Deutschlandticket', 'BahnCard', 'Vorteilscard', 'Halbtax', 'morning', 'afternoon', 'evening',
+];
+
+const CONTEXT_DE: Record<string, StationRole> = {
   von: 'start', vom: 'start', ab: 'start', aus: 'start',
   nach: 'ziel', bis: 'ziel', zum: 'ziel', zur: 'ziel', richtung: 'ziel',
   über: 'via', via: 'via',
 };
+const CONTEXT_EN: Record<string, StationRole> = {
+  from: 'start', leaving: 'start', departing: 'start',
+  to: 'ziel', towards: 'ziel', toward: 'ziel', for: 'ziel', into: 'ziel',
+  via: 'via', through: 'via',
+};
 
-const NO_WORD_COMPLETION = new Set(['nach', 'morgen', 'abend', 'mittag', 'ohne', 'klasse', 'abfahrt', 'ankunft']);
+const NO_COMPLETION_DE = new Set(['nach', 'morgen', 'abend', 'mittag', 'ohne', 'klasse', 'abfahrt', 'ankunft']);
+const NO_COMPLETION_EN = new Set(['the', 'and', 'with', 'from', 'for', 'next', 'class', 'arrive', 'morning']);
+
+/** The vocabulary of the language being typed. */
+const vocab = () =>
+  getLang() === 'en'
+    ? { words: WORDS_EN, context: CONTEXT_EN, noCompletion: NO_COMPLETION_EN }
+    : { words: WORDS_DE, context: CONTEXT_DE, noCompletion: NO_COMPLETION_DE };
 const RANK = { hbf: 0, station: 1, city: 2 };
 
 const lower = (s: string) => s.toLocaleLowerCase('de');
@@ -98,6 +120,7 @@ function stationCandidates(fragment: string): Completion[] {
  */
 export function complete(before: string, after: string, opts: CompletionOptions = {}): CompletionResult | null {
   if (/^[\p{L}\p{N}]/u.test(after)) return null;
+  const { words: WORDS, context: CONTEXT_WORDS, noCompletion: NO_WORD_COMPLETION } = vocab();
   const exclude = opts.exclude ?? new Set<string>();
   const keep = (c: Completion) => !c.station || !exclude.has(c.station.id);
 
@@ -106,7 +129,7 @@ export function complete(before: string, after: string, opts: CompletionOptions 
   const ctxOnly = before.match(/(?:^|[^\p{L}])([\p{L}]+)\s$/u)?.[1];
   const ctx = ctxOnly ? CONTEXT_WORDS[lower(ctxOnly)] : undefined;
   if (ctx) {
-    const near = ctx === 'start' ? (opts.nearby ?? []).map((n) => asCompletion(n.station, `${formatKm(n.km)} · in deiner Nähe`, true)) : [];
+    const near = ctx === 'start' ? (opts.nearby ?? []).map((n) => asCompletion(n.station, `${formatKm(n.km)} · ${L('in deiner Nähe', 'near you')}`, true)) : [];
     const popular = POPULAR_IDS.map((id) => STATION_BY_ID.get(id)).filter((s): s is Station => !!s).map((s) => asCompletion(s));
     const items = [...near, ...popular.filter((p) => !near.some((n) => n.key === p.key))].filter(keep).slice(0, 5);
     return items.length ? { fragment: '', items, context: ctx } : null;

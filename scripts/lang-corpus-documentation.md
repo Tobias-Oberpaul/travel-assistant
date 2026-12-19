@@ -1,0 +1,4 @@
+# lang-corpus
+Recognition corpus for German and English with stored expectations.
+`lang-corpus.ts` runs sentences, completion fragments and dictation corrections in both languages through `parseMessage`, `mergeFacts`, `complete` and `correctStations`, and compares the tags, roles and facts with `lang-corpus.expected.json`; dates are compared as day offsets from today, so the file stays valid on later days. `npm run test:lang` builds it with esbuild and runs it (exit code 1 on a difference); `-- --update` stores the current output after the differences were checked by hand, `-- --show en` prints the readable tags of all English cases. The English list includes every text an answer chip sends ([assistant](../src/engine/assistant-documentation.md)), because a chip that is not recognised does nothing.
+Observation (2026-12-19): the German expectations were recorded before the language refactor and stayed identical after it.

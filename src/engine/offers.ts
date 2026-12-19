@@ -1,5 +1,6 @@
 // Connections from open timetable data (Transitous) and the "best offer" choice. No prices: open
 // data has no fares, the real fare is shown on bahn.de via the booking link.
+import { L } from '../i18n/lang';
 import { minutesOn, type Itinerary, type Leg } from '../data/transitous';
 import type { PlatformId } from './platforms';
 import type { TravellerGroup } from './travellers';
@@ -163,5 +164,5 @@ export function formatDuration(min: number): string {
 }
 
 export function transfersLabel(n: number): string {
-  return n === 0 ? 'direkt' : n === 1 ? '1 Umstieg' : `${n} Umstiege`;
+  return n === 0 ? L('direkt', 'direct') : n === 1 ? L('1 Umstieg', '1 change') : L(`${n} Umstiege`, `${n} changes`);
 }

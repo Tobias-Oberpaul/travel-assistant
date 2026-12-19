@@ -1,11 +1,12 @@
 // Conversation state: what the user has said so far, merged across all chat messages.
 // A later message overrides an earlier value for the same slot ("doch lieber nach Köln").
+import { L } from '../i18n/lang';
 import { STATION_BY_ID } from '../data/stations';
 import { formatShort, relativeLabel } from './dates';
 import { formatMinutes, labelFor } from './presentation';
 import { PLATFORMS, platformOf, type PlatformId } from './platforms';
 import { recognize, resolveRoles } from './recognize';
-import { discountsSummary, groupsFromEntities, travellersSummary, type TravellerGroup } from './travellers';
+import { discountsSummary, groupsFromEntities, travellersSummary, whoLabel, type TravellerGroup } from './travellers';
 import type { Entity, EntityValue, ResolvedEntity, Segment, StationRole, TimeRole } from './types';
 
 /** Travellers and discount cards are combined into `travellers`; the rest are simple options. */
@@ -45,7 +46,7 @@ const stationName = (id: string) => STATION_BY_ID.get(id)?.name ?? id;
 
 export function dateText(iso: string): string {
   const rel = relativeLabel(iso);
-  return rel ? rel.toLowerCase() : `am ${formatShort(iso)}`;
+  return rel ? rel.toLowerCase() : `${L('am', 'on')} ${formatShort(iso)}`;
 }
 
 export function mergeFacts(prev: Facts, entities: ResolvedEntity[]): { facts: Facts; changes: FactChange[] } {
@@ -58,13 +59,13 @@ export function mergeFacts(prev: Facts, entities: ResolvedEntity[]): { facts: Fa
     if (v.kind === 'station') {
       const name = stationName(v.stationId);
       if (e.role === 'start') {
-        changes.push({ text: `von ${name}`, changed: !!prev.start && prev.start !== v.stationId });
+        changes.push({ text: `${L('von', 'from')} ${name}`, changed: !!prev.start && prev.start !== v.stationId });
         facts.start = v.stationId;
       } else if (e.role === 'via') {
         newVia.push(v.stationId);
-        changes.push({ text: `über ${name}`, changed: false });
+        changes.push({ text: `${L('über', 'via')} ${name}`, changed: false });
       } else {
-        changes.push({ text: `nach ${name}`, changed: !!prev.ziel && prev.ziel !== v.stationId });
+        changes.push({ text: `${L('nach', 'to')} ${name}`, changed: !!prev.ziel && prev.ziel !== v.stationId });
         facts.ziel = v.stationId;
       }
     } else if (v.kind === 'date') {
@@ -73,7 +74,7 @@ export function mergeFacts(prev: Facts, entities: ResolvedEntity[]): { facts: Fa
     } else if (v.kind === 'time') {
       const role = (e.role as TimeRole) ?? 'abfahrt';
       changes.push({
-        text: `${role === 'ankunft' ? 'Ankunft bis' : 'ab'} ${formatMinutes(v.minutes)}`,
+        text: `${role === 'ankunft' ? L('Ankunft bis', 'arriving by') : L('ab', 'from')} ${formatMinutes(v.minutes)}`,
         changed: !!prev.time && prev.time.minutes !== v.minutes,
       });
       facts.time = { minutes: v.minutes, role };
@@ -88,7 +89,7 @@ export function mergeFacts(prev: Facts, entities: ResolvedEntity[]): { facts: Fa
   if (knownPeople) facts.travellersOpen = undefined;
   else if (group?.kind === 'passengers') {
     facts.travellersOpen = group.who;
-    changes.push({ text: `mit ${group.who}`, changed: false });
+    changes.push({ text: `${L('mit', 'with')} ${whoLabel(group.who ?? '')}`, changed: false });
   }
   const travellers = groupsFromEntities(entities, prev.travellers);
   if (travellers) {

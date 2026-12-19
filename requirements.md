@@ -14,7 +14,7 @@ Source: the user's exploration brief and the two reference mockups (summary card
 ## Requirements
 
 ### REQ-TRIP-01 Free-text trip description
-Users describe a trip in one German free-text field, e.g. "Ich will von München nach Berlin am 22.10 und um 15:00 will ich ankommen".
+Users describe a trip in one free-text field, in German or English (see REQ-TRIP-26), e.g. "Ich will von München nach Berlin am 22.10 und um 15:00 will ich ankommen" or "from Munich to Berlin on 22 October, arriving by 3 pm".
 
 ### REQ-TRIP-02 Recognise travel information
 The product recognises information fragments in the text: at least start, destination, travel day and time, including whether the time is a departure or an arrival. The example in REQ-TRIP-01 yields start München, destination Berlin, day 22.10. and arrival 15:00; "um 15:00 losfahren" or "Abreisezeit 9 Uhr" yields a departure time. The word may stand in a following clause: "gegen 14:00, soll ich dort ankommen" is an arrival, and each time takes the word of its own clause first. The recognised role is visible on the time tag.
@@ -84,6 +84,8 @@ As soon as a trip has been started, a panel at the left slides in and moves the 
 The website has an imprint ("Impressum") and a privacy policy ("Datenschutz"), each one click away from every screen (next to "Open Source"). The privacy policy describes exactly which data leave the browser and to whom. (Added for the public release.)
 ### REQ-TRIP-25 Light and dark design
 The tool has a light and a dark design. It follows the system setting until the user switches with a button in the header (on a phone in the menu); the choice is kept in the browser and applies before the page is first drawn. Both designs meet the contrast requirements; the logo and the favicon change with them. (Added on the user's request.)
+### REQ-TRIP-26 German and English
+The whole tool works in German and in English: the interface, the assistant's replies and the free-text input, including dates ("24/12", "December 24"), times ("9am", "6 pm", "at 9"), travellers ("two of us", "my daughter (8)") and options ("no changes", "first class"). A DE/EN toggle in the header (on a phone in the menu) switches the language; without a choice it follows the browser's language, and the choice is kept in the browser. Switching keeps the trips: earlier messages stay as written and are still understood in their language, the replies are shown in the new language. Station names stay the official ones; English city names (Munich, Cologne, Vienna) are understood. The imprint and the privacy page are German only. (Added on the user's request.)
 ## Constraints
 
 - The prototype is built with React (user request).

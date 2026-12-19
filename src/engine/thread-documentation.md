@@ -1,7 +1,7 @@
 # thread
 Derives the visible chat from the stored messages.
 
-`thread.ts` stores only what cannot be recomputed: user messages (segments, entities, the role hint at sending time) and placeholders for assistant messages (with their typing flag). `deriveThread` walks the messages in order, resolves roles per user message, merges facts ([`conversation.ts`](conversation.ts)) and builds each assistant reply from the facts up to its position ([`assistant.ts`](assistant.ts)). `FactSources` records which message tag currently provides each fact (same slot rules as `mergeFacts`); the [TripBar](../components/TripBar.tsx) uses it to edit the original tag.
+`thread.ts` stores only what cannot be recomputed: user messages (segments, entities, the role hint and the language at sending time: `lang`, read by `resolveRoles`, so a German message keeps its roles after a switch to English; older messages without it count as German) and placeholders for assistant messages (with their typing flag). `deriveThread` walks the messages in order, resolves roles per user message, merges facts ([`conversation.ts`](conversation.ts)) and builds each assistant reply from the facts up to its position ([`assistant.ts`](assistant.ts)). `FactSources` records which message tag currently provides each fact (same slot rules as `mergeFacts`); the [TripBar](../components/TripBar.tsx) uses it to edit the original tag.
 
 Consequences:
 

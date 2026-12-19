@@ -7,13 +7,15 @@
 //  - ÖBB: the ticket shop keeps its search internally, so there is no link into it. The link opens the
 //    ÖBB timetable (Scotty) with start, destination, day and time; its connections lead to the shop.
 //  See `booking.decision-platforms.md`.
+import { L } from '../i18n/lang';
 import type { Station } from '../data/stations';
 import type { Offer, OfferOptions } from './offers';
 import { DEFAULT_PLATFORM, PLATFORMS, type PlatformId } from './platforms';
 import { cardFor, type TravellerGroup } from './travellers';
 
 const BASE = 'https://www.bahn.de/buchung/fahrplan/suche';
-const SBB_BASE = 'https://www.sbb.ch/de';
+/** SBB in the language of the tool (the site has /de and /en). */
+const sbbBase = () => `https://www.sbb.ch/${L('de', 'en')}`;
 const OEBB_TIMETABLE = 'https://fahrplan.oebb.at/bin/query.exe/dn';
 
 /**
@@ -98,9 +100,9 @@ const sbbText = (s: string) => encodeURIComponent(s).replace(/%20/g, '+');
 function sbbLink(from: Station, to: Station, iso: string, offer: Offer, opts: OfferOptions): BookingLink {
   const travellers = opts.travellers ?? [{ count: 1, age: 'adult' as const, discounts: [] }];
   const single = travellers.length === 1 && travellers[0].count === 1 && travellers[0].age !== 'baby' && travellers[0].age !== 'kid' && !cardFor(travellers[0], 'sbb');
-  if (!from.uic || !to.uic) return { url: SBB_BASE, platform: 'sbb', routePrefilled: false, travellersPrefilled: false };
+  if (!from.uic || !to.uic) return { url: sbbBase(), platform: 'sbb', routePrefilled: false, travellersPrefilled: false };
   const stops = `${sbbText(from.name)}_I${from.uic}~${sbbText(to.name)}_I${to.uic}`;
-  const url = `${SBB_BASE}?stops=${stops}&day=${iso}&time=${hhmm(searchTime(offer), '_')}&moment=dep&reduction=none#${highlightDirective(offer)}`;
+  const url = `${sbbBase()}?stops=${stops}&day=${iso}&time=${hhmm(searchTime(offer), '_')}&moment=dep&reduction=none#${highlightDirective(offer)}`;
   return { url, platform: 'sbb', routePrefilled: true, travellersPrefilled: single };
 }
 
@@ -121,7 +123,7 @@ function oebbLink(from: Station, to: Station, iso: string, offer: Offer): Bookin
     platform: 'oebb',
     routePrefilled: true,
     travellersPrefilled: false,
-    note: 'ÖBB-Fahrplanauskunft, dort bei der Verbindung „Ticket und Preise“ wählen',
+    note: L('ÖBB-Fahrplanauskunft, dort bei der Verbindung „Ticket und Preise“ wählen', 'ÖBB timetable; choose "Ticket und Preise" at the connection there'),
   };
 }
 

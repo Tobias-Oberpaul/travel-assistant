@@ -1,0 +1,269 @@
+// German recognition rules: vocabulary, patterns and the words that decide roles.
+import { addDays, dayMonthToIso, monthIndex, nextWeekday, toIso, today, weekdayIndex } from './dates';
+import { B, E, PLATFORM_WORDS, r, stationRule, type RoleWords, type Rule } from './rules-shared';
+import { ageFromYears, type AgeGroup } from './travellers';
+
+const NUMBER_WORDS: Record<string, number> = {
+  ein: 1, eine: 1, einem: 1, einer: 1, einen: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6,
+  zweit: 2, dritt: 3, viert: 4, fünft: 5, sechst: 6,
+};
+const num = (s: string) => (/^\d+$/.test(s) ? Number(s) : NUMBER_WORDS[s.toLowerCase()] ?? NaN);
+
+const DAYTIME: Record<string, number> = {
+  'früh morgens': 7 * 60, morgens: 8 * 60, 'am morgen': 8 * 60, vormittags: 10 * 60, 'am vormittag': 10 * 60,
+  mittags: 12 * 60, 'am mittag': 12 * 60, nachmittags: 15 * 60, 'am nachmittag': 15 * 60, abends: 18 * 60, 'am abend': 18 * 60,
+};
+
+const MONTH_NAMES = '(Januar|Februar|März|Maerz|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Jan|Feb|Mär|Apr|Jun|Jul|Aug|Sept|Sep|Okt|Nov|Dez)';
+const WEEKDAY_NAMES = '(Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonnabend|Sonntag)';
+
+
+// Traveller nouns and the age group they imply.
+const GROUP_NOUN_AGES: [RegExp, AgeGroup][] = [
+  [/^(babys?|kleinkind(er[n]?)?)$/i, 'baby'],
+  [/^kind(er[n]?)?$/i, 'kid'],
+  [/^(jugendliche[nr]?|student(in|innen|en)?|azubis?)$/i, 'youth'],
+  [/^(senior(in|innen|en)?|rentner(in|innen|n)?)$/i, 'senior'],
+];
+const GROUP_NOUNS =
+  'Erwachsenen|Erwachsener|Erwachsene|Personen|Person|Leuten|Leute|Reisenden|Reisende|Kindern|Kinder|Kind|Kleinkindern|Kleinkinder|Kleinkind|Babys|Baby|' +
+  'Jugendlichen|Jugendliche|Jugendlicher|Studentinnen|Studentin|Studenten|Student|Azubis|Azubi|Seniorinnen|Seniorin|Senioren|Senior|Rentnerinnen|Rentnerin|Rentnern|Rentner';
+/** Text typed after a traveller that may still become an age: " (", " (8", ", 8 Ja". */
+const AGE_PENDING = /^,?\s?$|^\s(a|al)$|^\s?\(\d{0,2}(\s?J?a?h?r?e?\.?)?$|^,?\s\d{1,2}(\s(J|Ja|Jah|Jahr|Jahre(\s(a|al)?)?)?)?$/i;
+const groupAge = (noun: string): AgeGroup => GROUP_NOUN_AGES.find(([re]) => re.test(noun))?.[1] ?? 'adult';
+
+const COMPANIONS: Record<string, { who: string; age: AgeGroup; count?: number }> = {
+  frau: { who: 'Frau', age: 'adult' }, frauen: { who: 'Frau', age: 'adult' }, mann: { who: 'Mann', age: 'adult' },
+  partnerin: { who: 'Partnerin', age: 'adult' }, partner: { who: 'Partner', age: 'adult' },
+  freundin: { who: 'Freundin', age: 'adult' }, freund: { who: 'Freund', age: 'adult' },
+  mutter: { who: 'Mutter', age: 'adult' }, vater: { who: 'Vater', age: 'adult' },
+  mama: { who: 'Mama', age: 'adult' }, papa: { who: 'Papa', age: 'adult' },
+  schwester: { who: 'Schwester', age: 'adult' }, bruder: { who: 'Bruder', age: 'adult' },
+  kollegin: { who: 'Kollegin', age: 'adult' }, kollege: { who: 'Kollege', age: 'adult' }, kollegen: { who: 'Kollege', age: 'adult' },
+  oma: { who: 'Oma', age: 'senior' }, opa: { who: 'Opa', age: 'senior' },
+  sohn: { who: 'Sohn', age: 'kid' }, tochter: { who: 'Tochter', age: 'kid' }, kind: { who: 'Kind', age: 'kid' },
+  baby: { who: 'Baby', age: 'baby' },
+  eltern: { who: 'Eltern', age: 'adult', count: 2 }, großeltern: { who: 'Großeltern', age: 'senior', count: 2 },
+};
+const GROUPS: Record<string, string> = {
+  familie: 'Familie', kindern: 'Kinder', kinder: 'Kinder', kids: 'Kinder', freunden: 'Freunde', freunde: 'Freunde',
+  freundinnen: 'Freundinnen', gruppe: 'Gruppe', leuten: 'Leute', kolleginnen: 'Kolleginnen',
+};
+const GROUP_WORDS = Object.keys(GROUPS)
+  .sort((a, b) => b.length - a.length)
+  .map((k) => k[0].toUpperCase() + k.slice(1))
+  .join('|');
+
+/**
+ * "mit dem Kind" / "mit der Frau" / "beim Kind" mean my child or wife only when they join a
+ * travelling party: after "mit"/"und", after another traveller word ("meiner Frauen beim Kind") or
+ * right after a tag. "Ich übernachte beim Opa" stays text.
+ */
+const definiteArticleOk = (before: string) =>
+  /^\s*$/.test(before) || /(?:^|[^\p{L}])(?:mit|und|sowie)\s+$/iu.test(before) || /(?:^|[^\p{L}])(?:frau|frauen|mann|kind|kinder|sohn|tochter|partner|partnerin|freund|freundin)\s+$/iu.test(before);
+
+const COMPANION_NOUNS = Object.keys(COMPANIONS)
+  .sort((a, b) => b.length - a.length)
+  .map((k) => k[0].toUpperCase() + k.slice(1))
+  .join('|');
+const companion = (noun: string) => {
+  const c = COMPANIONS[noun.toLowerCase()];
+  return c ? { who: c.who, age: c.age, count: c.count ?? 1 } : null;
+};
+
+const DIRECTION_BEFORE = /(?:^|[^\p{L}])(von|vom|nach|ab|aus|bis|über|via|zum|zur|richtung|in)\s+$/iu;
+const STRICT_DIRECTION_BEFORE = /(?:^|[^\p{L}])(von|nach|ab|aus|bis|über|via|richtung|in)\s+$/iu;
+
+/** Words that mark a time as arrival or departure. Exported for completion vocabulary. */
+const ARRIVAL_WORDS =
+  'ankommen|ankunftszeit|ankunft|ankomme|ankommt|eintreffen|da sein|dort sein|an sein|spätestens|bis(?!\\s*[•◇])';
+const DEPARTURE_WORDS =
+  'losfahren|losfahre|abfahren|abfahrtszeit|abfahrt|abfahre|abreisen|abreisezeit|abreise|reise ab|wegfahren|fahre los|fahren los|aufbrechen|losgehen|starten|los|ab(?!\\s*[•◇])';
+const ARRIVAL_RE = new RegExp(`(?<![\\p{L}])(${ARRIVAL_WORDS})(?![\\p{L}])`, 'iu');
+const DEPARTURE_RE = new RegExp(`(?<![\\p{L}])(${DEPARTURE_WORDS})(?![\\p{L}])`, 'iu');
+
+/** A negation directly before a word ("nicht allein", "weder … noch" excluded on purpose: too rare). */
+const NEGATION_BEFORE = /(?:^|[^\p{L}])(?:nicht|kein|keine|keinen|keiner|nie|niemals)\s+$/iu;
+
+
+export const ROLES_DE: RoleWords = {
+  stationPrep: /(?:^|[^\p{L}])(von|vom|ab|aus|nach|bis|zum|zur|richtung|über|via|in)\s+$/iu,
+  start: new Set(['von', 'vom', 'ab', 'aus']),
+  via: new Set(['über', 'via']),
+  stationPost: /^\s+(aus|los|weg)(?![\p{L}])/iu,
+  clauses: /,|\sund\s|\saber\s|\sdann\s/iu,
+  arrival: ARRIVAL_RE,
+  departure: DEPARTURE_RE,
+};
+
+export const RULES_DE: Rule[] = [
+  stationRule(DIRECTION_BEFORE, STRICT_DIRECTION_BEFORE, /^\s+aus(?![\p{L}])/iu),
+  // 22.10. / 22.10 / 22.10.2027
+  {
+    regex: new RegExp(`${B}(\\d{1,2})\\.(\\d{1,2})(?:\\.(\\d{4}|\\d{2})?)?(?![\\p{L}\\d])`, 'giu'),
+    toValue: (m) => {
+      const iso = dayMonthToIso(Number(m[1]), Number(m[2]), m[3] ? Number(m[3]) : undefined);
+      return iso ? { kind: 'date', iso } : null;
+    },
+  },
+  // 22. Oktober / 3 Jan
+  {
+    regex: r(`(\\d{1,2})\\.?\\s?${MONTH_NAMES}\\.?(?:\\s(\\d{4}))?`),
+    toValue: (m) => {
+      const iso = dayMonthToIso(Number(m[1]), monthIndex(m[2]) + 1, m[3] ? Number(m[3]) : undefined);
+      return iso ? { kind: 'date', iso } : null;
+    },
+  },
+  // heute / morgen / übermorgen
+  {
+    regex: r('(heute|übermorgen|uebermorgen|morgen)'),
+    toValue: (m) => {
+      const w = m[1].toLowerCase();
+      const offset = w === 'heute' ? 0 : w === 'morgen' ? 1 : 2;
+      return { kind: 'date', iso: toIso(addDays(today(), offset)) };
+    },
+  },
+  // nächsten Samstag / diesen Freitag / Sonntag
+  {
+    regex: r(`(?:(nächste[nrms]?|naechste[nrms]?|kommende[nrms]?|diese[nrms]?)\\s+)?${WEEKDAY_NAMES}`),
+    toValue: (m) => {
+      const name = m[2].toLowerCase() === 'sonnabend' ? 'samstag' : m[2];
+      const isThis = !!m[1] && m[1].toLowerCase().startsWith('dies');
+      return { kind: 'date', iso: nextWeekday(weekdayIndex(name), isThis) };
+    },
+  },
+  // (nächstes / am) Wochenende → Samstag
+  {
+    regex: r('(?:nächstes|kommendes|dieses)\\s+Wochenende|Wochenende'),
+    toValue: () => ({ kind: 'date', iso: nextWeekday(6, true) }),
+  },
+  // 15:00 (Uhr) / 15 Uhr / 15.30 Uhr / um 15
+  {
+    regex: new RegExp(
+      `${B}(?:(\\d{1,2}):(\\d{2})(?:\\s?Uhr)?|(\\d{1,2})(?:\\.(\\d{2}))?\\s?Uhr|(?<=(?<![\\p{L}])(?:um|gegen|ab|bis|vor|zwischen)\\s)(\\d{1,2})(?=[\\s,;!?]|$))${E}`,
+      'giu',
+    ),
+    toValue: (m) => {
+      const h = Number(m[1] ?? m[3] ?? m[5]);
+      const min = Number(m[2] ?? m[4] ?? 0);
+      if (h > 23 || min > 59) return null;
+      return { kind: 'time', minutes: h * 60 + min };
+    },
+    // "um 15" / "7:30" may still become "um 15 Uhr" / "7:30 Uhr"
+    extendable: (m, pending) => !/uhr$/i.test(m[0]) && /^\s*(u|uh|uhr)?$/i.test(pending),
+  },
+  // morgens / am Abend …
+  {
+    regex: r('(früh morgens|am Morgen|am Vormittag|am Mittag|am Nachmittag|am Abend|morgens|vormittags|mittags|nachmittags|abends)'),
+    toValue: (m) => ({ kind: 'time', minutes: DAYTIME[m[1].toLowerCase()] }),
+  },
+  // Travellers: "2 Erwachsene", "ein Kind (8)", "zwei 10-jährige Kinder", "3 Senioren"
+  {
+    regex: r(
+      `(\\d|ein|eine|einem|einen|einer|zwei|drei|vier|fünf|sechs)\\s(?:(\\d{1,2})-?jährige[nr]?\\s)?(${GROUP_NOUNS})(?:\\s?\\((\\d{1,2})(?:\\s?J(?:ahre)?\\.?)?\\))?`,
+    ),
+    toValue: (m) => {
+      const n = num(m[1]);
+      if (Number.isNaN(n) || n < 1 || n > 9) return null;
+      const years = m[2] ?? m[4];
+      return { kind: 'passengers', count: n, age: years ? ageFromYears(Number(years)) : groupAge(m[3]), style: 'count' };
+    },
+    extendable: (_m, pending) => AGE_PENDING.test(pending),
+  },
+  // Companions: "meine Tochter", "meiner 7-jährigen Tochter", "meinem Sohn (12)", "meinen Kindern".
+  // Also "mit der Frau", "mit dem Kind" and "beim Kind" (see `definiteArticleOk`).
+  {
+    regex: r(
+      `(?:(?:meine[nmr]?|unsere[nmr]?)|(dem|der|beim))\\s(?:(\\d{1,2})-?jährige[nmr]?\\s)?(${COMPANION_NOUNS})(?:\\s?\\((\\d{1,2})\\)|,?\\s(\\d{1,2})\\sJahre(?:\\salt)?)?`,
+    ),
+    toValue: (m) => {
+      if (m[1] && !definiteArticleOk(m.input.slice(0, m.index))) return null;
+      const c = companion(m[3]);
+      if (!c) return null;
+      const years = m[2] ?? m[4] ?? m[5];
+      return { kind: 'passengers', count: c.count, age: years ? ageFromYears(Number(years)) : c.age, style: 'companion', who: c.who };
+    },
+    extendable: (_m, pending) => AGE_PENDING.test(pending),
+  },
+  // Groups of unknown size: "mit meiner Familie", "mit Freunden", "mit den Kindern" → ask who exactly.
+  {
+    regex: r(`(?:(?:meine[nmr]?|unsere[nmr]?|der|den)\\s)?(${GROUP_WORDS})`),
+    toValue: (m) => {
+      const who = GROUPS[m[1].toLowerCase()];
+      // Without a possessive, only directly after "mit": "mit Freunden", not "Freunde besuchen".
+      if (!m[0].includes(' ') && !/(?:^|\s)mit\s$/iu.test(m.input.slice(0, m.index))) return null;
+      return who ? { kind: 'passengers', count: 0, age: 'adult', style: 'group', who } : null;
+    },
+  },
+  {
+    regex: r('zu\\s(zweit|dritt|viert|fünft|sechst)'),
+    toValue: (m) => ({ kind: 'passengers', count: num(m[1]), age: 'adult', style: 'zu' }),
+  },
+  {
+    regex: r('(alleine|allein)'),
+    // "nicht allein", "keine ... allein": the opposite of what the tag would say, so it stays text.
+    toValue: (m) => (NEGATION_BEFORE.test(m.input.slice(0, m.index)) ? null : { kind: 'passengers', count: 1, age: 'adult', style: 'zu' }),
+  },
+  // Umstiege
+  {
+    regex: r('ohne\\s(?:Umstieg|Umsteigen|umzusteigen)|Direktverbindung|direkte Verbindung'),
+    toValue: () => ({ kind: 'transfers', max: 0 }),
+  },
+  {
+    regex: r('(?:max(?:imal|\\.)?|höchstens)\\s(\\d|ein|einem|einen|zwei)\\s?(?:Umstieg|Umstiege|Umstiegen|mal umsteigen)|(einmal) umsteigen'),
+    toValue: (m) => ({ kind: 'transfers', max: m[2] ? 1 : num(m[1]) }),
+  },
+  // Any number of transfers: "auch mit Umstieg", "beliebig umsteigen"
+  {
+    regex: r('auch\\smit\\sUmstieg(?:e|en)?|beliebig\\s(?:umsteigen|viele\\sUmstiege)'),
+    toValue: () => ({ kind: 'transfers', max: null }),
+  },
+  // Klasse
+  {
+    regex: new RegExp(`${B}(?:(1\\.|erste[rn]?)|(2\\.|zweite[rn]?))\\s?Klasse${E}`, 'giu'),
+    toValue: (m) => ({ kind: 'class', n: m[1] ? 1 : 2 }),
+  },
+  // Umstiegszeit: "entspannt umsteigen", "mit viel Puffer", "knappe Umstiege", "möglichst schnell"
+  {
+    regex: r('(entspannte[nr]?\\s(?:Reise|Umstiege?|umsteigen)|entspannt\\s(?:reisen|umsteigen)|(?:mit\\s)?(?:viel|mehr)\\s(?:Puffer|Zeit\\szum\\sUmsteigen|Luft)|ohne\\sStress)|(knappe[nr]?\\sUmstiege?|knapp\\sumsteigen|möglichst\\sschnell|effiziente\\sReise|so\\sschnell\\swie\\smöglich)'),
+    toValue: (m) => ({ kind: 'pace', mode: m[1] ? 'entspannt' : 'effizient' }),
+  },
+  // Verkehrsmittel
+  {
+    regex: r('nur\\s(?:Fernverkehr|ICE|IC)|mit\\sdem\\sICE|Fernverkehr'),
+    toValue: () => ({ kind: 'product', mode: 'fern' }),
+  },
+  {
+    regex: r('(?:nur\\s)?(?:Nahverkehr|Regionalverkehr|Regionalbahn)|Deutschlandticket|Deutschland-Ticket|D-Ticket'),
+    toValue: () => ({ kind: 'product', mode: 'nah' }),
+  },
+  // Discount cards: BahnCard (DB), Halbtax / GA (SBB), Vorteilscard (ÖBB)
+  {
+    regex: r('(?:BahnCard|BC)\\s?(25|50|100)|(keine)\\s(?:BahnCard|Ermäßigung|Vorteilscard|Halbtax)'),
+    toValue: (m) => ({ kind: 'discount', type: m[2] ? 'none' : (`bc${m[1]}` as 'bc25' | 'bc50' | 'bc100') }),
+  },
+  {
+    regex: r('Halbtax(?:[-\\s]?Abo)?'),
+    toValue: () => ({ kind: 'discount', type: 'halbtax' }),
+  },
+  {
+    regex: r('Generalabonnement|GA(?:[-\\s]?Abo)?'),
+    toValue: () => ({ kind: 'discount', type: 'ga' }),
+  },
+  // "Vorteilscard" alone is the Classic card; "Vorteilscard Jugend" may still be typed after it.
+  {
+    regex: r('(?:ÖBB[-\\s])?Vorteilscard(?:\\s(Classic|Jugend|Senior|Family|Familie))?'),
+    toValue: (m) => {
+      const variant = m[1]?.toLowerCase();
+      const type = variant === 'jugend' ? 'vcjugend' : variant === 'senior' ? 'vcsenior' : variant === 'family' || variant === 'familie' ? 'vcfamily' : 'vc';
+      return { kind: 'discount', type };
+    },
+    extendable: (m, pending) => !/\s\S+$/.test(m[0].replace(/^ÖBB[-\s]/i, '')) && /^\s?[a-zäöü]{0,7}$/i.test(pending),
+  },
+  // Booking platform: "über ÖBB buchen", "bei der SBB", "mit bahn.de"
+  {
+    regex: r('(?:über|bei|mit|per|auf)\\s(?:der\\s|dem\\s)?(bahn\\.de|DB|Deutsche\\sBahn|SBB|sbb\\.ch|ÖBB|OEBB|oebb\\.at)'),
+    toValue: (m) => ({ kind: 'platform', id: PLATFORM_WORDS[m[1].toLowerCase().replace(/\s/g, '')] }),
+  },
+];
+

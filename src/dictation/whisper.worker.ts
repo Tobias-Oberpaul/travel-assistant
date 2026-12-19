@@ -23,7 +23,7 @@ const oldSafari = (() => {
 const onnx = env.backends.onnx as { wasm?: { wasmPaths?: unknown } };
 if (onnx.wasm) onnx.wasm.wasmPaths = oldSafari ? { mjs: ortMjsPlain, wasm: ortWasmPlain } : { mjs: ortMjs, wasm: ortWasm };
 
-export type WorkerIn = { type: 'load' } | { type: 'load-if-cached' } | { type: 'transcribe'; id: number; audio: Float32Array };
+export type WorkerIn = { type: 'load' } | { type: 'load-if-cached' } | { type: 'transcribe'; id: number; audio: Float32Array; language: 'german' | 'english' };
 
 export type WorkerOut =
   | { type: 'progress'; loaded: number; total: number }
@@ -133,7 +133,7 @@ self.onmessage = async (e: MessageEvent<WorkerIn>) => {
   }
   try {
     const asr = await load();
-    const out = await asr(msg.audio, { language: 'german', task: 'transcribe', chunk_length_s: 30 });
+    const out = await asr(msg.audio, { language: msg.language, task: 'transcribe', chunk_length_s: 30 });
     const text = (Array.isArray(out) ? out.map((o) => o.text).join(' ') : out.text).trim();
     post({ type: 'result', id: msg.id, text });
   } catch (err) {

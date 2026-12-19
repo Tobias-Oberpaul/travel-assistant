@@ -1,3 +1,4 @@
+import { getLang, L } from '../i18n/lang';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { WorkerIn, WorkerOut } from './whisper.worker';
 
@@ -105,7 +106,7 @@ export function useDictation(onText: (text: string) => void) {
         try {
           const audio = await toPcm(blob);
           const id = ++requestId.current;
-          getWorker().postMessage({ type: 'transcribe', id, audio } satisfies WorkerIn, [audio.buffer]);
+          getWorker().postMessage({ type: 'transcribe', id, audio, language: getLang() === 'en' ? 'english' : 'german' } satisfies WorkerIn, [audio.buffer]);
         } catch (e) {
           setState({ status: 'error', seconds: 0, level: 0, progress: null, error: String((e as Error).message ?? e) });
         }
@@ -138,7 +139,7 @@ export function useDictation(onText: (text: string) => void) {
       setState({ status: 'recording', seconds: 0, level: 0, progress: null });
     } catch (e) {
       const denied = (e as DOMException)?.name === 'NotAllowedError';
-      setState({ status: 'error', seconds: 0, level: 0, progress: null, error: denied ? 'Mikrofon nicht freigegeben' : String((e as Error).message ?? e) });
+      setState({ status: 'error', seconds: 0, level: 0, progress: null, error: denied ? L('Mikrofon nicht freigegeben', 'Microphone not allowed') : String((e as Error).message ?? e) });
     }
   }, [getWorker]);
 

@@ -1,0 +1,3 @@
+# rules-shared
+Building blocks shared by the German and the English recognition rules.
+`rules-shared.ts` holds the `Rule` and `RawMatch` shapes, the Unicode word boundaries `B`/`E` and the `r()` regex helper, the station lookup over `STATION_SPELLINGS` (`scanStations`, `hasLongerSpelling`), `stationRule(direction, strictDirection, outbound)` (the station rule with the language's direction words), `PLATFORM_WORDS` and the `RoleWords` shape that each language fills for [recognize](recognize-documentation.md)'s role resolution. Used by [rules-de](rules-de-documentation.md) and [rules-en](rules-en-documentation.md).

@@ -6,6 +6,7 @@ import { ExampleStack } from './components/ExampleStack';
 import { Logo3D } from './components/Logo3D';
 import { Icon } from './components/Icons';
 import { TagPicker } from './components/TagPicker';
+import { LangSwitch } from './components/LangSwitch';
 import { ThemeButton } from './components/ThemeButton';
 import { TripSidebar } from './components/TripSidebar';
 import { TravellersDialog } from './components/TravellersDialog';
@@ -25,6 +26,7 @@ import { correctStations } from './dictation/correct';
 import { useDictation } from './dictation/useDictation';
 import { useLocation } from './hooks/useLocation';
 import { useTheme } from './store/theme';
+import { getLang, L, useLang } from './i18n/lang';
 import { isSidebarShortcut, loadSidebarCollapsed, saveSidebarCollapsed } from './store/sidebar';
 import { byRecent, chatTitle, createChat, hasConversation as chatStarted, loadChats, newMessageId as nextId, saveChats, withoutEmpty, type Chat } from './store/chats';
 
@@ -101,6 +103,12 @@ export function App() {
   );
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { theme, toggle: toggleTheme } = useTheme();
+  // The whole tool follows the language (texts, recognition, replies); reading it re-renders on a switch.
+  const lang = useLang();
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = L('Bahnreise planen', 'Plan a train trip');
+  }, [lang]);
   const menuButton = useRef<HTMLButtonElement>(null);
   const closeDrawer = useCallback(() => {
     setDrawerOpen(false);
@@ -161,13 +169,13 @@ export function App() {
   const thread = useMemo(
     () => deriveThread(messages, location.position, positionSource, status),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [messages, location.position, positionSource, status, planVersion],
+    [messages, location.position, positionSource, status, planVersion, lang],
   );
   const { facts } = thread;
   const trip = useMemo(
     () => buildTrip(facts, location.position, positionSource),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [facts, location.position, positionSource, planVersion],
+    [facts, location.position, positionSource, planVersion, lang],
   );
 
   const lastAssistant = [...thread.items].reverse().find((m) => m.role === 'assistant');
@@ -204,7 +212,7 @@ export function App() {
   const send = useCallback(
     (segments: Segment[], entities: Entity[]) => {
       if (!segments.some((s) => s.type === 'entity' || s.text.trim())) return;
-      const user: StoredUserMessage = { id: nextId(), role: 'user', segments, entities: new Map(entities.map((e) => [e.id, e])), hint: roleHint };
+      const user: StoredUserMessage = { id: nextId(), role: 'user', segments, entities: new Map(entities.map((e) => [e.id, e])), hint: roleHint, lang: getLang() };
       const botId = nextId();
       const chatId = activeRef.current; // the user may open another trip while the reply is typing
       setMessages((list) => [...list, user, { id: botId, role: 'assistant', typing: true }]);
@@ -363,7 +371,7 @@ export function App() {
   const onChange = useCallback((next: DocState) => {
     setDoc(next);
     const parts = next.created.map((id) => next.resolved.get(id)).filter((e): e is ResolvedEntity => !!e);
-    if (parts.length) setAnnouncement(`Erkannt: ${parts.map((e) => `${titleFor(e)}: ${labelFor(e.value)}`).join(', ')}`);
+    if (parts.length) setAnnouncement(`${L('Erkannt', 'Recognised')}: ${parts.map((e) => `${titleFor(e)}: ${labelFor(e.value)}`).join(', ')}`);
   }, []);
 
   /** "mit meiner Familie" has no single value to pick: its tag opens the travellers dialog. */
@@ -398,7 +406,15 @@ export function App() {
     const role = slot === 'start' ? 'start' : slot === 'ziel' ? 'ziel' : slot === 'time' ? timeRole : undefined;
     const entity: Entity = { id: newEntityId(), value, source: labelFor(value), roleOverride: role };
     const prefix =
-      slot === 'start' ? 'von ' : slot === 'ziel' ? 'nach ' : slot === 'date' ? 'am ' : timeRole === 'ankunft' ? 'Ankunft um ' : 'um ';
+      slot === 'start'
+        ? L('von ', 'from ')
+        : slot === 'ziel'
+          ? L('nach ', 'to ')
+          : slot === 'date'
+            ? L('am ', 'on ')
+            : timeRole === 'ankunft'
+              ? L('Ankunft um ', 'arriving at ')
+              : L('um ', 'at ');
     send([{ type: 'text', text: prefix }, { type: 'entity', id: entity.id }], [entity]);
   };
 
@@ -434,7 +450,10 @@ export function App() {
             source: '',
             role: picker.slot === 'start' ? 'start' : picker.slot === 'ziel' ? 'ziel' : picker.slot === 'time' ? (picker.role ?? 'abfahrt') : undefined,
             // From the trip bar the value is missing; from a chat chip it is a free choice.
-            reason: [picker.barKey ? 'Noch nicht angegeben' : null, picker.slot === 'start' && trip.nearby.length ? 'Bahnhöfe in deiner Nähe zuerst' : null]
+            reason: [
+              picker.barKey ? L('Noch nicht angegeben', 'Not given yet') : null,
+              picker.slot === 'start' && trip.nearby.length ? L('Bahnhöfe in deiner Nähe zuerst', 'Stations near you first') : null,
+            ]
               .filter(Boolean)
               .join(' · ') || undefined,
           }
@@ -447,7 +466,7 @@ export function App() {
 
   const pickerActions = picker && {
     select(value: EntityValue) {
-      if (pickedEntity) setAnnouncement(`${titleFor(pickedEntity)} geändert auf ${labelFor(value)}`);
+      if (pickedEntity) setAnnouncement(`${titleFor(pickedEntity)} ${L('geändert auf', 'changed to')} ${labelFor(value)}`);
       if (picker.scope === 'composer') editor.current?.updateEntity(picker.id, { value });
       else if (picker.scope === 'empty') commitEmpty(picker.slot, value, picker.role);
       else patchEntity(picker.messageId, picker.id, { value });
@@ -521,9 +540,9 @@ export function App() {
   // Only shown inside the sources panel, and only when a position is actually in use.
   const locationNote =
     location.status === 'gps'
-      ? `Standort per GPS (±${formatKm((location.accuracy ?? 0) / 1000)})`
+      ? `${L('Standort per GPS', 'Location by GPS')} (±${formatKm((location.accuracy ?? 0) / 1000)})`
       : location.status === 'simulated'
-        ? 'Simulierter Standort München'
+        ? L('Simulierter Standort München', 'Simulated location Munich')
         : null;
 
   // A new trip that was not started yet (the start screen) is not listed and does not open the panel.
@@ -546,7 +565,12 @@ export function App() {
         drawer={narrow}
         drawerOpen={drawerShown}
         onCloseDrawer={closeDrawer}
-        settings={<ThemeButton theme={theme} onToggle={toggleTheme} labelled />}
+        settings={
+          <>
+            <LangSwitch lang={lang} labelled />
+            <ThemeButton theme={theme} onToggle={toggleTheme} labelled />
+          </>
+        }
         onSelect={(id) => {
           openTrip(id);
           // Back to the menu button, not the composer: on a phone that would pop up the keyboard.
@@ -562,25 +586,25 @@ export function App() {
             <h2 className="info__title">Open Source</h2>
             <ul>
               <li>
-                Quellcode:{' '}
+                {L('Quellcode', 'Source code')}:{' '}
                 <a href={REPO_URL} target="_blank" rel="noreferrer">
                   GitHub
                 </a>
               </li>
               <li>
-                Fahrplan:{' '}
+                {L('Fahrplan', 'Timetable')}:{' '}
                 <a href={ATTRIBUTION_URL} target="_blank" rel="noreferrer">
                   Transitous (Open Data)
                 </a>
               </li>
               <li>
-                Bahnhöfe:{' '}
+                {L('Bahnhöfe', 'Stations')}:{' '}
                 <a href="https://github.com/trainline-eu/stations" target="_blank" rel="noreferrer">
                   Trainline (ODbL)
                 </a>
               </li>
               <li>
-                Fotos:{' '}
+                {L('Fotos', 'Photos')}:{' '}
                 <a href="https://unsplash.com/photos/WJsGUDk-x74" target="_blank" rel="noreferrer">
                   Anastasiya Dalenka
                 </a>
@@ -596,9 +620,9 @@ export function App() {
               </li>
               <li>
                 <a href="./third-party-licenses.txt" target="_blank" rel="noreferrer">
-                  Lizenzen
+                  {L('Lizenzen', 'Licenses')}
                 </a>{' '}
-                der verwendeten Software
+                {L('der verwendeten Software', 'of the software used')}
               </li>
               {locationNote && <li>{locationNote}</li>}
             </ul>
@@ -606,10 +630,10 @@ export function App() {
         )}
         <div className="info__row">
           <a className="info__button" href="./impressum.html">
-            Impressum
+            {L('Impressum', 'Imprint')}
           </a>
           <a className="info__button" href="./datenschutz.html">
-            Datenschutz
+            {L('Datenschutz', 'Privacy')}
           </a>
           <button
             type="button"
@@ -629,7 +653,7 @@ export function App() {
             ref={menuButton}
             type="button"
             className="app__menu"
-            aria-label="Menü öffnen"
+            aria-label={L('Menü öffnen', 'Open menu')}
             aria-expanded={drawerShown}
             aria-controls="trip-list"
             onClick={() => setDrawerOpen(true)}
@@ -646,7 +670,7 @@ export function App() {
             onPointerEnter={() => setTitleHover(true)}
             onPointerLeave={() => setTitleHover(false)}
           >
-            Bahnreise planen
+            {L('Bahnreise planen', 'Plan a train trip')}
           </button>
         </h1>
         </div>
@@ -654,14 +678,15 @@ export function App() {
           <TripBar trip={trip} facts={facts} sources={thread.sources} openKey={picker?.barKey} onOpen={openBarTag} />
         )}
         <div className="app__actions">
+          {!narrow && <LangSwitch lang={lang} />}
           {!narrow && <ThemeButton theme={theme} onToggle={toggleTheme} />}
           <button type="button" className="link-button app__new" onClick={newTrip} disabled={!hasConversation}>
-            <Icon name="plus" size={16} /> Neue Reise
+            <Icon name="plus" size={16} /> {L('Neue Reise', 'New trip')}
           </button>
         </div>
       </header>
 
-      <main className="chat" ref={scrollRef} aria-label="Unterhaltung">
+      <main className="chat" ref={scrollRef} aria-label={L('Unterhaltung', 'Conversation')}>
         <div className="chat__inner" ref={chatInner} role="log" aria-live="polite" aria-relevant="additions">
           {thread.items.map((m) =>
             // The greeting belongs to the centered start screen, not to the history.
@@ -697,9 +722,9 @@ export function App() {
 
       {/* Not a page footer: the place to write. On the start screen it is the page's main content
           (the chat, the main landmark otherwise, is hidden there). */}
-      <div className="composer" role={hasConversation ? 'region' : 'main'} aria-label="Nachricht schreiben">
+      <div className="composer" role={hasConversation ? 'region' : 'main'} aria-label={L('Nachricht schreiben', 'Write a message')}>
         <div className="composer__inner">
-          {!hasConversation && <h2 className="start__title">Wohin möchtest du reisen?</h2>}
+          {!hasConversation && <h2 className="start__title">{L('Wohin möchtest du reisen?', 'Where would you like to go?')}</h2>}
           <div
             className="composer__field"
             onMouseOver={(e) => showTooltip(e.target)}
@@ -711,7 +736,11 @@ export function App() {
               ref={editor}
               labelledBy="composer-label"
               describedBy="composer-hint"
-              placeholder={hasConversation ? 'Antworten oder etwas ändern …' : 'z. B. morgen um 9 von München nach Berlin'}
+              placeholder={
+                hasConversation
+                  ? L('Antworten oder etwas ändern …', 'Reply or change something …')
+                  : L('z. B. morgen um 9 von München nach Berlin', 'e.g. tomorrow at 9 from Munich to Berlin')
+              }
               nearby={trip.nearby}
               roleHint={roleHint}
               onChange={onChange}
@@ -724,40 +753,48 @@ export function App() {
                 className={`mic mic--${dictation.status}`}
                 onClick={dictation.toggle}
                 disabled={dictation.status === 'loading-model' || dictation.status === 'transcribing'}
-                aria-label={dictation.status === 'recording' ? 'Diktat beenden und senden' : 'Diktieren (Strg+Umschalt+D)'}
+                aria-label={
+                  dictation.status === 'recording'
+                    ? L('Diktat beenden und senden', 'Stop dictating and send')
+                    : L('Diktieren (Strg+Umschalt+D)', 'Dictate (Ctrl+Shift+D)')
+                }
                 aria-pressed={dictation.status === 'recording'}
                 style={{ '--level': dictation.level } as React.CSSProperties}
               >
                 <Icon name={dictation.status === 'recording' ? 'stop' : 'mic'} size={18} />
                 <span className="tip" aria-hidden="true">
-                  {dictation.status === 'recording' ? 'Beenden & senden' : dictation.ready ? 'Diktieren' : 'Diktieren · beim ersten Mal wird Whisper geladen'} <kbd>⌃⇧D</kbd>
+                  {dictation.status === 'recording'
+                    ? L('Beenden & senden', 'Stop & send')
+                    : dictation.ready
+                      ? L('Diktieren', 'Dictate')
+                      : L('Diktieren · beim ersten Mal wird Whisper geladen', 'Dictate · Whisper loads the first time')} <kbd>⌃⇧D</kbd>
                 </span>
               </button>
             )}
-            <button type="button" className="send" onClick={() => editor.current?.submit()} aria-label="Nachricht senden (Enter)">
+            <button type="button" className="send" onClick={() => editor.current?.submit()} aria-label={L('Nachricht senden (Enter)', 'Send message (Enter)')}>
               <Icon name="send" size={18} />
               <span className="tip tip--end" aria-hidden="true">
-                Senden <kbd>↵</kbd>
+                {L('Senden', 'Send')} <kbd>↵</kbd>
               </span>
             </button>
           </div>
           <span id="composer-label" className="sr-only">
-            Nachricht an den Reiseassistenten
+            {L('Nachricht an den Reiseassistenten', 'Message to the travel assistant')}
           </span>
           {dictation.status !== 'idle' && (
             <p className={`dictation dictation--${dictation.status}`} role="status">
               {dictation.status === 'recording' && (
                 <>
-                  <span className="dictation__dot" aria-hidden="true" /> Aufnahme 0:{String(dictation.seconds).padStart(2, '0')} · Stopp oder{' '}
-                  <kbd className="kbd">⌃⇧D</kbd> sendet, <kbd className="kbd">Esc</kbd> verwirft
+                  <span className="dictation__dot" aria-hidden="true" /> {L('Aufnahme', 'Recording')} 0:{String(dictation.seconds).padStart(2, '0')} ·{' '}
+                  {L('Stopp oder', 'Stop or')} <kbd className="kbd">⌃⇧D</kbd> {L('sendet', 'sends')}, <kbd className="kbd">Esc</kbd> {L('verwirft', 'discards')}
                 </>
               )}
               {dictation.status === 'loading-model' &&
-                `Whisper wird beim ersten Mal geladen${dictation.progress != null ? ` (${Math.round(dictation.progress * 100)} %)` : ''} …`}
-              {dictation.status === 'transcribing' && 'Whisper transkribiert lokal auf deinem Gerät …'}
+                `${L('Whisper wird beim ersten Mal geladen', 'Loading Whisper for the first time')}${dictation.progress != null ? ` (${Math.round(dictation.progress * 100)} %)` : ''} …`}
+              {dictation.status === 'transcribing' && L('Whisper transkribiert lokal auf deinem Gerät …', 'Whisper is transcribing on your device …')}
               {dictation.status === 'error' && (
                 <>
-                  Diktat fehlgeschlagen: {dictation.error}{' '}
+                  {L('Diktat fehlgeschlagen', 'Dictation failed')}: {dictation.error}{' '}
                   <button type="button" className="link-button" onClick={dictation.dismissError}>
                     OK
                   </button>
@@ -766,7 +803,7 @@ export function App() {
             </p>
           )}
           <span id="composer-hint" className="sr-only">
-            Enter sendet, Tab übernimmt den Vorschlag.
+            {L('Enter sendet, Tab übernimmt den Vorschlag.', 'Enter sends, Tab accepts the suggestion.')}
           </span>
           {!hasConversation && <ExampleStack onPick={tryExample} />}
 
@@ -806,7 +843,7 @@ export function App() {
       {tooltip && (
         <div className="tooltip" role="tooltip" style={{ left: tooltip.left, top: tooltip.top }}>
           <strong>{titleFor(tooltip.entity)}</strong>
-          <span>{tooltip.entity.reason ?? 'Aus dem Text erkannt'}</span>
+          <span>{tooltip.entity.reason ?? L('Aus dem Text erkannt', 'Recognised from the text')}</span>
         </div>
       )}
 

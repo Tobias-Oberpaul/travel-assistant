@@ -1,7 +1,8 @@
+import { L } from '../i18n/lang';
 import type { Facts } from '../engine/conversation';
 import { toIso, today } from '../engine/dates';
 import { labelFor, toneFor } from '../engine/presentation';
-import { discountsSummary, travellersSummary } from '../engine/travellers';
+import { discountsSummary, travellersSummary, whoLabel } from '../engine/travellers';
 import type { FactSources, SourceRef } from '../engine/thread';
 import type { Trip } from '../engine/trip';
 import type { EntityValue, EntityKind } from '../engine/types';
@@ -48,22 +49,22 @@ export function TripBar({ trip, facts, sources, openKey, onOpen }: Props) {
   const said = (key: string, label: string, value: EntityValue | undefined, ref: SourceRef | undefined, empty: Omit<Extract<TripBarTarget, { type: 'empty' }>, 'type'>) =>
     pills.push(value && ref ? { key, label, value, target: { type: 'source', ref } } : { key, label, target: { type: 'empty', ...empty } });
 
-  said('start', 'Start', facts.start ? station(facts.start) : undefined, sources.start, {
+  said('start', L('Start', 'From'), facts.start ? station(facts.start) : undefined, sources.start, {
     slot: 'start',
     kind: 'station',
     suggest: station(trip.nearby[0]?.station.id ?? 'munchen-hbf'),
   });
   trip.via.forEach((v, i) => {
     const ref = sources.via[i];
-    if (ref) pills.push({ key: `via-${i}`, label: 'Über', value: station(v.id), target: { type: 'source', ref } });
+    if (ref) pills.push({ key: `via-${i}`, label: L('Über', 'Via'), value: station(v.id), target: { type: 'source', ref } });
   });
-  said('ziel', 'Ziel', facts.ziel ? station(facts.ziel) : undefined, sources.ziel, { slot: 'ziel', kind: 'station', suggest: station('berlin-hbf') });
-  said('date', 'Tag', facts.date ? { kind: 'date', iso: facts.date } : undefined, sources.date, {
+  said('ziel', L('Ziel', 'To'), facts.ziel ? station(facts.ziel) : undefined, sources.ziel, { slot: 'ziel', kind: 'station', suggest: station('berlin-hbf') });
+  said('date', L('Tag', 'Day'), facts.date ? { kind: 'date', iso: facts.date } : undefined, sources.date, {
     slot: 'date',
     kind: 'date',
     suggest: { kind: 'date', iso: toIso(today()) },
   });
-  said('time', facts.time?.role === 'ankunft' ? 'Ankunft' : facts.time ? 'Abfahrt' : 'Zeit', facts.time ? { kind: 'time', minutes: facts.time.minutes } : undefined, sources.time, {
+  said('time', facts.time?.role === 'ankunft' ? L('Ankunft', 'Arrival') : facts.time ? L('Abfahrt', 'Departure') : L('Zeit', 'Time'), facts.time ? { kind: 'time', minutes: facts.time.minutes } : undefined, sources.time, {
     slot: 'time',
     kind: 'time',
     suggest: { kind: 'time', minutes: trip.pick?.best.dep ?? 12 * 60 },
@@ -71,25 +72,25 @@ export function TripBar({ trip, facts, sources, openKey, onOpen }: Props) {
 
   pills.push({
     key: 'travellers',
-    label: 'Reisende',
+    label: L('Reisende', 'Travellers'),
     // The discount is only shown once it was said; "allein" alone leaves it open.
     text: facts.travellers
       ? facts.discountSaid?.length
         ? `${travellersSummary(facts.travellers)} · ${discountsSummary(facts.travellers)}`
         : travellersSummary(facts.travellers)
       : facts.travellersOpen
-        ? `${facts.travellersOpen} · Anzahl offen`
+        ? `${whoLabel(facts.travellersOpen)} · ${L('Anzahl offen', 'how many?')}`
         : undefined,
     target: { type: 'travellers' },
   });
 
   for (const [kind, ref] of Object.entries(sources.options)) {
     const value = facts.options[kind as keyof Facts['options']];
-    if (ref && value) pills.push({ key: `opt-${kind}`, label: 'Option', value, target: { type: 'source', ref } });
+    if (ref && value) pills.push({ key: `opt-${kind}`, label: L('Option', 'Option'), value, target: { type: 'source', ref } });
   }
 
   return (
-    <section className="tripbar" aria-label="Deine Reise">
+    <section className="tripbar" aria-label={L('Deine Reise', 'Your trip')}>
       <ul>
         {pills.map((p) => {
           const text = p.text ?? (p.value ? labelFor(p.value) : undefined);
@@ -104,7 +105,7 @@ export function TripBar({ trip, facts, sources, openKey, onOpen }: Props) {
                   aria-haspopup="dialog"
                   aria-expanded={openKey === p.key}
                   // The visible text is part of the name, so voice control ("klicke wählen") finds it.
-                  aria-label={text ? `${p.label}: ${text}, ändern` : `${p.label}: wählen, noch nicht angegeben`}
+                  aria-label={text ? `${p.label}: ${text}, ${L('ändern', 'change')}` : `${p.label}: ${L('wählen, noch nicht angegeben', 'choose, not given yet')}`}
                   onClick={(e) => onOpen(p.key, p.target, e.currentTarget.parentElement!)}
                 >
                   {p.value?.kind === 'time' && (
@@ -112,7 +113,7 @@ export function TripBar({ trip, facts, sources, openKey, onOpen }: Props) {
                       <Icon name={facts.time?.role === 'ankunft' ? 'arrive' : 'depart'} size={14} />
                     </span>
                   )}
-                  <span className="tag__label">{text ?? 'wählen'}</span>
+                  <span className="tag__label">{text ?? L('wählen', 'choose')}</span>
                   <Icon name={text ? 'chevron' : 'plus'} size={14} className="tag__chevron" />
                 </button>
               </span>

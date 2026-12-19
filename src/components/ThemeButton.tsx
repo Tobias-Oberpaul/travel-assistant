@@ -1,3 +1,4 @@
+import { L } from '../i18n/lang';
 import type { Theme } from '../store/theme';
 import { Icon } from './Icons';
 
@@ -7,7 +8,7 @@ import { Icon } from './Icons';
  */
 export function ThemeButton({ theme, onToggle, labelled = false }: { theme: Theme; onToggle(): void; labelled?: boolean }) {
   const dark = theme === 'dark';
-  const label = 'Dunkles Design';
+  const label = L('Dunkles Design', 'Dark design');
   return (
     <button type="button" className={labelled ? 'setting' : 'icon-button'} aria-pressed={dark} aria-label={labelled ? undefined : label} onClick={onToggle}>
       <Icon name={dark ? 'moon' : 'sun'} size={18} />
@@ -15,12 +16,12 @@ export function ThemeButton({ theme, onToggle, labelled = false }: { theme: Them
         <>
           <span className="setting__label">{label}</span>
           <span className="setting__state" aria-hidden="true">
-            {dark ? 'An' : 'Aus'}
+            {dark ? L('An', 'On') : L('Aus', 'Off')}
           </span>
         </>
       ) : (
         <span className="tip tip--below-end" aria-hidden="true">
-          {dark ? 'Helles Design' : 'Dunkles Design'}
+          {dark ? L('Helles Design', 'Light design') : L('Dunkles Design', 'Dark design')}
         </span>
       )}
     </button>

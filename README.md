@@ -1,12 +1,12 @@
 # Travel assistant
 
-A train-trip planner that feels like an AI chat but understands German free text with rules, not a language model.
+A train-trip planner that feels like an AI chat but understands German and English free text with rules, not a language model.
 
 > Status: private exploration. The repository stays private until a first release.
 
 ## What it does
 
-- Free-text input in German ("morgen um 9 von München nach Berlin, zu zweit") with inline completion and recognised values as editable tags.
+- Free-text input in German or English ("morgen um 9 von München nach Berlin, zu zweit", "tomorrow at 9 from Munich to Berlin, two of us") with inline completion and recognised values as editable tags; a DE/EN toggle switches the whole tool.
 - A chat that asks for anything missing (destination, start, day, time, travellers, discount, class) with one-click answers.
 - Real connections from open timetable data; booking is handed over by link to bahn.de, SBB or ÖBB, with the discount cards of each (BahnCard, Halbtax/GA, Vorteilscard). No prices are shown, because open data has no fares.
 - Several trips side by side, like chats, with a panel to open, rename and delete them. They are saved in the browser's local storage only.
@@ -23,7 +23,7 @@ npm install
 npm run dev
 ```
 
-`npm run tool:icon3d` opens the icon tool (SVG to turning 3D icon) in [tools/icon3d](tools/icon3d/icon3d-documentation.md). `npm run build` type-checks and bundles; `npm run --silent docs:finish` checks the documentation structure.
+`npm run tool:icon3d` opens the icon tool (SVG to turning 3D icon) in [tools/icon3d](tools/icon3d/icon3d-documentation.md). `npm run build` type-checks and bundles; `npm run test:lang` checks recognition in both languages against stored expectations; `npm run --silent docs:finish` checks the documentation structure.
 
 ## Data sources and privacy
 

@@ -1,5 +1,6 @@
 // Station catalogue: hand-curated large cities (aliases, "Alle Bahnhöfe") plus every German
 // passenger station from open data. Recognition, completion and pickers all use this list.
+import { L } from '../i18n/lang';
 import DE_DATA from './stations-de.json';
 
 export type StationType = 'hbf' | 'station' | 'city';
@@ -108,6 +109,19 @@ Warszawa Centralna|52.229|21.003|Warschau|PL
 Budapest-Keleti|47.500|19.084|Budapest|HU
 `;
 
+/**
+ * English names of cities whose German name differs. They are extra spellings for recognition in
+ * both languages (no German sentence uses them), plus "Munich Central Station" style names.
+ */
+export const CITY_EN: Record<string, string> = {
+  München: 'Munich', Köln: 'Cologne', Nürnberg: 'Nuremberg', Hannover: 'Hanover', Wien: 'Vienna', Zürich: 'Zurich',
+  Prag: 'Prague', Kopenhagen: 'Copenhagen', Brüssel: 'Brussels', Mailand: 'Milan', Venedig: 'Venice', Warschau: 'Warsaw',
+  Bozen: 'Bolzano', Luxemburg: 'Luxembourg', Straßburg: 'Strasbourg',
+};
+
+/** English spellings of a main station: "Munich Central Station", "Cologne main station", "Vienna Hbf". */
+const englishHbf = (names: string[]) => names.flatMap((n) => [`${n} Central Station`, `${n} Central`, `${n} main station`, `${n} Hbf`, `${n} Hauptbahnhof`]);
+
 /** Short names people use for stations whose official name is longer. */
 const ALIASES: Record<string, string> = {
   'Germering-Unterpfaffenhofen': 'Germering',
@@ -144,6 +158,8 @@ function cityOf(name: string): string {
 
 function buildMajor(seed: CitySeed): Station[] {
   const hbfName = seed.hbfName ?? `${seed.city} Hbf`;
+  const en = CITY_EN[seed.city];
+  const cityAliases = [...(seed.aliases ?? []), ...(en && !seed.aliases?.includes(en) ? [en] : [])];
   return [
     {
       id: slug(hbfName),
@@ -152,12 +168,22 @@ function buildMajor(seed: CitySeed): Station[] {
       type: 'hbf',
       lat: seed.lat,
       lon: seed.lon,
-      aliases: [`${seed.city} Hauptbahnhof`, `${seed.city} Hbf`],
+      aliases: [`${seed.city} Hauptbahnhof`, `${seed.city} Hbf`, ...englishHbf([seed.city, ...(en ? [en] : [])])],
       country: seed.country,
       uic: seed.uic,
     },
-    ...(seed.extra ?? []).map<Station>(([name, lat, lon]) => ({ id: slug(name), name, city: seed.city, type: 'station', lat, lon, country: seed.country })),
-    { id: `city-${slug(seed.city)}`, name: seed.city, city: seed.city, type: 'city', lat: seed.lat, lon: seed.lon, aliases: seed.aliases, country: seed.country },
+    ...(seed.extra ?? []).map<Station>(([name, lat, lon]) => ({
+      id: slug(name),
+      name,
+      city: seed.city,
+      type: 'station',
+      lat,
+      lon,
+      country: seed.country,
+      // "München Flughafen" → "Munich Airport", "Frankfurt Flughafen Fernbf" → "Frankfurt Airport"
+      ...(/Flughafen/.test(name) ? { aliases: [`${en ?? seed.city} Airport`] } : {}),
+    })),
+    { id: `city-${slug(seed.city)}`, name: seed.city, city: seed.city, type: 'city', lat: seed.lat, lon: seed.lon, aliases: cityAliases, country: seed.country },
   ];
 }
 
@@ -174,6 +200,11 @@ function buildMinor(name: string, lat: number, lon: number, eva: string | undefi
   const city = explicitCity ?? ALIASES[name] ?? major ?? cityOf(name);
   const aliases = new Set([major ? '' : city, name.replace(/\s*Hbf$/, ''), ALIASES[name] ?? '']);
   if (/ Hbf$/.test(name)) aliases.add(`${city} Hauptbahnhof`);
+  const en = CITY_EN[city];
+  if (en && !major) {
+    aliases.add(en);
+    if (isHbf(name) || explicitCity) for (const a of englishHbf([en])) aliases.add(a);
+  }
   aliases.delete(name);
   aliases.delete('');
   return { id: slug(name), name, city, type: isHbf(name) ? 'hbf' : 'station', lat, lon, eva, minor: true, aliases: [...aliases], country, uic };
@@ -225,9 +256,9 @@ export function defaultStationForCity(city: string): Station | undefined {
 }
 
 export function stationTypeLabel(station: Station): string {
-  if (station.type === 'city') return 'Alle Bahnhöfe';
-  if (station.type === 'hbf') return 'Hauptbahnhof';
-  return 'Bahnhof';
+  if (station.type === 'city') return L('Alle Bahnhöfe', 'All stations');
+  if (station.type === 'hbf') return L('Hauptbahnhof', 'Central station');
+  return L('Bahnhof', 'Station');
 }
 
 /** Spellings that may appear in free text, mapped to a station. */

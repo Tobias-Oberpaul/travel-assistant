@@ -1,6 +1,7 @@
 // Derives the whole chat from the stored messages. Assistant replies are not stored: each one is
 // recomputed from the facts said up to its position, so editing a tag in an earlier message
 // updates every reply after it.
+import { L, type Lang } from '../i18n/lang';
 import { acknowledge, MORE_STEP, nextQuestion, welcome, type LocationStatus, type MessagePart, type Reply } from './assistant';
 import { bookingLinks } from './booking';
 import type { Offer } from './offers';
@@ -18,6 +19,8 @@ export interface StoredUserMessage {
   entities: Map<string, Entity>;
   /** Role hint at the time of sending ("Weilheim" answered the start question). */
   hint?: StationRole;
+  /** Language the message was written in: its direction words ("von"/"from") decide the roles. */
+  lang?: Lang;
 }
 
 export interface StoredAssistantMessage {
@@ -92,7 +95,7 @@ export function deriveThread(
 
   for (const m of messages) {
     if (m.role === 'user') {
-      const resolved = resolveRoles(m.segments, m.entities, m.hint);
+      const resolved = resolveRoles(m.segments, m.entities, m.hint, m.lang ?? 'de');
       const ordered = m.segments.flatMap((s) => (s.type === 'entity' && resolved.has(s.id) ? [resolved.get(s.id)!] : []));
       ({ facts, changes } = mergeFacts(facts, ordered));
       sources = trackSources(sources, m.id, ordered);
@@ -153,7 +156,7 @@ function withMore(reply: Reply, trip: Trip, more: { earlier: number; later: numb
   const hasEarlier = start > 0 || base - steps(back) * MORE_STEP > 0;
   const hasLater = start + size < pool.length || base + steps(forward) * MORE_STEP < LAST_MINUTE;
   const at = (i: number, fallback: number) =>
-    `ab ${formatMinutes(Math.max(0, Math.min(LAST_MINUTE, pool[i]?.dep ?? fallback)) % 1440)}`;
+    `${L('ab', 'from')} ${formatMinutes(Math.max(0, Math.min(LAST_MINUTE, pool[i]?.dep ?? fallback)) % 1440)}`;
   return {
     ...reply,
     offers: {

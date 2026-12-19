@@ -10,7 +10,8 @@
     "tool:icon3d": "vite tools/icon3d --port 5180",
     "docs:index": "node scripts/resource-bound-docs.mjs index",
     "docs:check": "node scripts/resource-bound-docs.mjs check",
-    "docs:finish": "node scripts/resource-bound-finish.mjs"
+    "docs:finish": "node scripts/resource-bound-finish.mjs",
+    "test:lang": "esbuild scripts/lang-corpus.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/lang-corpus.mjs --log-level=warning && node node_modules/.cache/lang-corpus.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",
@@ -23,6 +24,7 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "esbuild": "0.28.2",
     "typescript": "5.9.3",
     "vite": "8.4.2"
   }

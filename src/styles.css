@@ -1465,7 +1465,13 @@ button {
   gap: 16px;
 }
 
+.info__row {
+  display: flex;
+  gap: 2px;
+}
 .info__button {
+  text-decoration: none;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   padding: 6px 12px;

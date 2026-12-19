@@ -104,5 +104,11 @@ const licenses = (): Plugin => {
 export default defineConfig({
   plugins: [react(), robots(), csp(), collect(), licenses()],
   worker: { plugins: () => [collect()] },
+  // The app plus the two legal pages (static HTML, no app code).
+  build: {
+    rollupOptions: {
+      input: { main: 'index.html', impressum: 'impressum.html', datenschutz: 'datenschutz.html' },
+    },
+  },
   base: './',
 });

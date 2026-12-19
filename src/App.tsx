@@ -548,15 +548,23 @@ export function App() {
             </ul>
           </div>
         )}
-        <button
-          type="button"
-          className="info__button"
-          aria-expanded={infoOpen}
-          aria-controls="data-sources"
-          onClick={() => setInfoOpen((v) => !v)}
-        >
-          Open Source
-        </button>
+        <div className="info__row">
+          <a className="info__button" href="./impressum.html">
+            Impressum
+          </a>
+          <a className="info__button" href="./datenschutz.html">
+            Datenschutz
+          </a>
+          <button
+            type="button"
+            className="info__button"
+            aria-expanded={infoOpen}
+            aria-controls="data-sources"
+            onClick={() => setInfoOpen((v) => !v)}
+          >
+            Open Source
+          </button>
+        </div>
       </div>
       <header ref={headerRef} className={`app__header${hasConversation ? ' app__header--trip' : ''}${headerStacked ? ' app__header--stacked' : ''}`}>
         <h1>

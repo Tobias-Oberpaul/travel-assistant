@@ -105,10 +105,17 @@ export function App() {
     editor.current?.submit();
   });
 
-  // Whisper is not preloaded: the model (about 30 MB, more with WebGPU) comes from Hugging Face, so it
-  // is only fetched when someone starts a dictation (useDictation loads it while they speak). An idle
-  // preload made every visit download it (Lighthouse, 2026-12-19: 18 to 32 MB per first visit) and
-  // contacted Hugging Face without any action of the user.
+  // The Whisper model (about 30 MB, more with WebGPU) comes from Hugging Face, so it is downloaded only
+  // when someone dictates (useDictation loads it while they speak). An idle preload of the download
+  // made every visit fetch it (Lighthouse, 2026-12-19: 18 to 32 MB per first visit) and contacted
+  // Hugging Face without any action of the user. Once it is in the browser, later visits prepare it
+  // on idle from the browser's cache, so dictating is quick again without any request.
+  const { preload, supported: dictationSupported } = dictation;
+  useEffect(() => {
+    if (!dictationSupported) return;
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
+    idle(() => preload());
+  }, [preload, dictationSupported]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

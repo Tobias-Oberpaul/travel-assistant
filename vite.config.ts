@@ -19,8 +19,11 @@ const robots = (): Plugin => ({
 /**
  * Content Security Policy of the built site: only our own files, the timetable (Transitous) and,
  * for dictation, the Whisper model (Hugging Face: huggingface.co and its CDN *.hf.co). Observation
- * (2026-12-19, all requests recorded): a page visit contacts only its own host, planning adds
- * api.transitous.org, and a first dictation adds huggingface.co and us.aws.cdn.hf.co.
+ * (2026-12-19, all requests recorded, page and worker): a page visit contacts only its own host,
+ * planning adds api.transitous.org, and a first dictation adds huggingface.co and us.aws.cdn.hf.co.
+ * A dedicated worker does not inherit this meta tag: the Whisper worker once fetched its runtime from
+ * cdn.jsdelivr.net unnoticed (now served locally, see whisper.worker.ts). A CSP header from the host
+ * would cover workers too.
  * 'wasm-unsafe-eval' runs the speech model; 'unsafe-inline' styles are React style attributes.
  * Build only: the dev server injects inline scripts that this policy would block. As a meta tag it
  * works on any static host; `frame-ancestors` needs a real header from the host.

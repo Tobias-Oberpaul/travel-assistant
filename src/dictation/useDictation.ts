@@ -157,9 +157,12 @@ export function useDictation(onText: (text: string) => void) {
     rec.stop();
   }, []);
 
-  /** Loads the model in the background so the first dictation does not wait for the download. */
+  /**
+   * Prepares the model in the background, but only if it is already in the browser from an earlier
+   * dictation; a visit never downloads it by itself.
+   */
   const preload = useCallback(() => {
-    if (!modelReady.current) getWorker().postMessage({ type: 'load' } satisfies WorkerIn);
+    if (!modelReady.current) getWorker().postMessage({ type: 'load-if-cached' } satisfies WorkerIn);
   }, [getWorker]);
 
   const toggle = useCallback(() => (recorder.current ? stop() : void start()), [start, stop]);

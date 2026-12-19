@@ -47,6 +47,23 @@ const csp = (): Plugin => ({
   transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' }],
 });
 
+/**
+ * Applies a chosen light or dark design before the first paint (key as in src/store/theme.ts);
+ * without a choice the CSS follows the system by itself. A classic script file in the build, because
+ * the Content Security Policy allows no inline scripts; inline in the dev server, which has no CSP.
+ */
+const THEME_BOOT = "(function(){try{var t=localStorage.getItem('reiseplanung.theme.v1');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}})();\n";
+const themeBoot = (): Plugin => ({
+  name: 'theme-boot',
+  transformIndexHtml(_html, ctx) {
+    if (ctx.server) return [{ tag: 'script', children: THEME_BOOT, injectTo: 'head-prepend' }];
+    return [{ tag: 'script', attrs: { src: './theme-boot.js' }, injectTo: 'head' }];
+  },
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'theme-boot.js', source: THEME_BOOT });
+  },
+});
+
 /** The package folder (with package.json) of a bundled module inside node_modules. */
 function packageDir(id: string): string | null {
   const at = id.lastIndexOf('/node_modules/');
@@ -105,7 +122,7 @@ const licenses = (): Plugin => {
 };
 
 export default defineConfig({
-  plugins: [react(), robots(), csp(), collect(), licenses()],
+  plugins: [react(), robots(), csp(), themeBoot(), collect(), licenses()],
   worker: { plugins: () => [collect()] },
   // The app plus the two legal pages (static HTML, no app code).
   build: {

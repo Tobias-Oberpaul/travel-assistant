@@ -6,6 +6,7 @@ import { ExampleStack } from './components/ExampleStack';
 import { Logo3D } from './components/Logo3D';
 import { Icon } from './components/Icons';
 import { TagPicker } from './components/TagPicker';
+import { ThemeButton } from './components/ThemeButton';
 import { TripSidebar } from './components/TripSidebar';
 import { TravellersDialog } from './components/TravellersDialog';
 import { TripBar, type EmptySlot, type TripBarTarget } from './components/TripBar';
@@ -23,6 +24,7 @@ import type { Entity, EntityValue, ResolvedEntity, Segment, StationRole, TimeRol
 import { correctStations } from './dictation/correct';
 import { useDictation } from './dictation/useDictation';
 import { useLocation } from './hooks/useLocation';
+import { useTheme } from './store/theme';
 import { isSidebarShortcut, loadSidebarCollapsed, saveSidebarCollapsed } from './store/sidebar';
 import { byRecent, chatTitle, createChat, hasConversation as chatStarted, loadChats, newMessageId as nextId, saveChats, withoutEmpty, type Chat } from './store/chats';
 
@@ -98,6 +100,7 @@ export function App() {
     () => window.matchMedia(NARROW).matches,
   );
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { theme, toggle: toggleTheme } = useTheme();
   const menuButton = useRef<HTMLButtonElement>(null);
   const closeDrawer = useCallback(() => {
     setDrawerOpen(false);
@@ -106,7 +109,7 @@ export function App() {
   useEffect(() => saveSidebarCollapsed(sidebarCollapsed), [sidebarCollapsed]);
   const sidebarShown = useRef(false); // the shortcut only works while the panel is there
   const [titleHover, setTitleHover] = useState(false); // the title next to the logo makes it spin too
-  const infoRef = useRef<HTMLDivElement>(null);
+  const infoRef = useRef<HTMLElement>(null);
   // Click outside closes the sources popup.
   useEffect(() => {
     if (!infoOpen) return;
@@ -498,7 +501,7 @@ export function App() {
       const gap = 6;
       const needed = items.reduce((w, li) => w + li.offsetWidth, 0) + gap * (items.length - 1);
       const title = header.querySelector<HTMLElement>('.app__brand')!.offsetWidth;
-      const action = header.querySelector<HTMLElement>('.app__new')!.offsetWidth;
+      const action = header.querySelector<HTMLElement>('.app__actions')!.offsetWidth;
       const style = getComputedStyle(header);
       const free = header.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - title - action - 2 * 24;
       setHeaderStacked(needed > free);
@@ -529,11 +532,8 @@ export function App() {
   // new trip's start screen and deleted.
   const hasTrips = startedTrips.length > 0;
   sidebarShown.current = hasTrips && !narrow;
-  const drawerShown = narrow && drawerOpen && hasTrips;
-  // Deleting the last trip removes the panel: the drawer must not reopen with the next trip.
-  useEffect(() => {
-    if (!hasTrips) setDrawerOpen(false);
-  }, [hasTrips]);
+  // On a phone the menu is always there: it holds the trips (if any) and the settings.
+  const drawerShown = narrow && drawerOpen;
 
   return (
     <div className="shell">
@@ -546,6 +546,7 @@ export function App() {
         drawer={narrow}
         drawerOpen={drawerShown}
         onCloseDrawer={closeDrawer}
+        settings={<ThemeButton theme={theme} onToggle={toggleTheme} labelled />}
         onSelect={(id) => {
           openTrip(id);
           // Back to the menu button, not the composer: on a phone that would pop up the keyboard.
@@ -555,7 +556,7 @@ export function App() {
         onDelete={deleteTrip}
       />
     <div className={`app${hasConversation ? '' : ' app--start'}`} inert={drawerShown}>
-      <div className="info" ref={infoRef} onKeyDown={(e) => e.key === 'Escape' && infoOpen && (e.stopPropagation(), setInfoOpen(false))}>
+      <footer className="info" ref={infoRef} onKeyDown={(e) => e.key === 'Escape' && infoOpen && (e.stopPropagation(), setInfoOpen(false))}>
         {infoOpen && (
           <div id="data-sources" className="info__popup" role="dialog" aria-label="Open Source">
             <h2 className="info__title">Open Source</h2>
@@ -620,15 +621,15 @@ export function App() {
             Open Source
           </button>
         </div>
-      </div>
+      </footer>
       <header ref={headerRef} className={`app__header${hasConversation ? ' app__header--trip' : ''}${headerStacked ? ' app__header--stacked' : ''}`}>
         <div className="app__brand">
-        {narrow && hasTrips && (
+        {narrow && (
           <button
             ref={menuButton}
             type="button"
             className="app__menu"
-            aria-label="Reisen anzeigen"
+            aria-label="Menü öffnen"
             aria-expanded={drawerShown}
             aria-controls="trip-list"
             onClick={() => setDrawerOpen(true)}
@@ -637,7 +638,7 @@ export function App() {
           </button>
         )}
         <h1>
-          <Logo3D hovering={titleHover} loading={trip.offersStatus === 'loading' || dictation.status === 'loading-model' || dictation.status === 'transcribing'} />
+          <Logo3D dark={theme === 'dark'} hovering={titleHover} loading={trip.offersStatus === 'loading' || dictation.status === 'loading-model' || dictation.status === 'transcribing'} />
           <button
             type="button"
             className="app__home"
@@ -652,9 +653,12 @@ export function App() {
         {hasConversation && (
           <TripBar trip={trip} facts={facts} sources={thread.sources} openKey={picker?.barKey} onOpen={openBarTag} />
         )}
-        <button type="button" className="link-button app__new" onClick={newTrip} disabled={!hasConversation}>
-          <Icon name="plus" size={16} /> Neue Reise
-        </button>
+        <div className="app__actions">
+          {!narrow && <ThemeButton theme={theme} onToggle={toggleTheme} />}
+          <button type="button" className="link-button app__new" onClick={newTrip} disabled={!hasConversation}>
+            <Icon name="plus" size={16} /> Neue Reise
+          </button>
+        </div>
       </header>
 
       <main className="chat" ref={scrollRef} aria-label="Unterhaltung">

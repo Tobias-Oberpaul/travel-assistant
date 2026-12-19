@@ -11,7 +11,7 @@ Transitous requires visible attribution and the station data is under ODbL. How 
 
 ## Decision
 
-A ghost text button "Open Source" sits fixed in the bottom-right corner. It opens a popup with the link to the source repository (`REPO_URL`), the timetable source (Transitous), the station source (Trainline, ODbL) and, when a position is in use, the position source (GPS or simulated). The popup closes on a click outside, Esc or a second click. The keyboard hints ("Enter sendet", "Tab übernimmt den Vorschlag") are no longer visible; they remain as screen-reader text.
+A ghost text button "Open Source" sits in the footer row below the composer, next to "Impressum" and "Datenschutz" (first fixed in the bottom-right corner of the window; moved on 2026-12-19 because it covered the composer in narrower layouts). It opens a popup with the link to the source repository (`REPO_URL`), the timetable source (Transitous), the station source (Trainline, ODbL) and, when a position is in use, the position source (GPS or simulated). The popup closes on a click outside, Esc or a second click. The keyboard hints ("Enter sendet", "Tab übernimmt den Vorschlag") are no longer visible; they remain as screen-reader text.
 
 ## Alternatives considered
 

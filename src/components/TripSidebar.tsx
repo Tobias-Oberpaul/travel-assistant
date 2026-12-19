@@ -20,6 +20,8 @@ interface Props {
   drawer?: boolean;
   drawerOpen?: boolean;
   onCloseDrawer?(): void;
+  /** Settings shown at the bottom of the drawer (on the desktop they sit in the header). */
+  settings?: React.ReactNode;
   onSelect(id: string): void;
   onRename(id: string, title: string): void;
   onDelete(id: string): void;
@@ -29,7 +31,7 @@ interface Props {
  * The list of trips at the left. "Umbenennen" and "Löschen" appear on hover or keyboard focus,
  * directly on the list item (no menu). Deleting needs a second click on the same button.
  */
-export function TripSidebar({ trips, activeId, open, collapsed, onToggle, drawer = false, drawerOpen = false, onCloseDrawer, onSelect, onRename, onDelete }: Props) {
+export function TripSidebar({ trips, activeId, open, collapsed, onToggle, drawer = false, drawerOpen = false, onCloseDrawer, settings, onSelect, onRename, onDelete }: Props) {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -90,7 +92,7 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, drawer
   useEffect(() => {
     if (!drawer || !drawerOpen) return;
     const el = asideRef.current;
-    (el?.querySelector<HTMLElement>('.sidebar__item--active .sidebar__open') ?? el?.querySelector<HTMLElement>('.sidebar__open'))?.focus();
+    (el?.querySelector<HTMLElement>('.sidebar__item--active .sidebar__open') ?? el?.querySelector<HTMLElement>('.sidebar__open, .sidebar__settings button'))?.focus();
   }, [drawer, drawerOpen]);
 
   const finishRename = (id: string, value: string | null) => {
@@ -119,7 +121,7 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, drawer
       }}
     >
       {drawer ? (
-        <button type="button" className="sidebar__toggle" onClick={onCloseDrawer} aria-label="Reisen schließen">
+        <button type="button" className="sidebar__toggle" onClick={onCloseDrawer} aria-label="Menü schließen">
           <Icon name="x" size={18} />
         </button>
       ) : (
@@ -141,7 +143,7 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, drawer
       {/* Clips the list while the panel slides; the toggle's tooltip stays outside the clip. */}
       <div className="sidebar__clip" inert={!drawer && collapsed}>
       <nav className="sidebar__inner" id="trip-list" onScroll={hideTip}>
-        <h2 className="sidebar__title">Reisen</h2>
+        <h2 className="sidebar__title">{trips.length || !drawer ? 'Reisen' : 'Menü'}</h2>
         <ul className="sidebar__list">
           {trips.map((t) => (
             <li
@@ -226,6 +228,7 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, drawer
             </li>
           ))}
         </ul>
+        {drawer && settings && <div className="sidebar__settings">{settings}</div>}
       </nav>
       </div>
       {tip && (

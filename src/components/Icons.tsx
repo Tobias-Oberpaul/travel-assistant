@@ -2,7 +2,7 @@ import type { SVGProps } from 'react';
 
 export type IconName =
   | 'train' | 'pin' | 'calendar' | 'clock' | 'users' | 'sliders' | 'check' | 'search'
-  | 'plus' | 'arrow-right' | 'play' | 'route' | 'x' | 'text' | 'sparkle' | 'locate' | 'depart' | 'arrive' | 'send' | 'chevron' | 'mic' | 'stop' | 'walk' | 'pencil' | 'trash' | 'panel-left' | 'menu';
+  | 'plus' | 'arrow-right' | 'play' | 'route' | 'x' | 'text' | 'sparkle' | 'locate' | 'depart' | 'arrive' | 'send' | 'chevron' | 'mic' | 'stop' | 'walk' | 'pencil' | 'trash' | 'panel-left' | 'menu' | 'sun' | 'moon';
 
 const PATHS: Record<IconName, string[]> = {
   train: ['M8 3h8a4 4 0 0 1 4 4v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a4 4 0 0 1 4-4Z', 'M4 11h16', 'M12 3v8', 'm8 21 1.5-4', 'm16 21-1.5-4', 'M8 14h.01', 'M16 14h.01'],
@@ -28,6 +28,8 @@ const PATHS: Record<IconName, string[]> = {
   sparkle: ['m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z', 'M19 17v4', 'M17 19h4'],
   locate: ['M12 2v3', 'M12 19v3', 'M2 12h3', 'M19 12h3', 'M12 19a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z'],
   text: ['M4 7V5h16v2', 'M12 5v14', 'M9 19h6'],
+  sun: ['M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M12 2v2', 'M12 20v2', 'm4.93 4.93 1.41 1.41', 'm17.66 17.66 1.41 1.41', 'M2 12h2', 'M20 12h2', 'm6.34 17.66-1.41 1.41', 'm19.07 4.93-1.41 1.41'],
+  moon: ['M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'],
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   'panel-left': ['M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z', 'M9 3v18'],
   pencil: ['M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z', 'm15 5 4 4'],

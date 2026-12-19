@@ -1,8 +1,9 @@
 /* Impressum and Datenschutz: static pages without the app, in its colors and type. */
 :root {
+  color-scheme: light dark;
   font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  color: #141416;
-  background: #fbfbfb;
+  color: light-dark(#141416, #ececee);
+  background: light-dark(#fbfbfb, #151517);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
@@ -31,10 +32,16 @@ body {
   margin: 0 0 12px;
 }
 .legal a {
-  color: #1455c0;
+  color: light-dark(#1455c0, #6ea2ff);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 .legal a:focus-visible {
-  outline: 2px solid #1455c0;
+  outline: 2px solid light-dark(#1455c0, #6ea2ff);
   outline-offset: 2px;
   border-radius: 2px;
 }

@@ -6,4 +6,6 @@ export const LOGO_SETTINGS = {
   strokeWidth: 1.5,
   /** Color of the lines. */
   color: '#101012',
+  /** Color of the lines in the dark design. */
+  darkColor: '#ececf0',
 };

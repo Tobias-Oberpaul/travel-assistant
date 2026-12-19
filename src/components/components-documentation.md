@@ -12,6 +12,7 @@ React UI components: the tag editor used as chat composer, its searchable picker
 - Group [Icons](Icons-documentation.md) — Inline SVG icon set in a Lucide-like stroke style.
 - Group [Logo3D](Logo3D-documentation.md) — The logo at the top left of the header, in front of the title, as a small 3D icon that also shows activity.
 - Group [TagPicker](TagPicker-documentation.md) — Popover select with search that changes the value or role of one tag.
+- Group [ThemeButton](ThemeButton-documentation.md) — Button that switches between the light and the dark design.
 - Group [TravellersDialog](TravellersDialog-documentation.md) — Modal editor for travellers: one row per group with count, age group and one discount card per platform.
 - Group [TripBar](TripBar-documentation.md) — Always-visible trip state: only what was said, mirroring the tags in the chat; centered, also when wrapped.
 - Group [TripSidebar](TripSidebar-documentation.md) — The panel at the left that lists the trips.

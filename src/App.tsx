@@ -405,6 +405,10 @@ export function App() {
   });
 
   const hasConversation = messages.some((m) => m.role === 'user');
+  // The preselected answer takes the focus only while the composer is empty and a keyboard is the
+  // likely input (on touch devices the focus would close the on-screen keyboard).
+  const composerEmpty = doc.segments.every((s) => s.type === 'text' && !s.text.trim());
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   // Only shown inside the sources panel, and only when a position is actually in use.
   const locationNote =
     location.status === 'gps'
@@ -485,6 +489,8 @@ export function App() {
                 active={m === lastAssistant && !playing}
                 superseded={m.reply.topic === 'ready' && m !== lastResult}
                 onChip={onChip}
+                focusPrimary={composerEmpty && finePointer}
+                onFocusComposer={() => editor.current?.focus()}
               />
             ),
           )}

@@ -72,13 +72,17 @@ interface AssistantProps {
   superseded?: boolean;
   /** `anchor` is the chip button, used to position a picker. */
   onChip(chip: Chip, anchor: HTMLElement): void;
+  /** Move the focus to the preselected answer when it appears, so Enter confirms it. */
+  focusPrimary?: boolean;
+  /** Typing while an answer has the focus continues in the composer. */
+  onFocusComposer?(): void;
 }
 
 /** Identifies the visible content, so a recomputed reply can be noticed. */
 const signature = (intro: MessagePart[] | null, reply: Reply) =>
   JSON.stringify([intro, reply.paragraphs, reply.offers?.key]); // added connections are not a new answer
 
-export function AssistantMessage({ intro, reply: full, typing, active, superseded, onChip }: AssistantProps) {
+export function AssistantMessage({ intro, reply: full, typing, active, superseded, onChip, focusPrimary, onFocusComposer }: AssistantProps) {
   const reply: Reply = superseded && full.offers ? { ...full, offers: undefined } : full;
   const sig = signature(intro, reply);
   // Expanded journey plans, by offer id.
@@ -91,6 +95,33 @@ export function AssistantMessage({ intro, reply: full, typing, active, supersede
     });
   const shown = useRef(sig);
   const [updating, setUpdating] = useState(false);
+  const chipsRef = useRef<HTMLUListElement>(null);
+  const focusPrimaryRef = useRef(focusPrimary);
+  focusPrimaryRef.current = focusPrimary;
+
+  // A preselected answer ("Keine Ermäßigung", "Ja, ab München Hbf") gets the focus when it shows up,
+  // so Enter confirms it. Not when something else has the focus (a picker, a dialog).
+  const primaryKey = active && !typing && !updating && !reply.pending ? reply.chips.find((c) => c.primary)?.key : undefined;
+  useEffect(() => {
+    if (!primaryKey || !focusPrimaryRef.current) return;
+    const current = document.activeElement;
+    if (current && current !== document.body && !current.closest('.composer')) return;
+    chipsRef.current?.querySelector<HTMLButtonElement>('.answer--primary')?.focus({ focusVisible: true } as FocusOptions);
+  }, [primaryKey]);
+
+  const onChipsKeyDown = (e: React.KeyboardEvent<HTMLUListElement>) => {
+    const buttons = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('button')];
+    const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    if (i < 0) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') buttons[(i + 1) % buttons.length].focus();
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') buttons[(i - 1 + buttons.length) % buttons.length].focus();
+    else if (e.key === 'Escape' || (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+      // Typing is a free answer: continue in the composer; the character follows the focus.
+      onFocusComposer?.();
+      return;
+    } else return;
+    e.preventDefault();
+  };
 
   // An edit in an earlier message changes this reply: think briefly, then show the new answer.
   useEffect(() => {
@@ -186,13 +217,18 @@ export function AssistantMessage({ intro, reply: full, typing, active, supersede
             )}
             {reply.offers?.later && active && <MoreButton chip={reply.offers.later} dir="down" loading={reply.offers.loading === 'later'} onChip={onChip} />}
             {active && reply.chips.length > 0 && (
-              <ul className="answers" aria-label="Antwortvorschläge">
+              <ul className="answers" aria-label="Antwortvorschläge" ref={chipsRef} onKeyDown={onChipsKeyDown}>
                 {reply.chips.map((chip, i) => (
                   <li key={chip.key} style={{ animationDelay: `${i * 45}ms` }}>
                     <button type="button" className={`answer${chip.primary ? ' answer--primary' : ''}`} onClick={(e) => onChip(chip, e.currentTarget)}>
                       {chip.icon && <Icon name={chip.icon} size={15} />}
                       <span>{chip.label}</span>
                       {chip.meta && <span className="answer__meta">{chip.meta}</span>}
+                      {chip.primary && (
+                        <kbd className="answer__enter" aria-hidden="true">
+                          ↵
+                        </kbd>
+                      )}
                     </button>
                   </li>
                 ))}

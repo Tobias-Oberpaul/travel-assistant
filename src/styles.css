@@ -389,6 +389,23 @@ button {
   font-size: 12px;
 }
 
+.answer__enter {
+  display: none;
+  margin-left: 4px;
+  padding: 0 5px;
+  font: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  border: 1px solid #55575d;
+  border-radius: 5px;
+  color: #c9cace;
+}
+
+/* The preselected answer shows what Enter does while it has the focus. */
+.answer:focus .answer__enter {
+  display: inline-block;
+}
+
 .answer--primary .answer__meta {
   color: #c9cace;
 }

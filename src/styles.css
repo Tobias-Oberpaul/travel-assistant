@@ -342,16 +342,27 @@ button {
   padding-right: 8px;
   font-weight: 500;
 }
+/* Renaming turns the item itself into the field: same box, radius, font and text position as
+   .sidebar__open (1 px border + 7/9 px padding = its 8/10 px padding), so only the surface changes. */
 .sidebar__rename {
   flex: 1;
   min-width: 0;
-  margin: 2px 4px;
-  padding: 6px 8px;
+  margin: 0;
+  padding: 7px 9px;
   border: 1px solid var(--focus);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--surface);
+  color: inherit;
   font: inherit;
   font-size: 14px;
+  line-height: inherit;
+  animation: rename-in 0.16s ease-out;
+}
+@keyframes rename-in {
+  from {
+    background: rgb(0 0 0 / 0.05);
+    border-color: transparent;
+  }
 }
 .sidebar__rename:focus-visible {
   outline: none;
@@ -368,6 +379,9 @@ button {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .sidebar__rename {
+    animation: none;
+  }
   .sidebar,
   .sidebar--collapsed .sidebar__clip {
     transition: none;

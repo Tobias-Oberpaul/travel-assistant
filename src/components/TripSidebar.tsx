@@ -97,7 +97,7 @@ export function TripSidebar({ trips, activeId, open, collapsed, onToggle, onSele
                 />
               ) : (
                 <>
-                  <button type="button" className="sidebar__open" aria-current={t.id === activeId ? 'true' : undefined} onClick={() => onSelect(t.id)}>
+                  <button type="button" className="sidebar__open" aria-current={t.id === activeId ? 'true' : undefined} onClick={() => onSelect(t.id)} onDoubleClick={() => startRename(t.id)}>
                     <span className="sidebar__name">{t.title}</span>
                   </button>
                   <span className={`sidebar__actions${confirming === t.id ? ' sidebar__actions--confirm' : ''}`}>

@@ -738,6 +738,35 @@ button {
   height: 28px;
 }
 
+/* The orb floats outside the text, left of the column: replies and the input below start at the
+   same edge and are equally wide. With room beside the column (760 px + 2 × 40 px of chat, minus
+   its 2 × 20 px padding) it sits in the free space; with less, chat and input both give up 40 px at
+   the left for it. Chat and composer are equally wide, so their queries switch together. */
+.chat {
+  container: chat / inline-size;
+}
+.composer {
+  container: composer / inline-size;
+}
+.msg--assistant {
+  position: relative; /* offset parent of the slot, so AgentAvatar measures it */
+}
+.msg__avatar {
+  position: absolute;
+  top: 0;
+  left: -40px; /* its 28 px and the 12 px gap */
+}
+@container chat (max-width: 799.98px) {
+  .chat__inner {
+    padding-left: 40px;
+  }
+}
+@container composer (max-width: 799.98px) {
+  .app:not(.app--start) .composer__inner {
+    padding-left: 40px;
+  }
+}
+
 .agent-orb {
   position: absolute;
   top: 0;

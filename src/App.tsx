@@ -213,16 +213,13 @@ export function App() {
   // ------------------------------------------------------------ trips
 
   const jumpToEnd = useRef(false);
-  // While a trip opens its history appears at once: no entry animation, which also moved the orb.
-  const [quiet, setQuiet] = useState(true);
-  useEffect(() => {
-    if (!quiet) return;
-    const t = window.setTimeout(() => setQuiet(false), 400);
-    return () => window.clearTimeout(t);
-  }, [quiet, activeId]);
+  // The messages a trip had when it was opened (or the page loaded) appear at once; only messages
+  // added afterwards fly in. Fixed per message: a class toggled after a delay restarted the entry
+  // animation of the whole history, which moved every message under the resting orb.
+  const shownAtOpen = useRef<{ chatId: string; ids: Set<string> }>({ chatId: '', ids: new Set() });
+  if (shownAtOpen.current.chatId !== activeId) shownAtOpen.current = { chatId: activeId, ids: new Set(messages.map((m) => m.id)) };
   /** Whatever belongs to the trip that was open is dropped when another one opens. */
   const enterTrip = () => {
-    setQuiet(true);
     editor.current?.reset();
     setPicker(null);
     setTooltip(null);
@@ -582,12 +579,13 @@ export function App() {
       </header>
 
       <main className="chat" ref={scrollRef} aria-label="Unterhaltung">
-        <div className={`chat__inner${quiet ? ' chat__inner--quiet' : ''}`} ref={chatInner} role="log" aria-live="polite" aria-relevant="additions">
+        <div className="chat__inner" ref={chatInner} role="log" aria-live="polite" aria-relevant="additions">
           {thread.items.map((m) =>
             // The greeting belongs to the centered start screen, not to the history.
             m.role === 'assistant' && m.reply.topic === 'welcome' ? null : m.role === 'user' ? (
               <UserMessage
                 key={m.id}
+                enter={!shownAtOpen.current.ids.has(m.id)}
                 segments={m.segments}
                 resolved={m.resolved}
                 openId={picker?.scope === 'message' && picker.messageId === m.id ? picker.id : undefined}
@@ -596,6 +594,7 @@ export function App() {
             ) : (
               <AssistantMessage
                 key={m.id}
+                enter={!shownAtOpen.current.ids.has(m.id)}
                 intro={m.intro}
                 reply={m.reply}
                 typing={m.typing}

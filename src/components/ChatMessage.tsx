@@ -19,6 +19,8 @@ function Parts({ parts }: { parts: MessagePart[] }) {
 }
 
 interface UserProps {
+  /** New in this visit of the trip: flies in. History shown when a trip opens appears at once. */
+  enter?: boolean;
   segments: Segment[];
   resolved: Map<string, ResolvedEntity>;
   /** The tag whose picker is open. */
@@ -27,9 +29,9 @@ interface UserProps {
 }
 
 /** Sent message. Tags stay editable: changing one updates every reply after it. */
-export function UserMessage({ segments, resolved, openId, onOpenTag }: UserProps) {
+export function UserMessage({ enter, segments, resolved, openId, onOpenTag }: UserProps) {
   return (
-    <div className="msg msg--user">
+    <div className={`msg msg--user${enter ? ' msg--enter' : ''}`}>
       <div className="msg__bubble">
         {segments.map((s, i) => {
           if (s.type === 'text') return <span key={i}>{s.text}</span>;
@@ -63,6 +65,8 @@ export function UserMessage({ segments, resolved, openId, onOpenTag }: UserProps
 }
 
 interface AssistantProps {
+  /** See `UserProps.enter`. */
+  enter?: boolean;
   intro: MessagePart[] | null;
   reply: Reply;
   typing: boolean;
@@ -82,7 +86,7 @@ interface AssistantProps {
 const signature = (intro: MessagePart[] | null, reply: Reply) =>
   JSON.stringify([intro, reply.paragraphs, reply.offers?.key]); // added connections are not a new answer
 
-export function AssistantMessage({ intro, reply: full, typing, active, superseded, onChip, focusPrimary, onFocusComposer }: AssistantProps) {
+export function AssistantMessage({ enter, intro, reply: full, typing, active, superseded, onChip, focusPrimary, onFocusComposer }: AssistantProps) {
   const reply: Reply = superseded && full.offers ? { ...full, offers: undefined } : full;
   const sig = signature(intro, reply);
   // Expanded journey plans, by offer id.
@@ -158,7 +162,7 @@ export function AssistantMessage({ intro, reply: full, typing, active, supersede
   }, [sig, typing]);
 
   return (
-    <div className="msg msg--assistant">
+    <div className={`msg msg--assistant${enter ? ' msg--enter' : ''}`}>
       <span className="msg__avatar" aria-hidden="true" />
       <div className="msg__content">
         {typing || updating ? (

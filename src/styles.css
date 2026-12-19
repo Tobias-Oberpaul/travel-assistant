@@ -197,7 +197,7 @@ button {
   z-index: 5; /* the toggle's tooltip lies over the content */
   flex: none;
   width: 0;
-  background: var(--surface-muted);
+  background: var(--surface);
   border-right: 0 solid var(--border);
   transition: width 0.28s cubic-bezier(0.32, 0.72, 0, 1), border-width 0.28s;
 }
@@ -495,12 +495,9 @@ button {
   gap: 22px;
 }
 
-.msg {
+/* Only messages added while the trip is open fly in; the history of an opened trip appears at once. */
+.msg--enter {
   animation: msg-in 0.22s ease-out;
-}
-/* Opening a trip shows its history at once; only new messages fly in. */
-.chat__inner--quiet .msg {
-  animation: none;
 }
 
 @keyframes msg-in {

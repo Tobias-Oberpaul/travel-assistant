@@ -491,8 +491,9 @@ button {
   --gap: 8px;
   --peek: 9px;
   position: relative;
-  width: 100%;
-  margin-top: 6px;
+  /* Narrower than the input, inset by its corner radius: the stack hangs under it as a secondary thing. */
+  width: calc(100% - 52px);
+  margin: 6px auto 0;
   /* Only the stacked height is reserved; the fanned-out cards extend below without moving the page. */
   height: calc(var(--card-h) + (var(--n) - 1) * var(--peek));
 }

@@ -55,9 +55,28 @@ const AROUND_LIST = 20;
 /** The timetable request for a said departure time starts this much earlier. */
 export const AROUND_LEAD = 30;
 
+/** Train names with consecutive repeats merged: ["ICE 224", "ICE 224"] is one ride. */
+const rides = (it: Itinerary) => it.legs.map((l) => l.name).filter((n, i, all) => n !== all[i - 1]);
+
+/**
+ * Transitous may return the same ride several times: identical itineraries, and one where the same
+ * train is split at a stop with an interchange ("ICE 224 + ICE 224"). Observation (2026-12-19,
+ * München Hbf → Köln Hbf, 20 Dec 13:20): three entries for one ICE 224. Per start, end and train
+ * sequence only the one with the fewest transfers stays.
+ */
+function withoutRepeats(itineraries: Itinerary[]): Itinerary[] {
+  const best = new Map<string, Itinerary>();
+  for (const it of itineraries) {
+    const key = `${it.startTime}|${it.endTime}|${rides(it).join('+')}`;
+    const known = best.get(key);
+    if (!known || it.transfers < known.transfers) best.set(key, it);
+  }
+  return [...best.values()];
+}
+
 /** Turns Transitous itineraries into offers on the travel day's minute scale. */
 export function offersFromItineraries(iso: string, itineraries: Itinerary[]): Offer[] {
-  return itineraries
+  return withoutRepeats(itineraries)
     .map((it) => {
       const dep = minutesOn(iso, it.startTime);
       const arr = minutesOn(iso, it.endTime);

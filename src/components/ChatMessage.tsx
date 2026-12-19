@@ -96,6 +96,7 @@ export function AssistantMessage({ intro, reply: full, typing, active, supersede
   const shown = useRef(sig);
   const [updating, setUpdating] = useState(false);
   const chipsRef = useRef<HTMLUListElement>(null);
+  const offersRef = useRef<HTMLUListElement>(null);
   const focusPrimaryRef = useRef(focusPrimary);
   focusPrimaryRef.current = focusPrimary;
 
@@ -108,6 +109,29 @@ export function AssistantMessage({ intro, reply: full, typing, active, supersede
     if (current && current !== document.body && !current.closest('.composer')) return;
     chipsRef.current?.querySelector<HTMLButtonElement>('.answer--primary')?.focus({ focusVisible: true } as FocusOptions);
   }, [primaryKey]);
+
+  // The finished view: "Buchen" of the recommended connection takes the focus, so Enter books it.
+  const bookKey = active && !typing && !updating && !reply.pending && reply.offers && !reply.offers.loading ? reply.offers.bestId : undefined;
+  useEffect(() => {
+    if (!bookKey || !focusPrimaryRef.current) return;
+    const current = document.activeElement;
+    if (current && current !== document.body && !current.closest('.composer')) return;
+    offersRef.current?.querySelector<HTMLElement>('.offer--best .split__main')?.focus({ focusVisible: true } as FocusOptions);
+  }, [bookKey]);
+
+  /** Up and down move between the "Buchen" buttons; typing continues in the composer. */
+  const onOffersKeyDown = (e: React.KeyboardEvent<HTMLUListElement>) => {
+    const books = [...e.currentTarget.querySelectorAll<HTMLElement>('.split__main')];
+    const i = books.indexOf(document.activeElement as HTMLElement);
+    if (i < 0) return;
+    if (e.key === 'ArrowDown') books[Math.min(i + 1, books.length - 1)].focus();
+    else if (e.key === 'ArrowUp') books[Math.max(i - 1, 0)].focus();
+    else if (e.key === 'Escape' || (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+      onFocusComposer?.();
+      return;
+    } else return;
+    e.preventDefault();
+  };
 
   const onChipsKeyDown = (e: React.KeyboardEvent<HTMLUListElement>) => {
     const buttons = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('button')];
@@ -170,7 +194,7 @@ export function AssistantMessage({ intro, reply: full, typing, active, supersede
             )}
             {reply.offers?.earlier && active && <MoreButton chip={reply.offers.earlier} dir="up" loading={reply.offers.loading === 'earlier'} onChip={onChip} />}
             {reply.offers && (
-              <ul className="offers">
+              <ul className="offers" ref={offersRef} onKeyDown={onOffersKeyDown}>
                 {reply.offers.list.map((o) => {
                   const best = o.id === reply.offers!.bestId;
                   return (
